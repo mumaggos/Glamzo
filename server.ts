@@ -3162,7 +3162,7 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         addUrl('/explore', '0.9', 'hourly');
         addUrl('/sobre', '0.5', 'monthly');
         addUrl('/contactos', '0.5', 'monthly');
-        addUrl('/parceiros', '0.8', 'weekly');
+        addUrl('/partner', '0.9', 'weekly');
         
         // Dynamic business routes
         if (businesses) {
