@@ -162,6 +162,35 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
         </div>
       </section>
 
+      {/* 4.5 CTA PARA DONOS DE SALÃO / NEGÓCIOS */}
+      <section className="py-16 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-[2.5rem] bg-slate-900 px-8 py-12 sm:px-16 sm:py-16 flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="absolute -top-24 -right-24 w-72 h-72 bg-purple-600/20 blur-[100px] rounded-full pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-rose-500/10 blur-[100px] rounded-full pointer-events-none" />
+            <div className="relative z-10 text-center md:text-left">
+              <span className="inline-block text-[11px] font-black tracking-widest text-purple-300 uppercase mb-3">
+                {t('home.businessCtaPill', 'Para donos de salão')}
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-black text-white mb-3 font-['Outfit']">
+                {t('home.businessCtaTitle', 'Tem um salão, barbearia ou clínica de estética?')}
+              </h2>
+              <p className="text-slate-300 text-sm sm:text-base max-w-lg">
+                {t('home.businessCtaSubtitle', 'Lote a sua agenda e receba pagamentos online. Sem comissões de marketplace, sem fidelização.')}
+              </p>
+            </div>
+            <div className="relative z-10 shrink-0">
+              <LocalizedLink
+                to="/partner"
+                className="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-900 font-black py-4 px-8 rounded-2xl text-sm transition-colors shadow-xl whitespace-nowrap"
+              >
+                {t('home.businessCtaBtn', 'Registar o meu negócio')}
+              </LocalizedLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 5. MAPA INTELIGENTE GEOGRÁFICO */}
       <section ref={mapRef} className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full font-['Inter']">
         <div className="mb-8 text-center sm:text-left flex flex-col sm:flex-row sm:items-end justify-between gap-4">

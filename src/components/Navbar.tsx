@@ -66,7 +66,7 @@ export default function Navbar() {
                   <LocalizedLink to="/explore" className={`text-xs font-semibold ${isDarkNavbar ? 'text-slate-300 hover:text-purple-400' : 'text-slate-600 hover:text-purple-600'} transition-all tracking-wide uppercase`}>
                     {t('navbar.explorePartners')}
                   </LocalizedLink>
-                  {user && profile?.role === 'customer' && (
+                  {(!user || profile?.role === 'customer') && (
                     <LocalizedLink 
                       to="/partner" 
                       className={`text-[10px] font-bold ${
@@ -75,7 +75,7 @@ export default function Navbar() {
                           : 'text-rose-500 bg-rose-50 hover:bg-rose-100 border border-rose-200/55 hover:border-rose-450'
                       } px-3.5 py-1.5 transition-all rounded-full tracking-wider`}
                     >
-                      {t('navbar.partnerArea')}
+                      {user ? t('navbar.partnerArea') : t('navbar.forBusinesses', 'Tem um salão?')}
                     </LocalizedLink>
                   )}
                   {profile?.role === 'business' && (
