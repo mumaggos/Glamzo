@@ -35,6 +35,7 @@ export default function SeoHead({ title, description, image, url, schema }: SeoH
     <Helmet>
       <html lang={currentLang} />
       <title>{title}</title>
+      <link rel="canonical" href={ogUrl} />
       <meta name="description" content={globalDesc} />
       
       <meta property="og:title" content={title} />

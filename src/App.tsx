@@ -19,6 +19,7 @@ const FinanceSettingsTab = lazyWithRetry(() => import('./pages/partner/tabs/Fina
 const PayoutsHistoryTab = lazyWithRetry(() => import('./pages/partner/tabs/PayoutsHistoryTab'));
 const HardwareManagerTab = lazyWithRetry(() => import('./pages/partner/tabs/HardwareManagerTab'));
 import Home from './pages/Home';
+const SalonBookingSoftware = lazyWithRetry(() => import('./pages/SalonBookingSoftware'));
 const Explore = lazyWithRetry(() => import('./pages/Explore'));
 const BusinessDetail = lazyWithRetry(() => import('./pages/BusinessDetail'));
 const Favorites = lazyWithRetry(() => import('./pages/Favorites'));
@@ -347,6 +348,7 @@ export default function App() {
                   <Route element={<LanguageUpdater />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/explore" element={<Explore />} />
+                    <Route path="/salon-booking-software" element={<SalonBookingSoftware />} />
                     <Route path="/favorites" element={<Favorites />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<Signup />} />
