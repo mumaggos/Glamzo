@@ -630,9 +630,9 @@
   },
   "home": {
     "nearMe": "Perto de Mim",
-    "heroTitle1": "O seu momento de beleza,",
-    "heroTitle2": "marcado num instante.",
-    "heroSubtitle": "Descubra e reserve online os melhores salões de beleza, barbearias e spas ao seu redor. Rápido, seguro e sem complicações.",
+    "heroTitle1": "Software de Gestão e Reservas",
+    "heroTitle2": "para Salões de Beleza",
+    "heroSubtitle": "Faça a gestão de marcações, clientes e do seu negócio de beleza numa plataforma simples.",
     "searchTreatment": "Tratamento ou Salão",
     "searchTreatmentPlaceholder": "Ex: Corte, Manicure...",
     "searchLocation": "Localização",
@@ -668,7 +668,17 @@
     "addToFavorites": "Adicionar aos favoritos",
     "new": "Novo",
     "free": "Grátis",
-    "basePrice": "preço base"
+    "basePrice": "preço base",
+    "startFree": "Começar Grátis",
+    "seeHowItWorks": "Ver Como Funciona",
+    "trustMessage1": "Sem taxa de adesão",
+    "trustMessage2": "Fácil de usar",
+    "trustMessage3": "Feito para profissionais de beleza",
+    "seoTitle": "Software de Gestão e Reservas para Salões | Glamzo",
+    "seoDesc": "Software de agendamento e gestão para salões de beleza, barbearias e spas. Faça a gestão do seu negócio com a Glamzo. Comece grátis hoje.",
+    "businessCtaPill": "Para Profissionais de Beleza",
+    "businessCtaTitle": "Faça o seu salão crescer com a Glamzo",
+    "businessCtaSubtitle": "Aumente as suas reservas e simplifique a gestão diária do seu negócio."
   },
   "explore": {
     "wellness": "Wellness & Spa",

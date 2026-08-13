@@ -631,9 +631,9 @@
   },
   "home": {
     "nearMe": "Près de Moi",
-    "heroTitle1": "Votre moment de beauté,",
-    "heroTitle2": "réservé en un instant.",
-    "heroSubtitle": "Découvrez et réservez en ligne les meilleurs salons de beauté, barbiers et spas près de chez vous. Rapide, sécurisé et sans tracas.",
+    "heroTitle1": "Logiciel de Gestion et Réservation",
+    "heroTitle2": "pour Salons de Beauté",
+    "heroSubtitle": "Gérez vos rendez-vous, clients et votre entreprise de beauté sur une plateforme simple.",
     "searchTreatment": "Soin ou Salon",
     "searchTreatmentPlaceholder": "Ex: Coupe, Manucure...",
     "searchLocation": "Emplacement",
@@ -669,7 +669,14 @@
     "addToFavorites": "Ajouter aux favoris",
     "new": "Nouveau",
     "free": "Gratuit",
-    "basePrice": "prix de base"
+    "basePrice": "prix de base",
+    "startFree": "Commencer Gratuitement",
+    "seeHowItWorks": "Comment ça Marche",
+    "trustMessage1": "Sans frais de dossier",
+    "trustMessage2": "Facile à utiliser",
+    "trustMessage3": "Conçu pour les professionnels de la beauté",
+    "seoTitle": "Logiciel de Gestion pour Salons de Beauté | Glamzo",
+    "seoDesc": "Logiciel de réservation et gestion pour salons de beauté. Gérez votre activité avec Glamzo. Commencez gratuitement."
   },
   "explore": {
     "wellness": "Bien-être & Spa",

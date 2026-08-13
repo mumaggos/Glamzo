@@ -11,7 +11,7 @@ import {
   Search, MapPin, Clock, Navigation,  
   ChevronRight, ChevronLeft, Map as MapIcon,  
   ShieldCheck, Loader2, ArrowRight, Heart, CalendarCheck, Zap, Star 
-, Tag } from "lucide-react"; 
+, Tag , CheckCircle2 } from "lucide-react"; 
 import { lazy, Suspense } from "react";
 import { Image } from "../components/Image"; 
 import { getCoordinatesForCity, calculateDistanceInKm } from "../utils/geoData"; 
@@ -59,6 +59,19 @@ const homeSchema = {
         "https://www.instagram.com/glamzo.pt",
         "https://www.facebook.com/glamzo.pt"
       ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Glamzo",
+      "operatingSystem": "Web",
+      "applicationCategory": "BusinessApplication",
+      "description": "Salon booking and management software for beauty businesses.",
+      "url": "https://glamzo.pt",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      }
     }
   ]
 };
@@ -163,7 +176,7 @@ export default function Home() {
 
 return (
      <div className="min-h-[100vh] bg-[#FDFDFD] font-sans flex flex-col selection:bg-purple-100 selection:text-purple-950">
-      <SeoHead title="Glamzo | Plataforma & Agendamentos de Beleza Premium" description="Glamzo é a plataforma líder em beleza em Portugal. Agende cabeleireiro, barbeiro, manicures, estética e massagens online com rapidez e segurança." schema={homeSchema} /> 
+      <SeoHead title={t('home.seoTitle')} description={t('home.seoDesc')} schema={homeSchema} /> 
        
       {/* 1. HERO SECTION & PESQUISA (IDENTIDADE GLAMZO REFINADA) */} 
       
@@ -184,6 +197,20 @@ return (
           <p className="text-sm sm:text-base lg:text-lg text-slate-500 font-medium max-w-2xl mb-10 font-['Inter']"> 
             {t('home.heroSubtitle')} 
           </p> 
+
+          {/* B2B SAAS CTAS */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 w-full max-w-md mx-auto">
+            <LocalizedLink to="/partner/signup" className="w-full sm:w-auto bg-[#0f172a] hover:bg-[#9333ea] text-white font-bold text-sm py-4 px-10 rounded-2xl transition-all shadow-lg flex items-center justify-center whitespace-nowrap">
+              {t('home.startFree')}
+            </LocalizedLink>
+            <LocalizedLink to="/partner" className="w-full sm:w-auto bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm py-4 px-10 rounded-2xl transition-all shadow-sm flex items-center justify-center whitespace-nowrap">
+              {t('home.seeHowItWorks')}
+            </LocalizedLink>
+          </div>
+
+          <div className="w-full max-w-4xl text-left mb-2">
+            <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-2">{t('home.whatAreYouLookingFor', 'Ou procure um salão para marcação:')}</h2>
+          </div>
 
           {/* MOTOR DE RESERVAS ARQUITETÓNICO COM CANTOS SUAVES */} 
           <div className="w-full max-w-4xl bg-white p-2 sm:p-2.5 rounded-2xl sm:rounded-3xl shadow-[0_12px_40px_rgba(15,23,42,0.04)] relative z-20 flex flex-col md:flex-row items-stretch gap-1 border border-slate-200/60 font-['Inter']"> 
@@ -269,11 +296,11 @@ return (
 
           {/* Garantias Reais de Confiança (Sem Dados Falsos) */} 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-semibold text-slate-500 font-['Inter']"> 
-            <span className="flex items-center gap-1.5"><Zap className="w-4 h-4 text-amber-500" /> {t('home.trustImmediate')}</span> 
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-purple-600" /> {t('home.trustMessage1')}</span> 
             <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-300" /> 
-            <span className="flex items-center gap-1.5"><CalendarCheck className="w-4 h-4 text-purple-500" /> {t('home.trustAvailability')}</span> 
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-purple-600" /> {t('home.trustMessage2')}</span> 
             <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-300" /> 
-            <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-500" /> {t('home.trustPayment')}</span> 
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-purple-600" /> {t('home.trustMessage3')}</span> 
           </div> 
         </div> 
       </section> 
