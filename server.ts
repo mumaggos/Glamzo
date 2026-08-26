@@ -34,7 +34,16 @@ async function getIndexHtml(distPath: string): Promise<string> {
   return globalCachedIndexHtml;
 }
 
-const PORT = 3000;
+let PORT = 3000;
+if (process.env.PRERENDER_MODE === 'true') {
+  PORT = parseInt(process.env.PORT || '3000', 10);
+} else if (process.env.APPLET_ID) {
+  // In AI Studio, PORT is used by the reverse proxy and the app must run on DEFAULT_APP_PORT (3000).
+  PORT = parseInt(process.env.DEFAULT_APP_PORT || '3000', 10);
+} else {
+  // In production (Render, Heroku, etc.), the app must bind to process.env.PORT.
+  PORT = parseInt(process.env.PORT || '3000', 10);
+}
 const app = express();
 
 // Start background jobs
