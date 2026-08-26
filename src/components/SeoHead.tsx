@@ -49,9 +49,20 @@ export default function SeoHead({ title, description, image, url, schema }: SeoH
       {supportedLangs.map((lang) => {
         const langPrefix = lang === 'pt' ? '' : `/${lang}`;
         const href = `${domain}${langPrefix}${basePath === '/' ? '' : basePath}`;
-        return (
-          <link key={lang} rel="alternate" hrefLang={lang} href={href} />
-        );
+        
+        const links = [];
+        
+        if (lang === 'pt') {
+          links.push(<link key="pt-PT" rel="alternate" hrefLang="pt-PT" href={href} />);
+        } else if (lang === 'en') {
+          links.push(<link key="en" rel="alternate" hrefLang="en" href={href} />);
+          links.push(<link key="en-US" rel="alternate" hrefLang="en-US" href={href} />);
+          links.push(<link key="en-GB" rel="alternate" hrefLang="en-GB" href={href} />);
+        } else {
+          links.push(<link key={lang} rel="alternate" hrefLang={lang} href={href} />);
+        }
+        
+        return links;
       })}
       <link rel="alternate" hrefLang="x-default" href={`${domain}${basePath}`} />
       

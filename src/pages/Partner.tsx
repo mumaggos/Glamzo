@@ -82,7 +82,7 @@ const partnerSchema = {
 
   return (
     <div id="partner-landing-view" className="min-h-screen bg-[#F8F9FC] flex flex-col justify-between font-sans selection:bg-purple-100 selection:text-purple-900 pb-0 animate-fade-in">
-      <SeoHead title="Glamzo para Parceiros | Software de Gestão para Salões" description="Gira o seu salão, barbearia ou clínica de estética com o Glamzo. Sem mensalidades, sem custos escondidos. Comece a receber marcações online hoje." schema={partnerSchema} />
+      <SeoHead title="Glamzo para Parceiros | Software de Gestão para Salões" description="Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 14 dias grátis, sem comissões." schema={partnerSchema} />
 
       
       {/* 1. Hero Section - Alto Impacto */}

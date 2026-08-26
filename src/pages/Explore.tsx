@@ -541,9 +541,10 @@ export default function Explore() {
     <div className="min-h-[100vh] font-sans flex flex-col bg-slate-50">
       <SeoHead 
         title={t('explore.exploreTitle') + " - Glamzo | Agendamentos de Beleza"} 
-        description="Descubra os melhores salões de cabeleireiro, barbeiros e clínicas de estética perto de si. Compare avaliações, preços e faça a sua reserva online de forma simples." 
+        description="Encontre e marque os melhores salões e profissionais de beleza perto de si." 
         schema={exploreSchema}
-      /> {/* Barra de Filtros Topo */}
+      />
+      <h1 className="sr-only">Explorar Salões e Profissionais de Beleza</h1> {/* Barra de Filtros Topo */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4 flex-1 overflow-x-auto custom-scrollbar pb-1">
