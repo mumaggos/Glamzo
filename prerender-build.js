@@ -29,7 +29,7 @@ const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
   console.log('Starting server for prerendering...');
   
   const server = spawn('node', ['dist/server.cjs'], {
-    env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production' }
+    env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
   });
   
   await new Promise(resolve => {

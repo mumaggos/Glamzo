@@ -34,7 +34,7 @@ async function getIndexHtml(distPath: string): Promise<string> {
   return globalCachedIndexHtml;
 }
 
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 const app = express();
 
 // Start background jobs
@@ -3216,6 +3216,7 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
     app.use(
       express.static(distPath, {
         maxAge: "1h",
+        index: false,
         setHeaders: (res, filePath) => {
           if (filePath.endsWith(".html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.webmanifest") || filePath.endsWith("registerSW.js")) {
             // Force HTML files to check with server so updates roll out instantly
@@ -3321,17 +3322,29 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
       const prerenderFile = req.path === '/' ? 'index.html' : `${req.path.substring(1).replace(/\//g, '_')}.html`;
       const prerenderPath = path.join(prerenderDir, prerenderFile);
       
-      if (require('fs').existsSync(prerenderPath)) {
-        return res.sendFile(prerenderPath);
-      }
-
       let cachedHtmlData = null;
       try {
          const indexPath = path.join(distPath, "index.html");
          if (!cachedHtmlData) {
             cachedHtmlData = await getIndexHtml(distPath);
          }
+         
+         if (process.env.PRERENDER_MODE === 'true') {
+           let cleanHtml = cachedHtmlData.replace(/<title>.*?<\/title>/gi, '');
+           return res.send(cleanHtml);
+         }
+         
+      if (require('fs').existsSync(prerenderPath)) {
+        let prerenderedHtml = require('fs').readFileSync(prerenderPath, 'utf8');
+        return res.send(prerenderedHtml);
+      }
+
          let htmlData = cachedHtmlData;
+         
+         // Fix to clean up the generic title completely
+         htmlData = htmlData.replace(/<title>.*?<\/title>/gi, '');
+         htmlData = htmlData.replace(/<meta name="description" content="Glamzo é a plataforma líder em beleza em Portugal[^>]*>/g, '');
+         
          const langs = ['pt', 'en', 'es', 'fr'];
          const parts = req.path.split('/').filter(Boolean);
          const currentLang = langs.includes(parts[0]) ? parts[0] : 'pt';
@@ -3339,13 +3352,35 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
          if (langs.includes(parts[0])) basePath = '/' + parts.slice(1).join('/');
          if (basePath === '//') basePath = '/';
          
+         let customTitle = 'Glamzo | Marcações de Beleza Online em Portugal';
+         let customDesc = 'Glamzo é a plataforma líder em beleza em Portugal. Agende cabeleireiro, barbeiro, manicures, estética e massagens online com rapidez e segurança.';
+         if (currentLang === 'en') {
+            customTitle = 'Glamzo | Premium Beauty Bookings & Platform';
+            customDesc = 'Book your hair, beauty and wellness appointments with the best professionals in Portugal. Fast, secure, 24/7.';
+         } else if (basePath.startsWith('/partner')) {
+            customTitle = 'Software para Salões de Beleza | Glamzo PRO';
+            customDesc = 'Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. Atraia mais clientes e simplifique a sua agenda com a Glamzo PRO.';
+         } else if (basePath.startsWith('/explore')) {
+            customTitle = 'Explorar Salões e Profissionais de Beleza | Glamzo';
+            customDesc = 'Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.';
+         }
+         
+         const seoTags = `<title>${customTitle}</title>\n    <meta name="description" content="${customDesc}">\n    <link rel="canonical" href="https://www.glamzo.pt${req.path}">`;
+         
          const hreflangTags = langs.map(l => {
             const lPath = l === 'pt' ? basePath : `/${l}${basePath === '/' ? '' : basePath}`;
-            return `<link rel="alternate" hreflang="${l}" href="https://www.glamzo.pt${lPath}" />`;
+            if (l === 'pt') {
+              return `<link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt${lPath}" />`;
+            } else if (l === 'en') {
+              return `<link rel="alternate" hreflang="en-US" href="https://www.glamzo.pt${lPath}" />\n    <link rel="alternate" hreflang="en-GB" href="https://www.glamzo.pt${lPath}" />`;
+            } else {
+              return `<link rel="alternate" hreflang="${l}" href="https://www.glamzo.pt${lPath}" />`;
+            }
          }).join('\n    ');
          const xDefault = `<link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt${basePath}" />`;
          
-         htmlData = htmlData.replace('<head>', `<head>\n    ${hreflangTags}\n    ${xDefault}`);
+         htmlData = htmlData.replace('<html lang="en">', `<html lang="${currentLang}">`);
+         htmlData = htmlData.replace('<head>', `<head>\n    ${seoTags}\n    ${hreflangTags}\n    ${xDefault}`);
          return res.send(htmlData);
       } catch (err) {
          return res.sendFile(path.join(distPath, "index.html"));
