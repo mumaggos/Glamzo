@@ -26,7 +26,7 @@ export default function SeoHead({ title, description, image, url, schema }: SeoH
   if (basePath === '//') basePath = '/';
   if (!basePath.startsWith('/')) basePath = '/' + basePath;
 
-  const domain = 'https://glamzo.pt';
+  const domain = 'https://www.glamzo.pt';
   const ogUrl = url || `${domain}${currentPath}`;
   const ogImage = image || `${domain}/favicon-v2.svg`;
 

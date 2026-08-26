@@ -34,7 +34,7 @@ async function getIndexHtml(distPath: string): Promise<string> {
   return globalCachedIndexHtml;
 }
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const app = express();
 
 // Start background jobs
@@ -3140,7 +3140,7 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         let xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`;
 
-        const baseUrl = 'https://glamzo.pt';
+        const baseUrl = 'https://www.glamzo.pt';
         const langs = ['pt', 'en', 'es', 'fr'];
         
         const addUrl = (path: string, priority: string, changefreq: string, lastmod?: string) => {
@@ -3150,7 +3150,14 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
           // Add hreflang for each language
           langs.forEach(l => {
              const lPath = l === 'pt' ? path : `/${l}${path === '/' ? '' : path}`;
-             xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
+             if (l === 'pt') {
+               xml += `\n    <xhtml:link rel="alternate" hreflang="pt-PT" href="${baseUrl}${lPath}" />`;
+             } else if (l === 'en') {
+               xml += `\n    <xhtml:link rel="alternate" hreflang="en-US" href="${baseUrl}${lPath}" />`;
+               xml += `\n    <xhtml:link rel="alternate" hreflang="en-GB" href="${baseUrl}${lPath}" />`;
+             } else {
+               xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
+             }
           });
           xml += `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}${path}" />`;
           
@@ -3309,9 +3316,15 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         }
       } catch (e) {}
 
-      // For all other routes, let's also inject basic hreflang
+      // For all other routes, let's serve prerendered HTML if available or inject basic hreflang
+      const prerenderDir = path.join(distPath, "prerendered");
+      const prerenderFile = req.path === '/' ? 'index.html' : `${req.path.substring(1).replace(/\//g, '_')}.html`;
+      const prerenderPath = path.join(prerenderDir, prerenderFile);
+      
+      if (require('fs').existsSync(prerenderPath)) {
+        return res.sendFile(prerenderPath);
+      }
 
-      // Cache index.html in memory
       let cachedHtmlData = null;
       try {
          const indexPath = path.join(distPath, "index.html");
@@ -3319,7 +3332,6 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
             cachedHtmlData = await getIndexHtml(distPath);
          }
          let htmlData = cachedHtmlData;
-
          const langs = ['pt', 'en', 'es', 'fr'];
          const parts = req.path.split('/').filter(Boolean);
          const currentLang = langs.includes(parts[0]) ? parts[0] : 'pt';
@@ -3329,9 +3341,9 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
          
          const hreflangTags = langs.map(l => {
             const lPath = l === 'pt' ? basePath : `/${l}${basePath === '/' ? '' : basePath}`;
-            return `<link rel="alternate" hreflang="${l}" href="https://glamzo.pt${lPath}" />`;
+            return `<link rel="alternate" hreflang="${l}" href="https://www.glamzo.pt${lPath}" />`;
          }).join('\n    ');
-         const xDefault = `<link rel="alternate" hreflang="x-default" href="https://glamzo.pt${basePath}" />`;
+         const xDefault = `<link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt${basePath}" />`;
          
          htmlData = htmlData.replace('<head>', `<head>\n    ${hreflangTags}\n    ${xDefault}`);
          return res.send(htmlData);
@@ -3341,9 +3353,10 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
     });
 
   app.post("/api/client-error", express.json(), (req, res) => { console.error("CLIENT ERROR:", req.body); require("fs").appendFileSync("client-errors.log", JSON.stringify(req.body) + "\n"); res.send("ok"); });
-  app.listen(PORT, "0.0.0.0", () => {
+  const portNumber = typeof PORT === 'string' ? parseInt(PORT, 10) : PORT;
+  app.listen(portNumber, "0.0.0.0", () => {
     console.log(
-      `Glamzo Full-Stack Server running on http://localhost:${PORT} in ${process.env.NODE_ENV || "development"} mode`,
+      `Glamzo Full-Stack Server running on http://localhost:${portNumber} in ${process.env.NODE_ENV || "development"} mode`,
     );
   });
 }

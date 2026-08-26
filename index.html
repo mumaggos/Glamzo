@@ -66,8 +66,8 @@
         gtag('js', new Date());
         gtag('config', 'G-E31ZJPB2LM');
       };
-      window.addEventListener('scroll', loadGTM, {once: true, passive: true});
-      window.addEventListener('touchstart', loadGTM, {once: true, passive: true});
+      loadGTM();
+      
       // setTimeout(loadGTM, 3000); removido para Lighthouse, aguarda apenas interação
     </script>
     <script type="module" src="/src/main.tsx"></script>
