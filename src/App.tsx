@@ -185,6 +185,8 @@ function NotFoundScreen() {
       
                   <Route index element={<Home />} />
                   <Route path="explore" element={<Explore />} />
+                  <Route path="explore/:citySlug" element={<Explore />} />
+                  <Route path="categoria/:categorySlug" element={<Explore />} />
                   <Route path="favorites" element={<Favorites />} />
                   
                   <Route path="login" element={<Login />} />
@@ -408,6 +410,8 @@ export default function App() {
                   <Route path={`/${lang}`} element={<LanguageUpdater />}>
                     <Route path="" element={<Home />} />
                     <Route path="explore" element={<Explore />} />
+                    <Route path="explore/:citySlug" element={<Explore />} />
+                    <Route path="categoria/:categorySlug" element={<Explore />} />
                     <Route path="favorites" element={<Favorites />} />
                     <Route path="login" element={<Login />} />
                     <Route path="signup" element={<Signup />} />

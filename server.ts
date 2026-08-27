@@ -3142,7 +3142,7 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
       try {
         const { data: businesses } = await getSupabaseAdmin()
           .from("businesses")
-          .select("slug, updated_at")
+          .select("slug, updated_at, city")
           .eq("status", "active")
           .eq("public_page_enabled", true);
           
@@ -3180,12 +3180,27 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         addUrl('/contactos', '0.5', 'monthly');
         addUrl('/partner', '0.9', 'weekly');
         
-        // Dynamic business routes
+        // Static Category Routes
+        const categories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
+        categories.forEach(cat => {
+          addUrl(`/categoria/${cat}`, '0.8', 'daily');
+        });
+
+        // Dynamic City Routes
         if (businesses) {
+          const cities = new Set<string>();
           businesses.forEach(b => {
              if (b.slug) {
                 addUrl(`/${b.slug}`, '0.8', 'daily', b.updated_at);
              }
+             if (b.city) {
+                const citySlug = b.city.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+                if (citySlug) cities.add(citySlug);
+             }
+          });
+          
+          cities.forEach(citySlug => {
+             addUrl(`/explore/${citySlug}`, '0.9', 'daily');
           });
         }
         

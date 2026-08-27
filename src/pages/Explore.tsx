@@ -2,7 +2,7 @@ import { LocalizedLink } from '../components/LocalizedLink';
 import { Image } from "../components/Image";
 import SeoHead from '../components/SeoHead';
 import React, { useState, useEffect } from "react";
-import { Link, useSearchParams  } from "react-router-dom";
+import { Link, useSearchParams, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../lib/supabase";
 import { Business, Review } from "../types";
@@ -136,10 +136,28 @@ export default function Explore() {
 
   const [hoveredShopId, setHoveredShopId] = useState<string | null>(null);
   const [clickedPinId, setClickedPinId] = useState<string | null>(null);
+  const { categorySlug, citySlug } = useParams<{ categorySlug?: string; citySlug?: string }>();
+
+  // Helper to map URL slug to internal category ID
+  const mapSlugToCategory = (slug?: string) => {
+    if (!slug) return "All";
+    const s = slug.toLowerCase();
+    if (s === "cabeleireiro" || s === "barbearia" || s === "cabelo") return "Cabelo & Barbearia";
+    if (s === "nails" || s === "manicure" || s === "unhas") return "Nails & Beauty";
+    if (s === "estetica") return "Estética";
+    if (s === "massagem" || s === "wellness" || s === "spa") return "Wellness";
+    if (s === "domicilio") return "Ao domicílio";
+    if (s === "noivas" || s === "eventos") return "Noivas & Eventos";
+    return "All";
+  };
+
+  const initialCategory = categorySlug ? mapSlugToCategory(categorySlug) : (searchParams.get("category") || "All");
+  const initialCity = citySlug ? citySlug.charAt(0).toUpperCase() + citySlug.slice(1).toLowerCase() : (searchParams.get("city") || "");
+
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
   const [localSearchQuery, setLocalSearchQuery] = useState(searchParams.get("q") || "");
-  const [searchLocation, setSearchLocation] = useState(searchParams.get("city") || "");
-  const [localSearchLocation, setLocalSearchLocation] = useState(searchParams.get("city") || "");
+  const [searchLocation, setSearchLocation] = useState(initialCity);
+  const [localSearchLocation, setLocalSearchLocation] = useState(initialCity);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -149,7 +167,7 @@ export default function Explore() {
     return () => clearTimeout(handler);
   }, [localSearchQuery, localSearchLocation]);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(searchParams.get("category") || "All");
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>(searchParams.get("subcategory") || "All");
   const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number; } | null>(null);
   const [geoLocating, setGeoLocating] = useState(false);
@@ -537,14 +555,34 @@ export default function Explore() {
 
 
 
+  let seoTitle = t('explore.exploreTitle') + " - Glamzo | Agendamentos de Beleza";
+  let seoDesc = "Encontre e marque os melhores salões e profissionais de beleza perto de si.";
+  let seoH1 = "Explorar Salões e Profissionais de Beleza";
+
+  if (categorySlug && citySlug) {
+    const catName = mapSlugToCategory(categorySlug);
+    seoTitle = `${catName} em ${initialCity} | Glamzo`;
+    seoDesc = `Encontre e marque os melhores serviços de ${catName} em ${initialCity}. Reserve online 24/7.`;
+    seoH1 = `${catName} em ${initialCity}`;
+  } else if (categorySlug) {
+    const catName = mapSlugToCategory(categorySlug);
+    seoTitle = `${catName} | Glamzo`;
+    seoDesc = `Encontre e marque os melhores serviços de ${catName} perto de si. Reserve online 24/7.`;
+    seoH1 = `${catName} perto de si`;
+  } else if (citySlug) {
+    seoTitle = `Salões e Profissionais de Beleza em ${initialCity} | Glamzo`;
+    seoDesc = `Encontre e marque os melhores salões e profissionais de beleza em ${initialCity}. Reserve online 24/7.`;
+    seoH1 = `Salões e Profissionais de Beleza em ${initialCity}`;
+  }
+
   return (
     <div className="min-h-[100vh] font-sans flex flex-col bg-slate-50">
       <SeoHead 
-        title={t('explore.exploreTitle') + " - Glamzo | Agendamentos de Beleza"} 
-        description="Encontre e marque os melhores salões e profissionais de beleza perto de si." 
+        title={seoTitle} 
+        description={seoDesc} 
         schema={exploreSchema}
       />
-      <h1 className="sr-only">Explorar Salões e Profissionais de Beleza</h1> {/* Barra de Filtros Topo */}
+      <h1 className="sr-only">{seoH1}</h1> {/* Barra de Filtros Topo */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4 flex-1 overflow-x-auto custom-scrollbar pb-1">

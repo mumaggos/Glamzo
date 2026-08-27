@@ -3,30 +3,68 @@ import puppeteer from 'puppeteer';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createClient } from '@supabase/supabase-js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const routes = [
+const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://fkpywjkatsxkgrmboald.supabase.co/';
+const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrcHl3amthdHN4a2dybWJvYWxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMjY1NzEsImV4cCI6MjA5NDgwMjU3MX0.6tkKlKXwoCPxeCI0yi-uRwYkN-nt41kAcJtr4uBuoMA';
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+let baseRoutes = [
   '/',
   '/explore',
   '/sobre',
   '/contactos',
-  '/partner',
-  '/en',
-  '/en/explore',
-  '/en/sobre',
-  '/en/contactos',
-  '/en/partner'
+  '/partner'
 ];
 
-const PRERENDER_PORT = 3001; // Use a different port to avoid conflicts with dev server during build in this env
+const PRERENDER_PORT = 3002; // Use a different port to avoid conflicts with dev server during build in this env
 const BASE_URL = `http://localhost:${PRERENDER_PORT}`;
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
 
+// Map generic string to url friendly slug
+function toSlug(str) {
+  if (!str) return "";
+  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+
 (async () => {
-  console.log('Starting server for prerendering...');
+  console.log('Fetching active cities from Supabase...');
+  let activeCities = [];
+  try {
+    const { data } = await supabase.from('businesses').select('city').eq('status', 'active');
+    if (data && data.length > 0) {
+      const citySet = new Set(data.map(d => toSlug(d.city)).filter(Boolean));
+      activeCities = Array.from(citySet);
+    }
+  } catch(e) {
+    console.error('Failed to fetch cities:', e);
+  }
+  
+  if (activeCities.length === 0) {
+    // Se a DB estiver vazia, geramos as básicas pedidas como teste (em prod terá dados reais)
+    activeCities = ['lisboa', 'porto', 'braga', 'faro'];
+  }
+
+  const activeCategories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
+  
+  for (const city of activeCities) {
+    baseRoutes.push(`/explore/${city}`);
+  }
+  for (const cat of activeCategories) {
+    baseRoutes.push(`/categoria/${cat}`);
+  }
+
+  const routes = [];
+  for (const r of baseRoutes) {
+    routes.push(r);
+    routes.push(`/en${r === '/' ? '' : r}`);
+  }
+
+  console.log(`Starting server for prerendering with ${routes.length} routes...`);
   
   const server = spawn('node', ['dist/server.cjs'], {
     env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
@@ -44,7 +82,6 @@ const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
   });
   
   console.log('Server started. Beginning prerender...');
-
   if (!fs.existsSync(PRERENDER_DIR)) {
     fs.mkdirSync(PRERENDER_DIR, { recursive: true });
   }
@@ -60,7 +97,13 @@ const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
       
       const html = await page.content();
       
-      const filePath = route === '/' ? 'index.html' : `${route.substring(1).replace(/\//g, '_')}.html`;
+      let filePath = '';
+      if (route === '/') {
+        filePath = 'index.html';
+      } else {
+        filePath = `${route.substring(1).replace(/\//g, '_')}.html`;
+      }
+      
       fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
       console.log(`Saved ${filePath}`);
     } catch (e) {
