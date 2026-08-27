@@ -30,27 +30,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Glamzo" />
     
-    <!-- OTIMIZAÇÃO EXTREMA: Google Tag Manager carregado via script dinâmico para NUNCA bloquear o ecrã do telemóvel -->
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-E31ZJPB2LM"></script>
     <script>
-      let gtmLoaded = false;
-      let gtagLoaded = false; // Defesa contra ReferenceError se a verificação usar o nome original
-      const loadGTM = () => {
-        if (gtmLoaded || gtagLoaded) return;
-        gtmLoaded = true;
-        gtagLoaded = true;
-        const script = document.createElement('script');
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-E31ZJPB2LM';
-        script.async = true;
-        document.head.appendChild(script);
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-E31ZJPB2LM');
-        gtag('config', 'AW-18389804700');
-      };
-      loadGTM();
-      
-      // setTimeout(loadGTM, 3000); removido para Lighthouse, aguarda apenas interação
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-E31ZJPB2LM');
+      gtag('config', 'AW-18389804700');
     </script>
     <script type="module" src="/src/main.tsx"></script>
     

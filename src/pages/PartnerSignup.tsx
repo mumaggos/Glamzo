@@ -139,6 +139,12 @@ export default function PartnerSignup() {
       await refreshProfile();
       setSuccessMsg('Autenticação confirmada! A redirecionar...');
       
+      try {
+        if (typeof window !== 'undefined' && (window as any).gtag) {
+          (window as any).gtag('event', 'conversion', { 'send_to': 'AW-18389804700/mVhtCOX48ugcEJzN-MBE', 'value': 1.0, 'currency': 'EUR' });
+        }
+      } catch (e) { console.error('GTAG error', e); }
+      
       setTimeout(() => {
         navigate('/partner/setup' + (refCode ? '?ref=' + refCode : ''), { replace: true });
       }, 1000);
