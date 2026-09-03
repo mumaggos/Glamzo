@@ -17,13 +17,23 @@ let baseRoutes = [
   '/explore',
   '/sobre',
   '/contactos',
-  '/partner'
+  '/partner',
+  '/partner-local-software-saloes-portugal',
+  '/partner-local-salon-software-uk',
+  '/partner-local-salon-software-usa',
+  '/partner-local-software-peluquerias-espana',
+  '/partner-local-logiciel-salon-coiffure-france',
+  '/partner-local-gestionale-salone-italia',
+  '/partner-local-salon-software-greece',
+  '/partner-local-software-saloes-brasil',
+  '/partner-local-software-saloes-angola'
 ];
 
-const PRERENDER_PORT = 3002; // Use a different port to avoid conflicts with dev server during build in this env
+const PRERENDER_PORT = 3007; // Use a different port to avoid conflicts with dev server during build in this env
 const BASE_URL = `http://localhost:${PRERENDER_PORT}`;
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
+if (fs.existsSync(PRERENDER_DIR)) { fs.rmSync(PRERENDER_DIR, { recursive: true, force: true }); }
 
 // Map generic string to url friendly slug
 function toSlug(str) {
@@ -66,6 +76,7 @@ function toSlug(str) {
 
   console.log(`Starting server for prerendering with ${routes.length} routes...`);
   
+  if (!fs.existsSync(PRERENDER_DIR)) { fs.mkdirSync(PRERENDER_DIR, { recursive: true }); }
   const server = spawn('node', ['dist/server.cjs'], {
     env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
   });
@@ -73,7 +84,7 @@ function toSlug(str) {
   await new Promise(resolve => {
     server.stdout.on('data', (data) => {
       if (data.toString().includes(`running on http://localhost:${PRERENDER_PORT}`)) {
-        resolve();
+        setTimeout(resolve, 5000);
       }
     });
     server.stderr.on('data', (data) => {

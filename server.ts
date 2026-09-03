@@ -3179,6 +3179,18 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         addUrl('/sobre', '0.5', 'monthly');
         addUrl('/contactos', '0.5', 'monthly');
         addUrl('/partner', '0.9', 'weekly');
+        const pseoPartnerRoutes = [
+          "/partner-local-software-saloes-portugal",
+          "/partner-local-salon-software-uk",
+          "/partner-local-salon-software-usa",
+          "/partner-local-software-peluquerias-espana",
+          "/partner-local-logiciel-salon-coiffure-france",
+          "/partner-local-gestionale-salone-italia",
+          "/partner-local-salon-software-greece",
+          "/partner-local-software-saloes-brasil",
+          "/partner-local-software-saloes-angola"
+        ];
+        pseoPartnerRoutes.forEach(r => addUrl(r, "0.9", "weekly"));
         
         // Static Category Routes
         const categories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
@@ -3378,12 +3390,50 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
          
          let customTitle = 'Glamzo | Marcações de Beleza Online em Portugal';
          let customDesc = 'Glamzo é a plataforma líder em beleza em Portugal. Agende cabeleireiro, barbeiro, manicures, estética e massagens online com rapidez e segurança.';
-         if (currentLang === 'en') {
+         if (currentLang === 'en' && !basePath.startsWith('/partner')) {
             customTitle = 'Glamzo | Premium Beauty Bookings & Platform';
             customDesc = 'Book your hair, beauty and wellness appointments with the best professionals in Portugal. Fast, secure, 24/7.';
+         } else if (basePath.startsWith('/partner-local-')) {
+            const region = basePath.split('/').pop() || '';
+            if (region.includes('uk') || region.includes('usa')) {
+               customTitle = `Best Salon Booking Software in ${region.includes('uk') ? 'UK' : 'USA'} | Glamzo PRO`;
+               customDesc = `Grow your salon with the best booking software in the ${region.includes('uk') ? 'UK' : 'USA'}. 0% Commissions, Free Trial. Book appointments online 24/7.`;
+            } else if (region.includes('espana')) {
+               customTitle = 'Software para Peluquerías y Centros de Estética en España | Glamzo PRO';
+               customDesc = 'El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. Prueba gratuita de 14 días.';
+            } else if (region.includes('italia')) {
+               customTitle = 'Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO';
+               customDesc = 'Il miglior software gestionale per parrucchieri in Italia. Zero commissioni. Aumenta le tue prenotazioni oggi stesso.';
+            } else if (region.includes('france')) {
+               customTitle = 'Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO';
+               customDesc = 'Le meilleur logiciel de gestion pour salons de coiffure en France. Sans commissions. Essayez gratuitement pendant 14 jours.';
+            } else if (region.includes('greece')) {
+               customTitle = 'Best Salon & Spa Booking Software in Greece | Glamzo PRO';
+               customDesc = 'Grow your salon in Greece with the best booking software. 0% Commissions, online booking 24/7.';
+            } else if (region.includes('brasil')) {
+               customTitle = 'Software de Gestão para Salões e Barbearias no Brasil | Glamzo PRO';
+               customDesc = 'O melhor sistema de agendamento online para o Brasil. 0% comissões. Organize sua agenda e atraia mais clientes.';
+            } else if (region.includes('angola')) {
+               customTitle = 'Software para Salões de Beleza em Angola | Glamzo PRO';
+               customDesc = 'Sistema de agendamento online líder para salões e barbearias em Angola. Sem comissões e com marcações 24/7.';
+            } else {
+               customTitle = 'Software para Salões de Beleza e Cabeleireiros | Glamzo PRO';
+               customDesc = 'Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. Atraia mais clientes e simplifique a sua agenda.';
+            }
          } else if (basePath.startsWith('/partner')) {
-            customTitle = 'Software para Salões de Beleza | Glamzo PRO';
-            customDesc = 'Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. Atraia mais clientes e simplifique a sua agenda com a Glamzo PRO.';
+            if (currentLang === 'en') {
+               customTitle = 'Best Salon Booking Software | Glamzo PRO';
+               customDesc = 'Complete management software for salons and barbershops. Attract more clients and simplify your scheduling with Glamzo PRO.';
+            } else if (currentLang === 'es') {
+               customTitle = 'Software de Gestión para Peluquerías | Glamzo PRO';
+               customDesc = 'Atrae más clientes y simplifica tus reservas con el mejor software para peluquerías y centros de belleza.';
+            } else if (currentLang === 'fr') {
+               customTitle = 'Logiciel de Gestion pour Salons de Coiffure | Glamzo PRO';
+               customDesc = 'Attirez plus de clients et simplifiez vos rendez-vous avec le meilleur logiciel pour salons de coiffure.';
+            } else {
+               customTitle = 'Software para Salões de Beleza | Glamzo PRO';
+               customDesc = 'Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. Atraia mais clientes e simplifique a sua agenda com a Glamzo PRO.';
+            }
          } else if (basePath.startsWith('/explore')) {
             customTitle = 'Explorar Salões e Profissionais de Beleza | Glamzo';
             customDesc = 'Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.';

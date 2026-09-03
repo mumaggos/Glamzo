@@ -2,7 +2,7 @@ import SeoHead from '../components/SeoHead';
 import { LocalizedLink } from '../components/LocalizedLink';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
@@ -19,6 +19,21 @@ export default function Partner() {
   const [searchParams] = useSearchParams();
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const { seoRegion } = useParams<{ seoRegion: string }>();
+  let dynamicPill = t("partnerPage.heroPill", "O Software N.º 1 para Beleza em Portugal");
+  let dynamicTitle1 = t("partnerPage.partnerHeroTitle1", "Lote a sua agenda, ");
+  let dynamicTitle2 = t("partnerPage.partnerHeroTitle2", "Multiplique o seu lucro.");
+  if (seoRegion) {
+    if (seoRegion.includes("uk")) { dynamicPill = "The #1 Salon Booking Software in the UK"; dynamicTitle1 = "Fill your calendar, "; dynamicTitle2 = "Multiply your profit."; }
+    else if (seoRegion.includes("usa")) { dynamicPill = "The #1 Salon Booking Software in the USA"; dynamicTitle1 = "Fill your schedule, "; dynamicTitle2 = "Grow your salon business."; }
+    else if (seoRegion.includes("espana")) { dynamicPill = "El Software N.º 1 para Peluquerías en España"; dynamicTitle1 = "Llena tu agenda, "; dynamicTitle2 = "Multiplica tus beneficios."; }
+    else if (seoRegion.includes("italia")) { dynamicPill = "Il Gestionale N.º 1 per Parrucchieri in Italia"; dynamicTitle1 = "Riempi la tua agenda, "; dynamicTitle2 = "Aumenta i tuoi guadagni."; }
+    else if (seoRegion.includes("france")) { dynamicPill = "Le Logiciel N.º 1 pour Salons en France"; dynamicTitle1 = "Remplissez votre agenda, "; dynamicTitle2 = "Multipliez vos profits."; }
+    else if (seoRegion.includes("greece")) { dynamicPill = "The #1 Salon Software in Greece"; dynamicTitle1 = "Organize your salon, "; dynamicTitle2 = "Multiply your profit."; }
+    else if (seoRegion.includes("brasil")) { dynamicPill = "O Software N.º 1 para Salões no Brasil"; dynamicTitle1 = "Lote a sua agenda, "; dynamicTitle2 = "Aumente o seu faturamento."; }
+    else if (seoRegion.includes("angola")) { dynamicPill = "O Sistema N.º 1 para Salões em Angola"; dynamicTitle1 = "Lote a sua agenda, "; dynamicTitle2 = "Multiplique o seu lucro."; }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -93,12 +108,12 @@ const partnerSchema = {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-purple-50 border border-purple-100 rounded-full text-xs font-black tracking-widest text-purple-600 mb-8 uppercase shadow-sm">
             <Sparkles className="w-4 h-4 text-purple-500" />
-            <span>{t("partnerPage.heroPill", "O Software N.º 1 para Beleza em Portugal")}</span>
+            <span>{dynamicPill}</span>
           </div>
           
           <h1 className="text-5xl sm:text-7xl font-black tracking-tight text-slate-900 leading-[1.05] max-w-5xl mx-auto mb-6">
-            {t("partnerPage.partnerHeroTitle1", "Lote a sua agenda, ")}<br />
-            <span className="bg-gradient-to-r from-purple-600 via-indigo-600 to-rose-500 bg-clip-text text-transparent">{t("partnerPage.partnerHeroTitle2", "Multiplique o seu lucro.")}</span>
+            {dynamicTitle1}<br />
+            <span className="bg-gradient-to-r from-purple-600 via-indigo-600 to-rose-500 bg-clip-text text-transparent">{dynamicTitle2}</span>
           </h1>
           
           <p className="text-sm sm:text-base text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed mb-10">
@@ -108,7 +123,7 @@ const partnerSchema = {
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-lg mx-auto">
             <LocalizedLink
               to="/partner/signup"
-              className="w-full sm:w-auto bg-slate-900 hover:bg-black text-white font-black py-4 px-8 rounded-2xl text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-xl shadow-slate-900/20 hover:scale-[1.02]"
+              className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-rose-500 hover:from-purple-500 hover:to-rose-400 text-white font-black py-4 px-8 rounded-2xl text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-xl shadow-purple-900/30 hover:shadow-2xl hover:scale-[1.02] border border-white/10"
             >
               <span>{t("partnerPage.planProBtn", "Teste 14 Dias Grátis")}</span>
               <ArrowRight className="w-4 h-4" />
@@ -120,9 +135,21 @@ const partnerSchema = {
               {t("navbar.signIn", "Iniciar Sessão")}
             </LocalizedLink>
           </div>
-          <p className="text-xs text-slate-400 mt-5 font-medium flex items-center justify-center gap-2">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.cancelAnytime", "Sem compromisso. Cancele quando quiser.")}
-          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3">
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star key={star} className="w-4 h-4 fill-amber-400 text-amber-400" />
+              ))}
+              <span className="ml-2 text-sm font-bold text-slate-700">4.9/5 <span className="font-medium text-slate-500">({t("partnerPage.heroRating", "Avaliação Média")})</span></span>
+            </div>
+            <p className="text-xs text-slate-500 font-medium flex items-center flex-wrap justify-center gap-3">
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.noCreditCard", "Sem Cartão de Crédito")}</span>
+              <span className="hidden sm:inline text-slate-300">•</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.zeroCommissions", "0% Comissões")}</span>
+              <span className="hidden sm:inline text-slate-300">•</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.cancelAnytime", "Sem compromisso. Cancele quando quiser.")}</span>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -223,8 +250,52 @@ const partnerSchema = {
         </div>
       </section>
 
-            {/* 4. Planos & Preços (Focado no PRO) */}
-      <section className="py-24 bg-white border-y border-slate-100 relative" id="pricing">
+      {/* 3.5 Testemunhos (NOVO CRO) */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mb-4">{t("partnerPage.testimonialsTitle", "Parceiros Felizes pelo Mundo")}</h2>
+            <p className="text-slate-500 text-sm max-w-2xl mx-auto">{t("partnerPage.testimonialsSubtitle", "Milhares de profissionais de beleza já simplificaram as suas vidas.")}</p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {[
+              {
+                quote: t("partnerPage.testim1Quote", "A Glamzo mudou por completo o meu salão. Acabaram-se os esquecimentos e os clientes adoram poder marcar sozinhos às 2 da manhã!"),
+                author: t("partnerPage.testim1Author", "Sofia R."),
+                role: t("partnerPage.testim1Role", "Proprietária, Sofia Hair Studio"),
+                stars: 5
+              },
+              {
+                quote: t("partnerPage.testim2Quote", "Testei outros softwares, mas as comissões levavam-me grande parte do lucro. A Glamzo tem um preço fixo super justo e o suporte é incrível."),
+                author: t("partnerPage.testim2Author", "Miguel T."),
+                role: t("partnerPage.testim2Role", "Gerente, The Barber Club"),
+                stars: 5
+              },
+              {
+                quote: t("partnerPage.testim3Quote", "O sistema de SMS automático reduziu as minhas faltas para zero. O sistema pagou-se a si próprio no primeiro dia de utilização."),
+                author: t("partnerPage.testim3Author", "Ana P."),
+                role: t("partnerPage.testim3Role", "Esteticista Independente"),
+                stars: 5
+              }
+            ].map((tItem, idx) => (
+              <div key={idx} className="bg-[#F8F9FC] p-8 rounded-3xl border border-slate-100 relative">
+                <div className="flex gap-1 mb-4">
+                  {[...Array(tItem.stars)].map((_, i) => <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />)}
+                </div>
+                <p className="text-slate-700 italic font-medium mb-6 leading-relaxed">"{tItem.quote}"</p>
+                <div>
+                  <p className="text-sm font-black text-slate-900">{tItem.author}</p>
+                  <p className="text-xs text-slate-500">{tItem.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Planos & Preços (Focado no PRO) */}
+      <section className="py-24 bg-slate-50 border-y border-slate-100 relative" id="pricing">
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
@@ -241,11 +312,14 @@ const partnerSchema = {
               <span className="text-[12px] font-black tracking-widest text-purple-400 uppercase block font-mono mb-2">{t('partnerPage.planProDigital')}</span>
               <h3 className="text-3xl font-black text-white">Glamzo PRO</h3>
               
-              <div className="mt-6 mb-8 flex flex-col">
+              <div className="mt-6 mb-2 flex flex-col">
                 <div className="flex items-end gap-2">
                   <span className="text-6xl font-black text-white tracking-tighter">19.90€</span>
                   <span className="text-base text-slate-400 font-bold mb-2">{t('partnerPage.perMonth')}</span>
                 </div>
+              </div>
+              <div className="mb-8 inline-block px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-xs font-bold shadow-sm">
+                {t('partnerPage.lessThanCoffee', 'Custa menos que um café por dia (0.67€/dia)')}
               </div>
               
               <p className="text-base text-slate-300 font-medium mb-10">{t('partnerPage.planProDesc')}</p>
@@ -263,10 +337,14 @@ const partnerSchema = {
                 </div>
               </div>
               
-              <LocalizedLink to="/partner/signup" className="relative z-10 block w-full text-center bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black py-4 rounded-2xl transition-all text-sm shadow-lg shadow-purple-900/50">
-                {t('partnerPage.planProBtn')}
+              <LocalizedLink to="/partner/signup" className="relative z-10 flex items-center justify-center gap-2 w-full text-center bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black py-4 rounded-2xl transition-all text-sm shadow-xl shadow-purple-900/50 hover:scale-[1.02]">
+                <span>{t('partnerPage.planProBtn')}</span>
+                <ArrowRight className="w-4 h-4" />
               </LocalizedLink>
-              <p className="mt-4 text-[11px] text-slate-400 text-center leading-tight">{t('partnerPage.planProDisclaimer')}</p>
+              <p className="mt-5 text-xs text-slate-400 text-center font-medium flex items-center justify-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.riskFree", "Teste Grátis. Sem risco.")}
+              </p>
+              <p className="mt-2 text-[10px] text-slate-500 text-center leading-tight">{t('partnerPage.planProDisclaimer')}</p>
             </div>
 
             {/* Terminal (Opcional - Add-on) */}

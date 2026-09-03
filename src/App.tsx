@@ -427,6 +427,7 @@ export default function App() {
                     <Route path="faq-parceiro" element={<FaqParceiro />} />
                     <Route path="sobre-nos" element={<Sobre />} />
                     <Route path="contactos" element={<Contactos />} />
+                    <Route path="partner-local-:seoRegion" element={<Partner />} />
                     <Route path="partner" element={<Partner />} />
                     <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />
                     <Route path="partner/login" element={<PartnerLogin />} />
