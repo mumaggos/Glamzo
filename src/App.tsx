@@ -187,6 +187,7 @@ function NotFoundScreen() {
                   <Route path="explore" element={<Explore />} />
                   <Route path="explore/:citySlug" element={<Explore />} />
                   <Route path="categoria/:categorySlug" element={<Explore />} />
+                  <Route path="explore/:citySlug/:categorySlug" element={<Explore />} />
                   <Route path="favorites" element={<Favorites />} />
                   
                   <Route path="login" element={<Login />} />
@@ -205,6 +206,9 @@ function NotFoundScreen() {
                   <Route path="faq-parceiro" element={<FaqParceiro />} />
                   <Route path="sobre-nos" element={<Sobre />} />
                   <Route path="contactos" element={<Contactos />} />
+                  <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
+                  <Route path="alternativa-:competitorSlug" element={<CompetitorComparison />} />
+                  <Route path="calculadora-lucro" element={<ProfitCalculator />} />
 
                   <Route path="partner" element={<Partner />} />
                   <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />
@@ -412,6 +416,7 @@ export default function App() {
                     <Route path="explore" element={<Explore />} />
                     <Route path="explore/:citySlug" element={<Explore />} />
                     <Route path="categoria/:categorySlug" element={<Explore />} />
+                  <Route path="explore/:citySlug/:categorySlug" element={<Explore />} />
                     <Route path="favorites" element={<Favorites />} />
                     <Route path="login" element={<Login />} />
                     <Route path="signup" element={<Signup />} />
@@ -427,6 +432,9 @@ export default function App() {
                     <Route path="faq-parceiro" element={<FaqParceiro />} />
                     <Route path="sobre-nos" element={<Sobre />} />
                     <Route path="contactos" element={<Contactos />} />
+                  <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
+                  <Route path="alternativa-:competitorSlug" element={<CompetitorComparison />} />
+                  <Route path="calculadora-lucro" element={<ProfitCalculator />} />
                     <Route path="partner-local-:seoRegion" element={<Partner />} />
                     <Route path="partner" element={<Partner />} />
                     <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />

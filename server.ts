@@ -3188,7 +3188,13 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
           "/partner-local-gestionale-salone-italia",
           "/partner-local-salon-software-greece",
           "/partner-local-software-saloes-brasil",
-          "/partner-local-software-saloes-angola"
+          "/partner-local-software-saloes-angola",
+          "/calculadora-comissoes-salao",
+          "/alternativa-treatwell",
+          "/alternativa-fresha",
+          "/alternativa-buk",
+          "/alternativa-phorest",
+          "/calculadora-lucro"
         ];
         pseoPartnerRoutes.forEach(r => addUrl(r, "0.9", "weekly"));
         
@@ -3434,7 +3440,31 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
                customTitle = 'Software para Salões de Beleza | Glamzo PRO';
                customDesc = 'Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. Atraia mais clientes e simplifique a sua agenda com a Glamzo PRO.';
             }
-         } else if (basePath.startsWith('/explore')) {
+         } else if (basePath === '/calculadora-comissoes-salao') {
+            customTitle = 'Calculadora de Comissões para Salões de Beleza | Glamzo PRO';
+            customDesc = 'Descubra quanto dinheiro está a perder em comissões. Calcule o seu lucro real e veja como poupar milhares de euros com a Glamzo PRO.';
+         } else if (basePath.startsWith('/alternativa-')) {
+            const competitor = basePath.replace('/alternativa-', '');
+            const compName = competitor.charAt(0).toUpperCase() + competitor.slice(1);
+            customTitle = `Melhor Alternativa à ${compName} em Portugal | Glamzo PRO`;
+            customDesc = `Cansado das comissões da ${compName}? Mude para a Glamzo PRO, o software de salões n.º 1 em Portugal. 0% de comissões, experimente grátis.`;
+         } else if (basePath.startsWith('/calculadora-lucro')) {
+            customTitle = 'Calculadora de Margem de Lucro para Salões | Glamzo PRO';
+            customDesc = 'Descubra quanto dinheiro está a perder em comissões para outras plataformas e quanto pode poupar ao usar a Glamzo PRO.';
+         } else if (basePath.startsWith('/explore/')) {
+            const parts = basePath.split('/').filter(Boolean);
+            const isCatAndCity = parts.length === 3;
+            if (isCatAndCity) {
+              const city = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+              const cat = parts[2].charAt(0).toUpperCase() + parts[2].slice(1);
+              customTitle = `Melhores ${cat} em ${city} | Glamzo`;
+              customDesc = `Descubra e marque online os melhores espaços de ${cat} em ${city}. Reserve agora na Glamzo.`;
+            } else {
+              const city = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+              customTitle = `Salões de Beleza e Cabeleireiros em ${city} | Glamzo`;
+              customDesc = `Descubra e marque online os melhores salões de beleza em ${city}.`;
+            }
+         } else if (basePath === '/explore') {
             customTitle = 'Explorar Salões e Profissionais de Beleza | Glamzo';
             customDesc = 'Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.';
          }

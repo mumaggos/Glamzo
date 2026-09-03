@@ -26,10 +26,16 @@ let baseRoutes = [
   '/partner-local-gestionale-salone-italia',
   '/partner-local-salon-software-greece',
   '/partner-local-software-saloes-brasil',
-  '/partner-local-software-saloes-angola'
+  '/partner-local-software-saloes-angola',
+  '/calculadora-comissoes-salao',
+  '/alternativa-treatwell',
+  '/alternativa-fresha',
+  '/alternativa-buk',
+  '/alternativa-phorest',
+  '/calculadora-lucro'
 ];
 
-const PRERENDER_PORT = 3007; // Use a different port to avoid conflicts with dev server during build in this env
+const PRERENDER_PORT = 3009; // Use a different port to avoid conflicts with dev server during build in this env
 const BASE_URL = `http://localhost:${PRERENDER_PORT}`;
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
