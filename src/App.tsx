@@ -1,3 +1,5 @@
+import CompetitorComparison from "./pages/CompetitorComparison";
+import ProfitCalculator from "./pages/ProfitCalculator";
 import { lazyWithRetry } from './utils/lazyImport';
 import { Compass } from 'lucide-react';
 import { GlobalIntentHandler } from './components/GlobalIntentHandler';
