@@ -1,3 +1,6 @@
+import NicheSoftware from "./pages/NicheSoftware";
+import Blog from "./pages/Blog";
+import Article from "./pages/Article";
 import CompetitorComparison from "./pages/CompetitorComparison";
 import ProfitCalculator from "./pages/ProfitCalculator";
 import { lazyWithRetry } from './utils/lazyImport';
@@ -207,12 +210,15 @@ function NotFoundScreen() {
                   <Route path="faq-cliente" element={<FaqCliente />} />
                   <Route path="faq-parceiro" element={<FaqParceiro />} />
                   <Route path="sobre-nos" element={<Sobre />} />
+                  <Route path="recursos/blog" element={<Blog />} />
+                  <Route path="recursos/blog/:slug" element={<Article />} />
                   <Route path="contactos" element={<Contactos />} />
                   <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
                   <Route path="alternativa-:competitorSlug" element={<CompetitorComparison />} />
                   <Route path="calculadora-lucro" element={<ProfitCalculator />} />
 
                   <Route path="partner" element={<Partner />} />
+                    <Route path="software-para/:niche" element={<NicheSoftware />} />
                   <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />
                   <Route path="partner/login" element={<PartnerLogin />} />
                   <Route path="partner/signup" element={<PartnerSignup />} />
@@ -371,8 +377,11 @@ export default function App() {
                     <Route path="/faq-cliente" element={<FaqCliente />} />
                     <Route path="/faq-parceiro" element={<FaqParceiro />} />
                     <Route path="/sobre-nos" element={<Sobre />} />
+                    <Route path="/recursos/blog" element={<Blog />} />
+                    <Route path="/recursos/blog/:slug" element={<Article />} />
                     <Route path="/contactos" element={<Contactos />} />
                     <Route path="/partner" element={<Partner />} />
+                    <Route path="/software-para/:niche" element={<NicheSoftware />} />
                     <Route path="/chamadas/:vendedorId" element={<ChamadasCRM />} />
                     <Route path="/partner/login" element={<PartnerLogin />} />
                     <Route path="/partner/signup" element={<PartnerSignup />} />
@@ -433,12 +442,15 @@ export default function App() {
                     <Route path="faq-cliente" element={<FaqCliente />} />
                     <Route path="faq-parceiro" element={<FaqParceiro />} />
                     <Route path="sobre-nos" element={<Sobre />} />
+                  <Route path="recursos/blog" element={<Blog />} />
+                  <Route path="recursos/blog/:slug" element={<Article />} />
                     <Route path="contactos" element={<Contactos />} />
                   <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
                   <Route path="alternativa-:competitorSlug" element={<CompetitorComparison />} />
                   <Route path="calculadora-lucro" element={<ProfitCalculator />} />
                     <Route path="partner-local-:seoRegion" element={<Partner />} />
                     <Route path="partner" element={<Partner />} />
+                    <Route path="software-para/:niche" element={<NicheSoftware />} />
                     <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />
                     <Route path="partner/login" element={<PartnerLogin />} />
                     <Route path="partner/signup" element={<PartnerSignup />} />

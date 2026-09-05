@@ -32,7 +32,15 @@ let baseRoutes = [
   '/alternativa-fresha',
   '/alternativa-buk',
   '/alternativa-phorest',
-  '/calculadora-lucro'
+  '/calculadora-lucro',
+  '/recursos/blog',
+  '/recursos/blog/como-reduzir-faltas-de-clientes-no-salao',
+  '/recursos/blog/gestao-de-comissoes-cabeleireiro',
+  '/recursos/blog/decoracao-de-barbearia-vintage-moderna',
+  '/recursos/blog/gestao-de-redes-sociais-para-saloes',
+  '/recursos/blog/contrato-de-trabalho-cabeleireiro',
+  '/recursos/blog/software-de-faturacao-saloes-beleza',
+  '/recursos/blog/fidelizacao-clientes-clinica-estetica'
 ];
 
 const PRERENDER_PORT = 3009; // Use a different port to avoid conflicts with dev server during build in this env
