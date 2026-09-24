@@ -441,7 +441,7 @@ export default function SubscriptionTab() {
           <h4 className="text-xl font-black text-slate-900 mt-2">Glamzo PRO</h4>
           <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
             <div>
-              <span className="text-4xl font-black text-slate-900">19.90€</span>
+              <span className="text-4xl font-black text-slate-900">4.99€</span>
               <span className="text-sm font-bold text-slate-500"> {t('partner.month')}</span>
             </div>
             {!hasUsedTrial ? (

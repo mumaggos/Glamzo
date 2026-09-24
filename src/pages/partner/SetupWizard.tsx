@@ -371,7 +371,7 @@ export default function SetupWizard() {
           slug: slug,
           category: 'Cabelo & Barbearia',
           subscription_status: 'trialing',
-          trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+          trial_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
         };
         
         if (salesAgentId) {
@@ -1255,19 +1255,47 @@ export default function SetupWizard() {
 
         {step === 4 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm animate-fade-in">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6">Plano Pro</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-6">Plano Glamzo PRO</h2>
             
             <div className="grid grid-cols-1 gap-6 mb-8">
-              <div className="relative p-6 rounded-2xl border-2 border-purple-600 bg-purple-50/50 shadow-md flex items-start gap-4">
-                <div className="absolute top-0 right-0 bg-purple-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl rounded-tr-xl uppercase tracking-wider">
-                  Recomendado
+              <div className="relative p-6 sm:p-8 rounded-2xl border-2 border-purple-600 bg-purple-50/50 shadow-md">
+                <div className="absolute top-0 right-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl rounded-tr-xl uppercase tracking-wider">
+                  1º Mês Grátis (0,00€ Hoje)
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-bold text-xl text-slate-900 flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-purple-600" />
-                    Plano Pro (14 dias grátis)
+                <div>
+                  <h3 className="font-extrabold text-2xl text-slate-900 flex items-center gap-2">
+                    <Sparkles className="w-6 h-6 text-purple-600" />
+                    Plano PRO — 1º Mês Grátis
                   </h3>
-                  <p className="text-sm text-slate-600 mt-2">19,90€ / mês após período grátis. Acesso total a todas as funcionalidades do Glamzo Business.</p>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-3xl font-black text-purple-700">4,99€</span>
+                    <span className="text-sm font-semibold text-slate-500">/ mês após o 1º mês gratuito</span>
+                  </div>
+                  
+                  <div className="mt-4 p-4 bg-white/90 rounded-xl border border-purple-200 text-xs text-purple-950 space-y-2">
+                    <div className="flex items-center gap-2 font-bold text-purple-900">
+                      <CreditCard className="w-4 h-4 text-purple-600 shrink-0" />
+                      <span>Dados de cartão necessários para ativar a adesão (Total hoje: 0,00€)</span>
+                    </div>
+                    <p className="text-slate-600 leading-relaxed">
+                      Usufrua de 30 dias de acesso total e ilimitado sem qualquer cobrança hoje. Caso não cancele durante o período experimental de 30 dias, será cobrado 4,99€/mês a partir do 2º mês. Cancele com 1 clique a qualquer altura.
+                    </p>
+                  </div>
+
+                  <ul className="mt-5 space-y-2 text-xs font-medium text-slate-700">
+                    <li className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span>Agenda digital inteligente e lembretes por SMS e Email</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span>Página Web pública SEO e presença no marketplace Glamzo</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span>Sem comissões por marcação nem taxas por colaborador</span>
+                    </li>
+                  </ul>
                 </div>
               </div>
             </div>
@@ -1288,7 +1316,7 @@ export default function SetupWizard() {
                 onClick={handleNext}
                 className="w-full px-6 py-3.5 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md flex items-center justify-center gap-2 flex-1"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>Começar 14 Dias Grátis</span><ArrowRight className="w-4 h-4" /></>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>Ativar 1º Mês Grátis (Adicionar Cartão)</span><ArrowRight className="w-4 h-4" /></>}
               </button>
             </div>
           </div>

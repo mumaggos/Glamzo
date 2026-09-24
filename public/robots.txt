@@ -1,4 +1,100 @@
+# ==============================================================================
+# Glamzo Search Engine Robots Configuration
+# https://www.glamzo.pt/robots.txt
+# ==============================================================================
+
+# Global Rules for All Crawlers
 User-agent: *
 Allow: /
+Allow: /explore
+Allow: /explore/*
+Allow: /categoria/*
+Allow: /software-para/*
+Allow: /partner
+Allow: /partner-local-*
+Allow: /recursos/blog
+Allow: /recursos/blog/*
+Allow: /alternativa-*
+Allow: /calculadora-*
+Allow: /sobre
+Allow: /contactos
+Allow: /termos
+Allow: /privacidade
 
-Sitemap: https://glamzo.pt/sitemap.xml
+# Disallow Private & Administrative App Routes (Conserve Crawl Budget)
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /partner/dashboard
+Disallow: /partner/dashboard/*
+Disallow: /partner/setup
+Disallow: /partner/wizard
+Disallow: /staff
+Disallow: /staff/*
+Disallow: /checkout
+Disallow: /checkout/*
+Disallow: /settings
+Disallow: /settings/*
+Disallow: /api/
+Disallow: /api/*
+Disallow: /*?*status=
+Disallow: /*?*biz_id=
+Disallow: /*?*session_id=
+
+# Specific Directives for Googlebot
+User-agent: Googlebot
+Allow: /
+Allow: /explore
+Allow: /explore/*
+Allow: /categoria/*
+Allow: /software-para/*
+Allow: /partner
+Allow: /partner-local-*
+Allow: /recursos/blog
+Allow: /recursos/blog/*
+Allow: /alternativa-*
+Allow: /calculadora-*
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /api/
+
+# Googlebot Image Crawler
+User-agent: Googlebot-Image
+Allow: /
+Allow: /assets/
+Allow: /favicon*
+Allow: /*.svg$
+Allow: /*.png$
+Allow: /*.jpg$
+Allow: /*.jpeg$
+Allow: /*.webp$
+
+# Bingbot & Microsoft Search
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /api/
+
+# Applebot & Siri Search
+User-agent: Applebot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /api/
+
+# DuckDuckGo
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /api/
+
+# Sitemaps & Host Definition
+Host: https://www.glamzo.pt
+Sitemap: https://www.glamzo.pt/sitemap.xml

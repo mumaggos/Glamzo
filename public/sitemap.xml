@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <!-- Homepage -->
+  <url>
+    <loc>https://www.glamzo.pt/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt/" />
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://www.glamzo.pt/en" />
+    <xhtml:link rel="alternate" hreflang="en-GB" href="https://www.glamzo.pt/en" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/" />
+  </url>
+
+  <!-- Explore & Marketplace -->
+  <url>
+    <loc>https://www.glamzo.pt/explore</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt/explore" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en/explore" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es/explore" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr/explore" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/explore" />
+  </url>
+
+  <!-- Partner Landing & SaaS Acquisition -->
+  <url>
+    <loc>https://www.glamzo.pt/partner</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt/partner" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en/partner" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es/partner" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr/partner" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/partner" />
+  </url>
+
+  <url>
+    <loc>https://www.glamzo.pt/partner/signup</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Calculadoras & Ferramentas Gratuitas (Íman de Tráfego) -->
+  <url>
+    <loc>https://www.glamzo.pt/calculadora-lucro</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/calculadora-comissoes-salao</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Páginas de Alternativas aos Concorrentes -->
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-treatwell</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-fresha</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-buk</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-phorest</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Software de Nicho -->
+  <url>
+    <loc>https://www.glamzo.pt/software-para/cabeleireiros</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/barbearias</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/clinicas-de-estetica</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/manicures-nails</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/spas</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- pSEO Internacional por País -->
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-software-saloes-portugal</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-salon-software-uk</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-salon-software-usa</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-software-peluquerias-espana</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-logiciel-salon-coiffure-france</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-gestionale-salone-italia</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-software-saloes-brasil</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/partner-local-software-saloes-angola</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Categorias Principais -->
+  <url>
+    <loc>https://www.glamzo.pt/categoria/cabeleireiro</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/categoria/barbearia</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/categoria/nails</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/categoria/estetica</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/categoria/massagem</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/categoria/wellness</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Cidades Chave -->
+  <url>
+    <loc>https://www.glamzo.pt/explore/lisboa</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/porto</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/braga</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/coimbra</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/faro</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/setubal</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/explore/aveiro</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Blog & Guias -->
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/como-reduzir-faltas-de-clientes-no-salao</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/gestao-de-comissoes-cabeleireiro</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/decoracao-de-barbearia-vintage-moderna</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/gestao-de-redes-sociais-para-saloes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/contrato-de-trabalho-cabeleireiro</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/software-de-faturacao-saloes-beleza</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/fidelizacao-clientes-clinica-estetica</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <!-- Institucional -->
+  <url>
+    <loc>https://www.glamzo.pt/sobre</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/contactos</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/termos</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/privacidade</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>

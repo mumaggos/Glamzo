@@ -121,7 +121,7 @@ export default function Blog() {
               to="/partner/signup" 
               className="inline-flex h-14 items-center justify-center rounded-xl bg-white px-8 text-base font-bold text-black hover:bg-neutral-100 transition-colors"
             >
-              Experimentar Grátis 14 Dias
+              Aderir com 1º Mês Grátis (Depois 4,99€/mês)
             </Link>
           </div>
         </div>

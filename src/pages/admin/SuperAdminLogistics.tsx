@@ -33,7 +33,7 @@ export default function SuperAdminLogistics() {
       setLoading(true);
       setError("");
       
-      // Regra: Período de Trial (14 dias) expirou E o primeiro pagamento (subscription_status = 'active')
+      // Regra: Período de Trial (30 dias / 1º mês grátis) expirou E o primeiro pagamento (subscription_status = 'active')
       // Para simular, vamos buscar lojas com setup_completed = true e welcome_kit_sent = false
       // Numa app real com Stripe, filtraríamos por subscription_status = 'active'
       

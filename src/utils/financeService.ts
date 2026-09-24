@@ -175,7 +175,7 @@ export const financeService = {
       business_id: businessId,
       plan_name: 'PRO',
       status: trialDays > 0 ? 'trialing' : 'active',
-      monthly_price: trialDays > 0 ? 0.00 : 19.90,
+      monthly_price: trialDays > 0 ? 0.00 : 4.99,
       started_at: new Date().toISOString(),
       expires_at: expiresAt.toISOString(),
       stripe_subscription_id: `sub_stripe_${Math.random().toString(36).substring(2, 9)}`,

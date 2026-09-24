@@ -33,7 +33,7 @@ export default function CompetitorComparison() {
       {/* SeoHead is used for client-side fallback if needed, but server handles primary SEO */}
       <SeoHead 
         title={`Melhor Alternativa à ${competitor.name} | Glamzo PRO`}
-        description={`Cansado das comissões da ${competitor.name}? Mude para a Glamzo PRO, o software de salões sem comissões. Experimente 14 dias grátis.`}
+        description={`Cansado das comissões da ${competitor.name}? Mude para a Glamzo PRO, o software de salões sem comissões. Experimente o 1º mês grátis (depois 4,99€/mês).`}
       />
       
       <div className="max-w-5xl mx-auto px-6">
@@ -164,11 +164,11 @@ export default function CompetitorComparison() {
               to="/partner/signup"
               className="inline-flex items-center gap-2 bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-black py-4 px-10 rounded-2xl text-lg tracking-wide transition-all shadow-xl shadow-rose-900/50 hover:scale-105 border border-white/20"
             >
-              Começar Teste de 14 Dias Grátis
+              Aderir com 1º Mês Grátis (Depois 4,99€/mês)
               <ArrowRight className="w-5 h-5" />
             </LocalizedLink>
             <p className="mt-4 text-sm text-purple-300 font-medium opacity-80">
-              Sem necessidade de cartão de crédito. Configure em 2 minutos.
+              1º Mês Grátis (0,00€ hoje). Apenas 4,99€/mês caso não cancele. Sem fidelização.
             </p>
           </div>
         </div>

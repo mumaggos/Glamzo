@@ -356,7 +356,7 @@ export default function GlamzoClubModal({ isOpen, onClose, user, profile, curren
             <div className="space-y-6">
               <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl">
                 <h3 className="font-black text-emerald-900 text-base mb-2 flex items-center gap-2"><Users className="w-5 h-5" /> Ganhe 10€ por cada Loja Angariada!</h3>
-                <p className="text-sm text-emerald-800 leading-relaxed">Partilhe o seu link exclusivo. Se a loja se registar e mantiver o Plano Pro após os primeiros 14 dias de teste grátis, ganha 10€ diretamente no seu saldo, disponíveis para levantamento ou conversão em pontos.</p>
+                <p className="text-sm text-emerald-800 leading-relaxed">Partilhe o seu link exclusivo. Se a loja se registar e mantiver o Plano Pro após o 1º mês de teste grátis, ganha 10€ diretamente no seu saldo, disponíveis para levantamento ou conversão em pontos.</p>
               </div>
 
               <div className="bg-white border border-slate-200 p-5 rounded-2xl flex flex-col sm:flex-row items-center gap-4">

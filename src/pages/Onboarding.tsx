@@ -194,7 +194,7 @@ export default function Onboarding() {
         setup_completed: true,
         is_verified: false,
         subscription_status: 'trialing',
-        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+        trial_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
       };
 
       // 1. Insert Business
@@ -391,8 +391,8 @@ export default function Onboarding() {
                   <h3 className="font-black text-lg text-slate-900">PRO</h3>
                   {draft.step7.plan === 'PRO' && <Check className="w-5 h-5 text-purple-600" />}
                 </div>
-                <p className="text-2xl font-black text-purple-600 mb-1">14 dias grátis</p>
-                <p className="text-sm text-slate-500 mb-4">Depois 29.90€ / mês</p>
+                <p className="text-2xl font-black text-purple-600 mb-1">1º mês grátis</p>
+                <p className="text-sm text-slate-500 mb-4">Depois 4.99€ / mês</p>
                 <ul className="text-sm text-slate-700 space-y-2 mb-4 font-medium">
                   <li>✔️ Agenda Inteligente</li>
                   <li>✔️ Lembretes SMS</li>
@@ -404,7 +404,7 @@ export default function Onboarding() {
                   <h3 className="font-black text-lg text-slate-900 flex items-center gap-2"><Tablet className="w-5 h-5" /> PRO + TERMINAL</h3>
                   {draft.step7.plan === 'PRO_TERMINAL' && <Check className="w-5 h-5 text-purple-600" />}
                 </div>
-                <p className="text-2xl font-black text-purple-600 mb-1">14 dias grátis</p>
+                <p className="text-2xl font-black text-purple-600 mb-1">1º mês grátis</p>
                 <p className="text-sm text-slate-500 mb-4">Depois 49.90€ / mês</p>
                 <ul className="text-sm text-slate-700 space-y-2 mb-4 font-medium">
                   <li>✔️ Tudo do plano PRO</li>
@@ -452,7 +452,7 @@ export default function Onboarding() {
               </div>
               <div className="grid grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl">
                 <div><span className="text-slate-500 block text-xs uppercase font-bold">Plano:</span> <span className="font-bold text-purple-700">{draft.step7.plan}</span></div>
-                <div><span className="text-slate-500 block text-xs uppercase font-bold">Trial:</span> <span className="font-bold text-emerald-600">Ativo (14 dias)</span></div>
+                <div><span className="text-slate-500 block text-xs uppercase font-bold">Trial:</span> <span className="font-bold text-emerald-600">Ativo (1º mês grátis)</span></div>
                 <div><span className="text-slate-500 block text-xs uppercase font-bold">Pagamentos:</span> <span className="font-bold">{draft.step8.onlinePayments ? 'Stripe Connect' : 'Apenas Local'}</span></div>
                 <div><span className="text-slate-500 block text-xs uppercase font-bold">Marketplace:</span> <span className="font-bold text-emerald-600">Ativo</span></div>
               </div>

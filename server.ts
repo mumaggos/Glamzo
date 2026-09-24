@@ -472,7 +472,7 @@ app.post("/api/gemini/generate", async (req, res) => {
 
     const ai = getGemini();
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.8-flash",
       contents: prompt,
     });
 
@@ -1148,10 +1148,15 @@ app.post("/api/create-checkout-session", async (req, res) => {
   }
 });
 
-// Helper to dynamically resolve or create the default Glamzo PRO Plan product/price on the current Stripe account
-async function getOrCreatePriceIdFallback(stripe: Stripe): Promise<string> {
+// Helper to dynamically resolve or create the Glamzo PRO Plan product/price for any target currency on the current Stripe account
+async function getOrCreatePriceForCurrency(
+  stripe: Stripe,
+  currency: string = "eur",
+  amountInCents: number = 499,
+): Promise<string> {
+  const normCurrency = currency.toLowerCase().trim();
   console.log(
-    "[Stripe Fallback] Attempting to find or create 'Glamzo PRO Plan' product and price on this account...",
+    `[Stripe Multi-Currency] Resolving 'Glamzo PRO Plan' price for currency: ${normCurrency.toUpperCase()} (${(amountInCents / 100).toFixed(2)})...`,
   );
   try {
     const productsList = await stripe.products.list({ limit: 100 });
@@ -1160,12 +1165,12 @@ async function getOrCreatePriceIdFallback(stripe: Stripe): Promise<string> {
     );
     if (!product) {
       console.log(
-        "[Stripe Fallback] 'Glamzo PRO Plan' product not found. Creating a new product...",
+        "[Stripe Multi-Currency] 'Glamzo PRO Plan' product not found. Creating a new product...",
       );
       product = await stripe.products.create({
         name: "Glamzo PRO Plan",
         description:
-          "Gestor operacional, faturamento de reservas, campanhas de marketing e fidelização de clientes - Glamzo PRO SaaS.",
+          "Plataforma de Gestão, Agenda Digital, Website SEO e Pagamentos - Glamzo PRO SaaS.",
       });
     }
 
@@ -1174,35 +1179,40 @@ async function getOrCreatePriceIdFallback(stripe: Stripe): Promise<string> {
       limit: 100,
       active: true,
     });
-    // Look for recurring monthly price with amount 1990 cents (19.90 EUR)
+
     let price = pricesList.data.find(
       (p) =>
-        p.unit_amount === 1990 &&
+        p.unit_amount === amountInCents &&
         p.recurring?.interval === "month" &&
-        p.currency === "eur",
+        p.currency.toLowerCase() === normCurrency,
     );
     if (!price) {
       console.log(
-        "[Stripe Fallback] Recurring price not found for product. Creating monthly 19.90 EUR price...",
+        `[Stripe Multi-Currency] Recurring price not found for ${normCurrency.toUpperCase()}. Creating monthly ${(amountInCents / 100).toFixed(2)} ${normCurrency.toUpperCase()} price...`,
       );
       price = await stripe.prices.create({
         product: product.id,
-        unit_amount: 1990,
-        currency: "eur",
+        unit_amount: amountInCents,
+        currency: normCurrency,
         recurring: { interval: "month" },
       });
     }
     console.log(
-      `[Stripe Fallback] Successfully resolved fallback Price ID: ${price.id}`,
+      `[Stripe Multi-Currency] Successfully resolved Price ID for ${normCurrency.toUpperCase()}: ${price.id}`,
     );
     return price.id;
   } catch (err: any) {
     console.error(
-      "[Stripe Fallback Error] Tried to resolve fallback price but custom product/price bootstrap failed:",
+      `[Stripe Multi-Currency Error] Failed resolving price for ${normCurrency.toUpperCase()}:`,
       err.message,
     );
     throw err;
   }
+}
+
+// Fallback wrapper for EUR
+async function getOrCreatePriceIdFallback(stripe: Stripe): Promise<string> {
+  return getOrCreatePriceForCurrency(stripe, "eur", 499);
 }
 
 // Shared audited subscription checkout handler to support both create-subscription and create-subscription-checkout endpoints
@@ -1271,41 +1281,81 @@ const handleCreateSubscriptionCheckout = async (req: any, res: any) => {
       }
     }
 
-    // Fetch business to determine country for currency handling
-    const { data: bData } = await getSupabaseAdmin().from("businesses").select("country").eq("id", businessId).maybeSingle();
-    let isUS = bData?.country === 'US' || (bData?.country || '').toLowerCase() === 'united states' || (bData?.country || '').toLowerCase() === 'estados unidos';
+    // Fetch business to determine country for multi-currency handling (EUR 4.99, USD 4.99, GBP 4.99)
+    const { data: bData } = await getSupabaseAdmin()
+      .from("businesses")
+      .select("country, city, postal_code")
+      .eq("id", businessId)
+      .maybeSingle();
 
-    // Resolve price ID dynamically from product IDs in environment
-    let isTerminal = planName === "TERMINAL";
-    
-    // Choose the target product or price ID based on location
-    let defaultProPrice = process.env.STRIPE_PRO_PRICE_ID;
-    let usdProPrice = process.env.STRIPE_PRO_PRICE_ID_USD || defaultProPrice;
-    
-    let targetProductId = isTerminal 
-      ? process.env.STRIPE_TERMINAL_PRODUCT_ID 
-      : (isUS ? usdProPrice : defaultProPrice);
-      
-    let priceId = targetProductId; // By default assume it might be a price ID if it doesn't start with prod_
+    const rawCountry = (
+      bData?.country ||
+      (req.headers["cf-ipcountry"] as string) ||
+      (req.headers["x-country-code"] as string) ||
+      ""
+    ).trim().toUpperCase();
 
-    if (targetProductId && targetProductId.startsWith("prod_")) {
-      const pricesList = await stripe.prices.list({ product: targetProductId, active: true, limit: 1 });
-      if (pricesList.data.length > 0) {
-        priceId = pricesList.data[0].id;
-      } else {
-        console.warn("[Stripe] No active price found for product " + targetProductId);
-        priceId = ""; // Force fallback
-      }
+    let targetCurrency = "eur";
+    let targetAmount = 499; // 4.99 in major currency units
+
+    const ukCountries = ["GB", "UK", "UNITED KINGDOM", "REINO UNIDO", "SCOTLAND", "ENGLAND", "WALES", "GRÃ-BRETANHA"];
+    const usCountries = ["US", "USA", "UNITED STATES", "ESTADOS UNIDOS"];
+    const caCountries = ["CA", "CANADA", "CANADÁ"];
+    const auCountries = ["AU", "AUSTRALIA", "AUSTRÁLIA"];
+    const euroCountries = [
+      "PT", "ES", "FR", "DE", "IT", "NL", "BE", "AT", "IE", "FI", "GR", "LU", "CY", "MT", "SK", "SI", "EE", "LV", "LT",
+      "PORTUGAL", "ESPANHA", "FRANCE", "FRANÇA", "GERMANY", "ALEMANHA", "ITALY", "ITÁLIA"
+    ];
+
+    if (ukCountries.includes(rawCountry)) {
+      targetCurrency = "gbp";
+      targetAmount = 499; // 4.99 GBP
+    } else if (usCountries.includes(rawCountry) || caCountries.includes(rawCountry) || auCountries.includes(rawCountry)) {
+      targetCurrency = "usd";
+      targetAmount = 499; // 4.99 USD
+    } else if (euroCountries.includes(rawCountry) || rawCountry === "PT" || !rawCountry) {
+      targetCurrency = "eur";
+      targetAmount = 499; // 4.99 EUR
+    } else {
+      // Global international fallback: USD $4.99
+      targetCurrency = "usd";
+      targetAmount = 499; // 4.99 USD
     }
 
-    if (!priceId) {
-      // If we still don't have a price, use hardcoded fallback (useful for dev)
-      priceId = isUS ? "price_usd_fallback" : "price_1TyF4kPCXoqZhOLwq6FdV8U1"; 
+    // Resolve price ID dynamically from product/price IDs in environment or Stripe catalog
+    let isTerminal = planName === "TERMINAL";
+    let priceId = "";
+
+    if (isTerminal) {
+      priceId = process.env.STRIPE_TERMINAL_PRODUCT_ID || "";
+      if (priceId && priceId.startsWith("prod_")) {
+        const pricesList = await stripe.prices.list({ product: priceId, active: true, limit: 1 });
+        if (pricesList.data.length > 0) priceId = pricesList.data[0].id;
+      }
+    } else {
+      // Check currency-specific environment overrides first
+      if (targetCurrency === "usd" && process.env.STRIPE_PRO_PRICE_ID_USD) {
+        priceId = process.env.STRIPE_PRO_PRICE_ID_USD;
+      } else if (targetCurrency === "gbp" && process.env.STRIPE_PRO_PRICE_ID_GBP) {
+        priceId = process.env.STRIPE_PRO_PRICE_ID_GBP;
+      } else if (targetCurrency === "eur" && process.env.STRIPE_PRO_PRICE_ID) {
+        priceId = process.env.STRIPE_PRO_PRICE_ID;
+      }
+
+      // If priceId not specified or points to prod_ or empty, dynamically resolve/create for target currency
+      if (!priceId || priceId.startsWith("prod_")) {
+        try {
+          priceId = await getOrCreatePriceForCurrency(stripe, targetCurrency, targetAmount);
+        } catch (multiErr: any) {
+          console.warn(`[Stripe Checkout] Failed resolving price for ${targetCurrency}, falling back to EUR:`, multiErr.message);
+          priceId = await getOrCreatePriceIdFallback(stripe);
+        }
+      }
     }
 
     console.log(
       "Using Resolved price for Stripe Checkout. IsTerminal:",
-      isTerminal, "Price ID:", priceId, "Is US:", isUS
+      isTerminal, "Price ID:", priceId, "Country:", rawCountry || "Unknown", "Target Currency:", targetCurrency.toUpperCase()
     );
 
     
@@ -1396,7 +1446,7 @@ const handleCreateSubscriptionCheckout = async (req: any, res: any) => {
     const hasUsedTrial = !!business.trial_started_at;
     const isTrialing = !(hasUsedTrial || finalSkipTrial || isTerminal);
     const subscriptionData = isTrialing ? { 
-       trial_period_days: 14
+       trial_period_days: 30
     } : undefined;
     console.log("hasUsedTrial:", hasUsedTrial, "finalSkipTrial:", finalSkipTrial, "isTerminal:", isTerminal);
     console.log("Calculated subscriptionData:", subscriptionData);
@@ -1454,9 +1504,9 @@ const handleCreateSubscriptionCheckout = async (req: any, res: any) => {
           `[Stripe Automatic Recovery] Configured priceId '${priceId}' failed or was empty. Error detail: "${errMsg}". Running automatic product & price bootstrap fallback...`,
         );
         try {
-          const fallbackPriceId = await getOrCreatePriceIdFallback(stripe);
+          const fallbackPriceId = await getOrCreatePriceForCurrency(stripe, targetCurrency, targetAmount);
           console.log(
-            `[Stripe Automatic Recovery] Retrying session creation with resolved fallback priceId: '${fallbackPriceId}'`,
+            `[Stripe Automatic Recovery] Retrying session creation with resolved fallback priceId for ${targetCurrency.toUpperCase()}: '${fallbackPriceId}'`,
           );
           session = await stripe.checkout.sessions.create({
             customer: customerId,
@@ -1693,7 +1743,7 @@ app.post("/api/stripe/verify-subscription", async (req, res) => {
         .update({
           plan_name: "PRO",
           status: subStatus,
-          monthly_price: 19.9,
+          monthly_price: 4.99,
           expires_at: expiresAt,
           stripe_subscription_id: subId,
         })
@@ -1707,7 +1757,7 @@ app.post("/api/stripe/verify-subscription", async (req, res) => {
         business_id: resolvedBusinessId,
         plan_name: "PRO",
         status: subStatus,
-        monthly_price: 19.9,
+        monthly_price: 4.99,
         started_at: new Date().toISOString(),
         expires_at: expiresAt,
         stripe_subscription_id: subId,
@@ -1803,7 +1853,7 @@ app.post("/api/stripe/cancel-subscription", async (req, res) => {
   try {
     const { businessId } = req.body;
     if (!businessId) {
-      res.status(455).json({ error: "Missing businessId parameter" });
+      res.status(400).json({ error: "Missing businessId parameter" });
       return;
     }
 
@@ -1944,8 +1994,8 @@ const handleStripeWebhook = async (req: any, res: any) => {
         if (businessId) {
           let subStatus = "trialing";
           let expiresAt = new Date(
-            Date.now() + 14 * 24 * 60 * 60 * 1000,
-          ).toISOString(); // 14-day default
+            Date.now() + 30 * 24 * 60 * 60 * 1000,
+          ).toISOString(); // 30-day (1st month) free trial
 
           if (subId) {
             try {
@@ -2040,7 +2090,7 @@ const handleStripeWebhook = async (req: any, res: any) => {
             planNameMetadata === "TERMINAL"
               ? "Glamzo PRO Terminal"
               : "Glamzo PRO";
-          const planPrice = planNameMetadata === "TERMINAL" ? 24.90 : 19.90;
+          const planPrice = planNameMetadata === "TERMINAL" ? 24.90 : 4.99;
 
           if (existingSub) {
             console.log(
@@ -2343,7 +2393,7 @@ const handleStripeWebhook = async (req: any, res: any) => {
             business_id: businessId,
             plan_name: "Glamzo PRO", // Defaults to PRO if missed by checkout event
             status: syncedStatus,
-            monthly_price: 19.90,
+            monthly_price: 4.99,
             started_at: new Date().toISOString(),
             expires_at: syncedExpiry,
             stripe_subscription_id: stripeSubId,
@@ -3136,9 +3186,93 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
     }
   });
 
-    // Dynamic Sitemap Generator
+    // Explicit Robots.txt Route for Search Engines
+    app.get("/robots.txt", (req, res) => {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
+      res.send(`# ==============================================================================
+# Glamzo Search Engine Robots Configuration
+# https://www.glamzo.pt/robots.txt
+# ==============================================================================
+
+User-agent: *
+Allow: /
+Allow: /explore
+Allow: /explore/*
+Allow: /categoria/*
+Allow: /software-para/*
+Allow: /partner
+Allow: /partner-local-*
+Allow: /recursos/blog
+Allow: /recursos/blog/*
+Allow: /alternativa-*
+Allow: /calculadora-*
+Allow: /sobre
+Allow: /contactos
+Allow: /termos
+Allow: /privacidade
+
+# Disallow Private & Administrative App Routes
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /partner/dashboard
+Disallow: /partner/dashboard/*
+Disallow: /partner/setup
+Disallow: /partner/wizard
+Disallow: /staff
+Disallow: /staff/*
+Disallow: /checkout
+Disallow: /checkout/*
+Disallow: /settings
+Disallow: /settings/*
+Disallow: /api/
+Disallow: /api/*
+
+User-agent: Googlebot
+Allow: /
+Allow: /explore
+Allow: /explore/*
+Allow: /categoria/*
+Allow: /software-para/*
+Allow: /partner
+Allow: /partner-local-*
+Allow: /recursos/blog
+Allow: /recursos/blog/*
+Allow: /alternativa-*
+Allow: /calculadora-*
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /api/
+
+User-agent: Googlebot-Image
+Allow: /
+Allow: /assets/
+Allow: /favicon*
+Allow: /*.svg$
+Allow: /*.png$
+Allow: /*.jpg$
+Allow: /*.jpeg$
+Allow: /*.webp$
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /api/
+
+Host: https://www.glamzo.pt
+Sitemap: https://www.glamzo.pt/sitemap.xml
+`);
+    });
+
+    // Dynamic Sitemap Generator with High-Speed HTTP Caching
     app.get("/sitemap.xml", async (req, res) => {
-      res.setHeader("Content-Type", "application/xml");
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
       try {
         const { data: businesses } = await getSupabaseAdmin()
           .from("businesses")
@@ -3176,8 +3310,18 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         // Static routes
         addUrl('/', '1.0', 'daily');
         addUrl('/explore', '0.9', 'hourly');
+        addUrl('/partner', '0.95', 'daily');
+        addUrl('/partner/signup', '0.9', 'weekly');
+        addUrl('/calculadora-lucro', '0.85', 'weekly');
+        addUrl('/calculadora-comissoes-salao', '0.85', 'weekly');
+        addUrl('/alternativa-treatwell', '0.85', 'weekly');
+        addUrl('/alternativa-fresha', '0.85', 'weekly');
+        addUrl('/alternativa-buk', '0.85', 'weekly');
+        addUrl('/alternativa-phorest', '0.85', 'weekly');
         addUrl('/sobre', '0.5', 'monthly');
         addUrl('/contactos', '0.5', 'monthly');
+        addUrl('/termos', '0.3', 'monthly');
+        addUrl('/privacidade', '0.3', 'monthly');
         addUrl('/recursos/blog', '0.8', 'weekly');
         addUrl('/recursos/blog/como-reduzir-faltas-de-clientes-no-salao', '0.7', 'monthly');
         addUrl('/recursos/blog/gestao-de-comissoes-cabeleireiro', '0.7', 'monthly');
@@ -3187,7 +3331,6 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
         addUrl('/recursos/blog/software-de-faturacao-saloes-beleza', '0.7', 'monthly');
         addUrl('/recursos/blog/fidelizacao-clientes-clinica-estetica', '0.7', 'monthly');
 
-        addUrl('/partner', '0.9', 'weekly');
         const pseoPartnerRoutes = [
           "/partner-local-software-saloes-portugal",
           "/partner-local-salon-software-uk",
@@ -3197,15 +3340,9 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
           "/partner-local-gestionale-salone-italia",
           "/partner-local-salon-software-greece",
           "/partner-local-software-saloes-brasil",
-          "/partner-local-software-saloes-angola",
-          "/calculadora-comissoes-salao",
-          "/alternativa-treatwell",
-          "/alternativa-fresha",
-          "/alternativa-buk",
-          "/alternativa-phorest",
-          "/calculadora-lucro"
+          "/partner-local-software-saloes-angola"
         ];
-        pseoPartnerRoutes.forEach(r => addUrl(r, "0.9", "weekly"));
+        pseoPartnerRoutes.forEach(r => addUrl(r, "0.85", "weekly"));
         
         // Static Category Routes
         const categories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
@@ -3520,19 +3657,19 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
             const region = basePath.split('/').pop() || '';
             if (region.includes('uk') || region.includes('usa')) {
                customTitle = `Best Salon Booking Software in ${region.includes('uk') ? 'UK' : 'USA'} | Glamzo PRO`;
-               customDesc = `Grow your salon with the best booking software in the ${region.includes('uk') ? 'UK' : 'USA'}. 0% Commissions, Free Trial. Book appointments online 24/7.`;
+               customDesc = `Grow your salon with the best booking software in the ${region.includes('uk') ? 'UK' : 'USA'}. 0% Commissions, 1st Month Free (then ${region.includes('uk') ? '£4.99/mo' : '$4.99/mo'}). Book appointments online 24/7.`;
             } else if (region.includes('espana')) {
                customTitle = 'Software para Peluquerías y Centros de Estética en España | Glamzo PRO';
-               customDesc = 'El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. Prueba gratuita de 14 días.';
+               customDesc = 'El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. 1.er mes gratis (después 4,99€/mes).';
             } else if (region.includes('italia')) {
                customTitle = 'Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO';
-               customDesc = 'Il miglior software gestionale per parrucchieri in Italia. Zero commissioni. Aumenta le tue prenotazioni oggi stesso.';
+               customDesc = 'Il miglior software gestionale per parrucchieri in Italia. Zero commissioni. 1° mese gratuito (poi 4,99€/mese). Aumenta le tue prenotazioni oggi stesso.';
             } else if (region.includes('france')) {
                customTitle = 'Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO';
-               customDesc = 'Le meilleur logiciel de gestion pour salons de coiffure en France. Sans commissions. Essayez gratuitement pendant 14 jours.';
+               customDesc = 'Le meilleur logiciel de gestion pour salons de coiffure en France. Sans commissions. 1er mois gratuit (puis 4,99€/mois).';
             } else if (region.includes('greece')) {
                customTitle = 'Best Salon & Spa Booking Software in Greece | Glamzo PRO';
-               customDesc = 'Grow your salon in Greece with the best booking software. 0% Commissions, online booking 24/7.';
+               customDesc = 'Grow your salon in Greece with the best booking software. 0% Commissions, 1st month free (then 4.99€/mo), online booking 24/7.';
             } else if (region.includes('brasil')) {
                customTitle = 'Software de Gestão para Salões e Barbearias no Brasil | Glamzo PRO';
                customDesc = 'O melhor sistema de agendamento online para o Brasil. 0% comissões. Organize sua agenda e atraia mais clientes.';
@@ -3586,7 +3723,9 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
             customDesc = 'Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.';
          }
          
-         const seoTags = `<title>${customTitle}</title>\n    <meta name="description" content="${customDesc}">\n    <link rel="canonical" href="https://www.glamzo.pt${req.path}">`;
+         const escapedTitle = customTitle.replace(/"/g, '&quot;');
+         const escapedDesc = customDesc.replace(/"/g, '&quot;');
+         const fullUrl = `https://www.glamzo.pt${req.path}`;
          
          const hreflangTags = langs.map(l => {
             const lPath = l === 'pt' ? basePath : `/${l}${basePath === '/' ? '' : basePath}`;
@@ -3600,8 +3739,18 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
          }).join('\n    ');
          const xDefault = `<link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt${basePath}" />`;
          
-         htmlData = htmlData.replace('<html lang="en">', `<html lang="${currentLang}">`);
-         htmlData = htmlData.replace('<head>', `<head>\n    ${seoTags}\n    ${hreflangTags}\n    ${xDefault}`);
+         htmlData = htmlData.replace(/<html(\s[^>]*)?lang="[^"]*"/i, `<html$1lang="${currentLang}"`);
+         htmlData = htmlData.replace(/<title>.*?<\/title>/i, `<title>${escapedTitle}</title>`);
+         htmlData = htmlData.replace(/<meta name="description" content=".*?"\s*\/?>/i, `<meta name="description" content="${escapedDesc}" />`);
+         htmlData = htmlData.replace(/<link rel="canonical" href=".*?"\s*\/?>/i, `<link rel="canonical" href="${fullUrl}" />`);
+         htmlData = htmlData.replace(/<meta property="og:title" content=".*?"\s*\/?>/i, `<meta property="og:title" content="${escapedTitle}" />`);
+         htmlData = htmlData.replace(/<meta property="og:description" content=".*?"\s*\/?>/i, `<meta property="og:description" content="${escapedDesc}" />`);
+         htmlData = htmlData.replace(/<meta property="og:url" content=".*?"\s*\/?>/i, `<meta property="og:url" content="${fullUrl}" />`);
+         htmlData = htmlData.replace(/<meta name="twitter:title" content=".*?"\s*\/?>/i, `<meta name="twitter:title" content="${escapedTitle}" />`);
+         htmlData = htmlData.replace(/<meta name="twitter:description" content=".*?"\s*\/?>/i, `<meta name="twitter:description" content="${escapedDesc}" />`);
+         
+         // Inject hreflangs right after the head tag
+         htmlData = htmlData.replace('<head>', `<head>\n    ${hreflangTags}\n    ${xDefault}`);
          return res.send(htmlData);
       } catch (err) {
          return res.sendFile(path.join(distPath, "index.html"));

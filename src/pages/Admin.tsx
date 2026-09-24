@@ -70,7 +70,7 @@ const [walletWithdrawals, setWalletWithdrawals] = useState<any[]>([]);
 
   // Coupon creator state
   const [couponCode, setCouponCode] = useState('PROMO30');
-  const [couponDiscount, setCouponDiscount] = useState(19.90);
+  const [couponDiscount, setCouponDiscount] = useState(4.99);
   const [couponDuration, setCouponDuration] = useState(45); // 45 days free trial
   const [couponLimit, setCouponLimit] = useState(25);
 
@@ -574,7 +574,7 @@ const [walletWithdrawals, setWalletWithdrawals] = useState<any[]>([]);
             status: 'active',
             started_at: new Date().toISOString(),
             expires_at: new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString(),
-            monthly_price: 19.90
+            monthly_price: 4.99
           });
       }
 
@@ -811,11 +811,11 @@ const [walletWithdrawals, setWalletWithdrawals] = useState<any[]>([]);
             status: 'trialing',
             started_at: new Date().toISOString(),
             expires_at: newTrialEnds,
-            monthly_price: 19.90
+            monthly_price: 4.99
           });
       }
 
-      setSuccessMsg("Trial de 14 dias renovado e reiniciado para o parceiro!");
+      setSuccessMsg("Trial de 1 mês (30 dias) renovado e reiniciado para o parceiro!");
       await syncAdminDatasets();
     } catch (err: any) {
       setErrorMsg(`Erro ao resetar trial: ${err.message || err}`);
@@ -2682,7 +2682,7 @@ $$;`}
                 });
 
                 // Potential monthly recurring revenue lost
-                const potentialRevenueLost = totalAbandoned * 19.90;
+                const potentialRevenueLost = totalAbandoned * 4.99;
 
                 return (
                   <div id="admin-funnel" className="space-y-6 animate-fade-in font-sans">
@@ -2754,7 +2754,7 @@ $$;`}
                           <span className="text-3xl font-black text-rose-600 tracking-tight">{potentialRevenueLost.toFixed(2)} €</span>
                           <span className="text-[9px] text-slate-400 font-mono font-bold">/mês</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 mt-2 font-medium">Assumindo o plano PRO base (19.90 €/mês por parceiro).</p>
+                        <p className="text-[10px] text-slate-500 mt-2 font-medium">Assumindo o plano PRO base (4.99 €/mês por parceiro).</p>
                       </div>
                     </div>
 

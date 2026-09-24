@@ -64,8 +64,8 @@ export default function Partner() {
 
   const faqs = (t('partnerPage.faqs', { returnObjects: true }) as Array<{q: string, a: string}>) || [
     {
-      q: "Como funcionam os 14 dias grátis?",
-      a: "Pode testar a plataforma Glamzo sem qualquer compromisso durante 14 dias. Não lhe será cobrado nenhum valor durante este período. Se decidir que não é para si, basta cancelar com um clique antes do fim do período."
+      q: "Como funciona o 1º mês grátis?",
+      a: "Pode testar a plataforma Glamzo PRO com acesso total e sem qualquer custo durante 30 dias (0,00€ cobrados hoje). Para ativar a conta, apenas necessita de introduzir os dados do seu cartão. Se decidir que não pretende continuar, basta cancelar com um clique antes do fim do período experimental. Caso decida continuar, a subscrição passa automaticamente para 4,99€/mês."
     },
     {
       q: "Preciso mesmo de comprar o terminal de 99€ para cobrar presencialmente?",
@@ -97,7 +97,7 @@ const partnerSchema = {
 
   return (
     <div id="partner-landing-view" className="min-h-screen bg-[#F8F9FC] flex flex-col justify-between font-sans selection:bg-purple-100 selection:text-purple-900 pb-0 animate-fade-in">
-      <SeoHead title="Glamzo para Parceiros | Software de Gestão para Salões" description="Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 14 dias grátis, sem comissões." schema={partnerSchema} />
+      <SeoHead title="Glamzo para Parceiros | Software de Gestão para Salões" description="Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 1º mês grátis, depois apenas 4,99€/mês sem comissões." schema={partnerSchema} />
 
       
       {/* 1. Hero Section - Alto Impacto */}
@@ -125,7 +125,7 @@ const partnerSchema = {
               to="/partner/signup"
               className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-rose-500 hover:from-purple-500 hover:to-rose-400 text-white font-black py-4 px-8 rounded-2xl text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-xl shadow-purple-900/30 hover:shadow-2xl hover:scale-[1.02] border border-white/10"
             >
-              <span>{t("partnerPage.planProBtn", "Teste 14 Dias Grátis")}</span>
+              <span>{t("partnerPage.planProBtn", "Começar 1º Mês Grátis")}</span>
               <ArrowRight className="w-4 h-4" />
             </LocalizedLink>
             <LocalizedLink
@@ -314,12 +314,16 @@ const partnerSchema = {
               
               <div className="mt-6 mb-2 flex flex-col">
                 <div className="flex items-end gap-2">
-                  <span className="text-6xl font-black text-white tracking-tighter">19.90€</span>
+                  <span className="text-6xl font-black text-white tracking-tighter">4.99€</span>
                   <span className="text-base text-slate-400 font-bold mb-2">{t('partnerPage.perMonth')}</span>
                 </div>
               </div>
-              <div className="mb-8 inline-block px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-xs font-bold shadow-sm">
-                {t('partnerPage.lessThanCoffee', 'Custa menos que um café por dia (0.67€/dia)')}
+              <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold shadow-sm">
+                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.</span>
+              </div>
+              <div className="mb-8 inline-block px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-lg text-purple-300 text-xs font-bold shadow-sm">
+                {t('partnerPage.lessThanCoffee', 'Apenas 0.16€ por dia — o software de gestão mais rentável de Portugal')}
               </div>
               
               <p className="text-base text-slate-300 font-medium mb-10">{t('partnerPage.planProDesc')}</p>
