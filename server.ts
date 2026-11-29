@@ -23,6 +23,7 @@ import { createClient } from "@supabase/supabase-js";
 import { GoogleGenAI } from "@google/genai";
 import { EmailService } from "./src/services/EmailService";
 import { setupCronJobs } from "./cronJobs";
+import { blogPosts } from "./src/data/blogPosts";
 
 // Configuration helper
 

@@ -1,7 +1,8 @@
 import { BusinessCard } from './BusinessCard';
 import React, { Suspense, lazy, useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useLocalizedNavigate } from "../hooks/useLocalizedNavigate";
 import { ChevronRight, ChevronLeft, CalendarCheck, Star, ShieldCheck, Loader2 } from "lucide-react";
 import { Image } from "./Image";
 import { LocalizedLink } from "./LocalizedLink";
@@ -21,7 +22,7 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
 }: any) {
   const { t } = useTranslation();
 
-  const navigate = useNavigate();
+  const navigate = useLocalizedNavigate();
 
   const mapRef = useRef<HTMLDivElement>(null);
   const [loadMap, setLoadMap] = useState(false);
@@ -53,29 +54,48 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
   return (
     <>
       {/* 2. NAVEGAÇÃO POR CATEGORIA VISUAL */}
-      <section className="py-12 bg-white relative z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative group">
-          <button onClick={() => scrollCategories('left')} aria-label="Ver categorias anteriores" className="absolute -left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <div id="categories-container" className="flex overflow-x-auto gap-6 pb-4 no-scrollbar snap-x scroll-smooth">
-            {HOME_CATEGORIES.map((cat: any, index: number) => (
-              <button 
-                key={cat.name} 
-                onClick={() => navigate(cat.url)} 
-                className="relative h-32 w-32 sm:h-40 sm:w-40 rounded-2xl overflow-hidden group shrink-0 snap-start shadow-sm hover:shadow-xl transition-all"
-              >
-                <Image src={cat.image} priority={index < 4} alt="" fill sizes="(max-width: 640px) 160px, 160px" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent" />
-                <span className="absolute bottom-3 left-3 right-3 text-left text-sm font-bold text-white leading-tight drop-shadow-md font-['Outfit']">
-                  {t(`categories.${cat.name}`, { defaultValue: cat.name })}
-                </span>
-              </button>
-            ))}
+      <section className="py-10 bg-white relative z-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-display font-extrabold text-[#0f172a] font-['Outfit']">
+                {t('home.browseCategories', 'Procurar por Categoria')}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 font-['Inter'] mt-0.5">
+                {t('home.browseCategoriesSubtitle', 'Explore salões e barbearias por tipo de tratamento')}
+              </p>
+            </div>
+            <LocalizedLink 
+              to="/explore" 
+              className="text-xs sm:text-sm font-bold text-purple-600 hover:text-purple-700 flex items-center gap-1 hover:underline"
+            >
+              <span>{t('home.viewAll', 'Ver Todos')}</span>
+              <ChevronRight className="w-4 h-4" />
+            </LocalizedLink>
           </div>
-          <button onClick={() => scrollCategories('right')} aria-label="Ver próximas categorias" className="absolute -right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
-            <ChevronRight className="w-5 h-5" />
-          </button>
+          <div className="relative group">
+            <button onClick={() => scrollCategories('left')} aria-label="Ver categorias anteriores" className="absolute -left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div id="categories-container" className="flex overflow-x-auto gap-4 sm:gap-6 pb-4 no-scrollbar snap-x scroll-smooth">
+              {HOME_CATEGORIES.map((cat: any, index: number) => (
+                <LocalizedLink 
+                  key={cat.name} 
+                  to={cat.url} 
+                  className="relative h-32 w-32 sm:h-40 sm:w-40 rounded-2xl overflow-hidden group/card shrink-0 snap-start shadow-sm hover:shadow-xl transition-all cursor-pointer text-left block"
+                >
+                  <Image src={cat.image} priority={index < 4} alt={cat.name} fill sizes="(max-width: 640px) 160px, 160px" className="absolute inset-0 w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/30 to-transparent" />
+                  <span className="absolute bottom-3 left-3 right-3 text-left text-sm font-bold text-white leading-tight drop-shadow-md font-['Outfit']">
+                    {t(`categories.${cat.name}`, { defaultValue: cat.name })}
+                  </span>
+                </LocalizedLink>
+              ))}
+            </div>
+            <button onClick={() => scrollCategories('right')} aria-label="Ver próximas categorias" className="absolute -right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -157,35 +177,6 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
               </div>
               <h3 className="text-xl font-bold text-[#0f172a] mb-3 font-['Outfit']">{t('home.feature3Title')}</h3>
               <p className="text-slate-500 leading-relaxed text-sm">{t('home.feature3Desc')}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4.5 CTA PARA DONOS DE SALÃO / NEGÓCIOS */}
-      <section className="py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-[2.5rem] bg-slate-900 px-8 py-12 sm:px-16 sm:py-16 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="absolute -top-24 -right-24 w-72 h-72 bg-purple-600/20 blur-[100px] rounded-full pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-rose-500/10 blur-[100px] rounded-full pointer-events-none" />
-            <div className="relative z-10 text-center md:text-left">
-              <span className="inline-block text-[11px] font-black tracking-widest text-purple-300 uppercase mb-3">
-                {t('home.businessCtaPill', 'Para donos de salão')}
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-black text-white mb-3 font-['Outfit']">
-                {t('home.businessCtaTitle', 'Tem um salão, barbearia ou clínica de estética?')}
-              </h2>
-              <p className="text-slate-300 text-sm sm:text-base max-w-lg">
-                {t('home.businessCtaSubtitle', 'Lote a sua agenda e receba pagamentos online. Sem comissões de marketplace, sem fidelização.')}
-              </p>
-            </div>
-            <div className="relative z-10 shrink-0">
-              <LocalizedLink
-                to="/partner"
-                className="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-900 font-black py-4 px-8 rounded-2xl text-sm transition-colors shadow-xl whitespace-nowrap"
-              >
-                {t('home.businessCtaBtn', 'Registar o meu negócio')}
-              </LocalizedLink>
             </div>
           </div>
         </div>

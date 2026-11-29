@@ -13,7 +13,7 @@ import { useAuth } from "../hooks/useAuth";
 import { toggleFavorite, fetchCustomerFavorites } from "../utils/marketingHelper";
 import {
   Search, MapPin, Grid, Compass, Star, SlidersHorizontal, Sliders, CheckCircle2,
-  Loader2, X, Navigation, List, Map as MapIcon, Heart
+  Loader2, X, Navigation, List, Map as MapIcon, Heart, Sparkles, ArrowRight, Store
 } from "lucide-react";
 import { APIProvider, Map, Marker } from "@vis.gl/react-google-maps";
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
@@ -646,6 +646,26 @@ export default function Explore() {
                 </div>
               </div>
            </div>
+
+           {/* B2B Salon Acquisition Callout */}
+           <div className="mb-4 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-purple-800/40">
+             <div className="flex items-center gap-3">
+               <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                 <Store className="w-4 h-4 text-purple-200" />
+               </div>
+               <div>
+                 <h3 className="text-xs sm:text-sm font-black tracking-tight text-white">Tem um salão, barbearia ou estética?</h3>
+                 <p className="text-[11px] sm:text-xs text-purple-200">Junte-se à Glamzo PRO: agenda online 24/7 sem comissões e lembretes por SMS.</p>
+               </div>
+             </div>
+             <LocalizedLink
+               to="/partner"
+               className="inline-flex items-center justify-center px-3.5 py-1.5 bg-white text-purple-900 hover:bg-purple-50 rounded-xl text-xs font-black tracking-wide shrink-0 transition-transform active:scale-95 shadow-sm"
+             >
+               <span>1º Mês Grátis</span>
+               <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+             </LocalizedLink>
+           </div>
            
            {loading ? (
               <div className="flex flex-col items-center justify-center flex-1 py-20">
@@ -673,6 +693,17 @@ export default function Explore() {
                 <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">{t('explore.noShopsFound')}</h3>
                 <p className="text-xs text-slate-500 mt-2 max-w-sm">{t('explore.tryClearFilters')}</p>
                 <button onClick={handleClearFilters} className="mt-6 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold">{t('explore.clearAll')}</button>
+                
+                <div className="mt-8 pt-6 border-t border-slate-100 w-full max-w-md">
+                  <div className="bg-purple-50/80 border border-purple-100 rounded-2xl p-4 text-center">
+                    <p className="text-xs font-black text-purple-900">É dono de um salão ou cabeleireiro nesta zona?</p>
+                    <p className="text-[11px] text-purple-700 mt-1">Registe o seu negócio gratuitamente na Glamzo e comece a receber marcações dos clientes que pesquisam aqui.</p>
+                    <LocalizedLink to="/partner/signup" className="mt-3 inline-flex items-center justify-center px-4 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors shadow-sm">
+                      <span>Registar Salão na Glamzo</span>
+                      <ArrowRight className="w-3 h-3 ml-1.5" />
+                    </LocalizedLink>
+                  </div>
+                </div>
               </div>
             )}
         </div>

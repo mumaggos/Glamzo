@@ -1,5 +1,6 @@
 import SeoHead from '../components/SeoHead';
 import { LocalizedLink } from '../components/LocalizedLink';
+import { NicheSoftwareShowcase } from '../components/NicheSoftwareShowcase';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams, useParams } from 'react-router-dom';
@@ -293,6 +294,9 @@ const partnerSchema = {
           </div>
         </div>
       </section>
+
+      {/* 3.8 Software Especializado por Nicho (Barbearias, Cabeleireiros, Estética...) */}
+      <NicheSoftwareShowcase />
 
       {/* 4. Planos & Preços (Focado no PRO) */}
       <section className="py-24 bg-slate-50 border-y border-slate-100 relative" id="pricing">

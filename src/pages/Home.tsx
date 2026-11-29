@@ -20,16 +20,14 @@ import { formatCurrency } from '../utils/currency';
 
 import { HomeBelowFold } from '../components/HomeBelowFold';
 
-
-
 // Categorias Fotográficas Premium (Estilo Treatwell) 
 const HOME_CATEGORIES = [ 
-  { name: "Cabeleireiro", image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Cabelo %26 Barbearia" }, 
-  { name: "Barbearia", image: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Cabelo %26 Barbearia&subcategory=Barbearia" }, 
-  { name: "Nails & Beauty", image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Nails %26 Beauty" }, 
+  { name: "Cabeleireiro", image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Cabelo%20%26%20Barbearia&subcategory=Cabeleireiro" }, 
+  { name: "Barbearia", image: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Cabelo%20%26%20Barbearia&subcategory=Barbearia" }, 
+  { name: "Nails & Beauty", image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Nails%20%26%20Beauty" }, 
   { name: "Estética", image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Estética" }, 
   { name: "Wellness & Spa", image: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Wellness" }, 
-  { name: "Noivas", image: "https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Noivas %26 Eventos" } 
+  { name: "Noivas", image: "https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Noivas%20%26%20Eventos" } 
 ];
 
 const SUGGESTED_CITIES = ["Lisboa", "Porto", "Braga", "Coimbra", "Faro", "Funchal", "Ponta Delgada"]; 
@@ -113,15 +111,16 @@ export default function Home() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const { data: businesses, error } = await supabase.from('businesses').select(`
+        const { data: businesses } = await supabase.from('businesses').select(`
           *,
           services (
             id, name, price, duration_minutes, is_active
           )
         `).eq('status', 'active').in('subscription_status', ['active', 'trialing']);
         
-        if (businesses) {
-           const processed = businesses.map(b => {
+        let processed: any[] = [];
+        if (businesses && businesses.length > 0) {
+           processed = businesses.map(b => {
              let hasRealPromotion = b.is_promoted || false;
              let minPrice = Infinity;
              if (b.services) {
@@ -134,19 +133,24 @@ export default function Home() {
                  }
                });
              }
-             return { ...b, hasRealPromotion, startPrice: minPrice === Infinity ? 0 : minPrice };
+             let distance: number | null = null;
+             if (userCoords && b.latitude && b.longitude) {
+               distance = calculateDistanceInKm(userCoords.latitude, userCoords.longitude, Number(b.latitude), Number(b.longitude));
+             }
+             return { ...b, hasRealPromotion, startPrice: minPrice === Infinity ? 0 : minPrice, distance };
            });
-           
-           setMapBusinesses(processed);
-           setRecomendados(processed.filter(b => b.hasRealPromotion).slice(0, 8));
-           setNovasLojas([...processed].sort((a,b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).slice(0, 8));
-           setLocaisProximos(processed.slice(0, 8));
         }
+        
+        setMapBusinesses(processed);
+        const promoBiz = processed.filter(b => b.hasRealPromotion);
+        setRecomendados(promoBiz.length > 0 ? promoBiz.slice(0, 8) : processed.slice(0, 8));
+        setNovasLojas([...processed].sort((a,b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).slice(0, 8));
+        setLocaisProximos(processed.slice(0, 8));
       } catch(e) {}
       setLoading(false);
     };
     fetchData();
-  }, []);
+  }, [userCoords]);
 
   useEffect(() => {
     if (searchQuery.length > 1) {
@@ -157,11 +161,14 @@ export default function Home() {
   }, [searchQuery]);
 
   const handleSearchSubmit = () => {
-    if (searchQuery.trim() || searchLocation.trim()) {
-      navigate(`/explore?q=${encodeURIComponent(searchQuery)}&loc=${encodeURIComponent(searchLocation)}`);
-    } else {
-      navigate(`/explore`);
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (searchLocation.trim()) {
+      params.set("city", searchLocation.trim());
+      params.set("loc", searchLocation.trim());
     }
+    const query = params.toString();
+    navigate(query ? `/explore?${query}` : '/explore');
   };
 
   const handleGetLocation = () => {
@@ -178,12 +185,8 @@ return (
      <div className="min-h-[100vh] bg-[#FDFDFD] font-sans flex flex-col selection:bg-purple-100 selection:text-purple-950">
       <SeoHead title={t('home.seoTitle')} description={t('home.seoDesc')} schema={homeSchema} /> 
        
-      {/* 1. HERO SECTION & PESQUISA (IDENTIDADE GLAMZO REFINADA) */} 
-      
-
-
-
-      <section className="relative pt-24 pb-20 lg:pt-32 lg:pb-28 overflow-hidden flex flex-col justify-center bg-[#fafbfc]"> 
+      {/* 1. HERO SECTION & PESQUISA DE RESERVAS */} 
+      <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 overflow-hidden flex flex-col justify-center bg-[#fafbfc]"> 
         <div className="absolute inset-0 bg-gradient-to-br from-purple-50/60 via-white to-rose-50/30 -z-10" /> 
          
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full flex flex-col items-center text-center"> 
@@ -194,26 +197,12 @@ return (
               {t('home.heroTitle2')} 
             </span> 
           </h1> 
-          <p className="text-sm sm:text-base lg:text-lg text-slate-500 font-medium max-w-2xl mb-10 font-['Inter']"> 
+          <p className="text-sm sm:text-base lg:text-lg text-slate-500 font-medium max-w-2xl mb-8 font-['Inter']"> 
             {t('home.heroSubtitle')} 
           </p> 
 
-          {/* B2B SAAS CTAS */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 w-full max-w-md mx-auto">
-            <LocalizedLink to="/partner/signup" className="w-full sm:w-auto bg-[#0f172a] hover:bg-[#9333ea] text-white font-bold text-sm py-4 px-10 rounded-2xl transition-all shadow-lg flex items-center justify-center whitespace-nowrap">
-              {t('home.startFree')}
-            </LocalizedLink>
-            <LocalizedLink to="/partner" className="w-full sm:w-auto bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-sm py-4 px-10 rounded-2xl transition-all shadow-sm flex items-center justify-center whitespace-nowrap">
-              {t('home.seeHowItWorks')}
-            </LocalizedLink>
-          </div>
-
-          <div className="w-full max-w-4xl text-left mb-2">
-            <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-2">{t('home.whatAreYouLookingFor', 'Ou procure um salão para marcação:')}</h2>
-          </div>
-
           {/* MOTOR DE RESERVAS ARQUITETÓNICO COM CANTOS SUAVES */} 
-          <div className="w-full max-w-4xl bg-white p-2 sm:p-2.5 rounded-2xl sm:rounded-3xl shadow-[0_12px_40px_rgba(15,23,42,0.04)] relative z-20 flex flex-col md:flex-row items-stretch gap-1 border border-slate-200/60 font-['Inter']"> 
+          <div className="w-full max-w-4xl bg-white p-2 sm:p-2.5 rounded-2xl sm:rounded-3xl shadow-[0_12px_40px_rgba(15,23,42,0.06)] relative z-20 flex flex-col md:flex-row items-stretch gap-1 border border-slate-200/80 font-['Inter']"> 
              
             {/* Campo 1: O que procura */} 
             <div className="flex-1 relative group"> 
@@ -304,10 +293,8 @@ return (
           </div> 
         </div> 
       </section> 
-
-
        
-        <HomeBelowFold 
+      <HomeBelowFold 
           HOME_CATEGORIES={HOME_CATEGORIES}
           loading={loading}
           locaisProximos={locaisProximos}

@@ -64,31 +64,46 @@ export default function Footer() {
   return (
     <footer className="border-t border-slate-100 mt-auto bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 pb-8 border-b border-slate-100">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 mb-8 pb-8 border-b border-slate-100">
+          <div className="sm:col-span-2 md:col-span-1">
             <h2 className="font-bold text-slate-900 mb-4 whitespace-nowrap">Glamzo</h2>
             <p className="text-sm text-slate-600 mb-4 pr-4">
               {t('footer.description')}
             </p>
             {/* Botão Trustpilot */}
-            <div className="mt-6">
+            <div>
               <a 
                 href="https://pt.trustpilot.com/review/glamzo.pt" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition group"
+                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition group"
               >
-                <div className="w-8 h-8 bg-[#00B67A] rounded flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <svg viewBox="0 0 512 512" className="w-5 h-5 text-white" fill="currentColor">
+                <div className="w-6 h-6 bg-[#00B67A] rounded flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <svg viewBox="0 0 512 512" className="w-4 h-4 text-white" fill="currentColor">
                     <path d="M256 36.8l56.5 174.1h183.1L347.5 318.5l56.5 174.1L256 384.9 108 492.6l56.5-174.1L16.4 210.9h183.1L256 36.8z"/>
                   </svg>
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">{t('footer.rateUs')}</span>
-                  <span className="text-sm font-black text-slate-900 leading-none mt-1">Trustpilot</span>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider leading-none">{t('footer.rateUs')}</span>
+                  <span className="text-xs font-black text-slate-900 leading-none mt-1">Trustpilot</span>
                 </div>
               </a>
             </div>
+          </div>
+
+          {/* Software por Nicho (SEO Link Equity) */}
+          <div>
+            <h3 className="font-bold text-slate-900 mb-4">Software por Atividade</h3>
+            <ul className="flex flex-col gap-2 text-sm text-slate-600">
+              <li><Link to="/software-para/barbearias" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Software para Barbearias</Link></li>
+              <li><Link to="/software-para/cabeleireiros" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Salões de Cabeleireiro</Link></li>
+              <li><Link to="/software-para/clinicas-de-estetica" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Clínicas de Estética</Link></li>
+              <li><Link to="/software-para/manicures-nails" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Manicures & Nail Bars</Link></li>
+              <li><Link to="/software-para/spas" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Spas & Terapias</Link></li>
+              <li><Link to="/software-para/pestanas-sobrancelhas" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Lash & Brow Designers</Link></li>
+              <li><Link to="/software-para/tatuagens-piercing" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Tatuagem & Piercing</Link></li>
+              <li><Link to="/software-para/podologia" className="hover:text-purple-600 focus:outline-none focus:underline font-medium">Clínicas de Podologia</Link></li>
+            </ul>
           </div>
           
           <div>
@@ -96,6 +111,8 @@ export default function Footer() {
             <ul className="flex flex-col gap-2 text-sm text-slate-600">
               <li><LocalizedLink to="/sobre-nos" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.about')}</LocalizedLink></li>
               <li><LocalizedLink to="/contactos" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.contacts')}</LocalizedLink></li>
+              <li><LocalizedLink to="/recursos/blog" className="hover:text-purple-600 focus:outline-none focus:underline">Blog & Recursos</LocalizedLink></li>
+              <li><LocalizedLink to="/calculadora-comissoes-salao" className="hover:text-purple-600 focus:outline-none focus:underline">Calculadora de Lucro</LocalizedLink></li>
               <li><LocalizedLink to="/faq-cliente" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.faqCustomer')}</LocalizedLink></li>
               <li><LocalizedLink to="/faq-parceiro" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.faqPartner')}</LocalizedLink></li>
             </ul>
@@ -108,15 +125,17 @@ export default function Footer() {
               <li><LocalizedLink to="/politica-de-privacidade" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.privacyPolicy')}</LocalizedLink></li>
               <li><LocalizedLink to="/politica-de-pagamentos" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.paymentTerms')}</LocalizedLink></li>
               <li><LocalizedLink to="/politica-de-cancelamentos" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.cancellations')}</LocalizedLink></li>
+              <li><LocalizedLink to="/alternativa-treatwell" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa à Treatwell</LocalizedLink></li>
+              <li><LocalizedLink to="/alternativa-fresha" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa ao Fresha</LocalizedLink></li>
             </ul>
           </div>
 
           <div>
             <h3 className="font-bold text-slate-900 mb-4">{t('footer.forPartners')}</h3>
             <ul className="flex flex-col gap-2 text-sm text-slate-600">
-              <li><LocalizedLink to="/partner" className="hover:text-purple-600 font-medium text-slate-900 focus:outline-none focus:underline">{t('footer.discoverPro')}</LocalizedLink></li>
+              <li><LocalizedLink to="/partner" className="hover:text-purple-600 font-semibold text-purple-700 focus:outline-none focus:underline">{t('footer.discoverPro')} (1 Mês Grátis)</LocalizedLink></li>
+              <li><LocalizedLink to="/partner/signup" className="hover:text-purple-600 font-bold text-slate-900 focus:outline-none focus:underline">{t('footer.registerSalon')} (4,99€/mês)</LocalizedLink></li>
               <li><LocalizedLink to="/partner/login" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.partnerLogin')}</LocalizedLink></li>
-              <li><LocalizedLink to="/partner/signup" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.registerSalon')}</LocalizedLink></li>
             </ul>
           </div>
         </div>

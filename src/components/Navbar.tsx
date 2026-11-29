@@ -69,13 +69,14 @@ export default function Navbar() {
                   {(!user || profile?.role === 'customer') && (
                     <LocalizedLink 
                       to="/partner" 
-                      className={`text-[10px] font-bold ${
+                      className={`text-[10px] font-black ${
                         isDarkNavbar 
                           ? 'text-purple-400 bg-purple-950/40 hover:bg-purple-900/40 border border-purple-800/30' 
-                          : 'text-rose-500 bg-rose-50 hover:bg-rose-100 border border-rose-200/55 hover:border-rose-450'
-                      } px-3.5 py-1.5 transition-all rounded-full tracking-wider`}
+                          : 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 hover:border-purple-300'
+                      } px-3.5 py-1.5 transition-all rounded-full tracking-wider flex items-center gap-1.5 shadow-sm`}
                     >
-                      {user ? t('navbar.partnerArea') : t('navbar.forBusinesses', 'Tem um salão?')}
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>{user ? t('navbar.partnerArea') : t('navbar.forPartners', 'Para Salões & Barbearias')}</span>
                     </LocalizedLink>
                   )}
                   {profile?.role === 'business' && (

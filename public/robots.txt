@@ -3,7 +3,7 @@
 # https://www.glamzo.pt/robots.txt
 # ==============================================================================
 
-# Global Rules for All Crawlers
+# Global Directives for All Web Crawlers
 User-agent: *
 Allow: /
 Allow: /explore
@@ -11,17 +11,19 @@ Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
 Allow: /partner
+Allow: /partner/*
 Allow: /partner-local-*
 Allow: /recursos/blog
 Allow: /recursos/blog/*
 Allow: /alternativa-*
 Allow: /calculadora-*
-Allow: /sobre
+Allow: /salon-booking-software
+Allow: /sobre-nos
 Allow: /contactos
-Allow: /termos
-Allow: /privacidade
+Allow: /termos-e-condicoes
+Allow: /politica-de-privacidade
 
-# Disallow Private & Administrative App Routes (Conserve Crawl Budget)
+# Protect Private & Administrative App Routes (Conserve 100% Crawl Budget for Public Stores & Content)
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard
@@ -42,7 +44,7 @@ Disallow: /*?*status=
 Disallow: /*?*biz_id=
 Disallow: /*?*session_id=
 
-# Specific Directives for Googlebot
+# Priority Rules for Googlebot (Web Search)
 User-agent: Googlebot
 Allow: /
 Allow: /explore
@@ -50,18 +52,29 @@ Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
 Allow: /partner
+Allow: /partner/*
 Allow: /partner-local-*
 Allow: /recursos/blog
 Allow: /recursos/blog/*
 Allow: /alternativa-*
 Allow: /calculadora-*
+Allow: /salon-booking-software
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard
 Disallow: /dashboard/*
+Disallow: /partner/dashboard
+Disallow: /partner/dashboard/*
+Disallow: /partner/setup
+Disallow: /staff
+Disallow: /checkout
 Disallow: /api/
 
-# Googlebot Image Crawler
+# Priority Rules for Googlebot Mobile
+User-agent: Googlebot-Mobile
+Allow: /
+
+# Googlebot Image Crawler (Indexes Salon photos, Hair & Beauty Portfolios)
 User-agent: Googlebot-Image
 Allow: /
 Allow: /assets/
@@ -79,22 +92,23 @@ Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard
 Disallow: /dashboard/*
+Disallow: /partner/dashboard
 Disallow: /api/
 
-# Applebot & Siri Search
+# Applebot & Siri Search Engine
 User-agent: Applebot
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /api/
 
-# DuckDuckGo
+# DuckDuckGo Crawler
 User-agent: DuckDuckBot
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /api/
 
-# Sitemaps & Host Definition
+# Host and Canonical Sitemap
 Host: https://www.glamzo.pt
 Sitemap: https://www.glamzo.pt/sitemap.xml

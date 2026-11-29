@@ -77,31 +77,56 @@
     <priority>0.85</priority>
   </url>
 
-  <!-- Software de Nicho -->
-  <url>
-    <loc>https://www.glamzo.pt/software-para/cabeleireiros</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
+  <!-- Software de Nicho para Salões e Barbearias -->
   <url>
     <loc>https://www.glamzo.pt/software-para/barbearias</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/cabeleireiros</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/software-para/clinicas-de-estetica</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/software-para/manicures-nails</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/software-para/spas</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/pestanas-sobrancelhas</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/tatuagens-piercing</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/podologia</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/maquilhagem</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-para/massagens</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
 
   <!-- pSEO Internacional por País -->
