@@ -83,22 +83,75 @@ export default function Partner() {
   ];
 
 
-const partnerSchema = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Glamzo Parceiros",
-  "operatingSystem": "Web",
-  "applicationCategory": "BusinessApplication",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "EUR"
-  }
-};
+  const pageTitle = seoRegion
+    ? seoRegion.includes("uk")
+      ? "Best Salon Booking Software in the UK | Glamzo PRO"
+      : seoRegion.includes("usa")
+      ? "Best Salon Booking Software in the USA | Glamzo PRO"
+      : seoRegion.includes("espana")
+      ? "Software para Peluquerías y Centros de Estética en España | Glamzo PRO"
+      : seoRegion.includes("italia")
+      ? "Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO"
+      : seoRegion.includes("france")
+      ? "Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO"
+      : seoRegion.includes("greece")
+      ? "Best Salon & Spa Booking Software in Greece | Glamzo PRO"
+      : seoRegion.includes("brasil")
+      ? "Software de Gestão para Salões e Barbearias no Brasil | Glamzo PRO"
+      : seoRegion.includes("angola")
+      ? "Software para Salões de Beleza em Angola | Glamzo PRO"
+      : "Software para Salões de Beleza e Cabeleireiros | Glamzo PRO"
+    : t("partnerPage.seoTitle", "Glamzo para Parceiros | Software de Gestão para Salões");
+
+  const pageDesc = seoRegion
+    ? `${dynamicPill} — ${dynamicTitle1}${dynamicTitle2}`
+    : t("partnerPage.seoDescription", "Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 1º mês grátis, depois apenas 4,99€/mês sem comissões.");
+
+  const partnerSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Glamzo PRO",
+        "operatingSystem": "Web, iOS, Android",
+        "applicationCategory": "BusinessApplication",
+        "url": seoRegion ? `https://www.glamzo.pt/partner-local-${seoRegion}` : "https://www.glamzo.pt/partner",
+        "description": pageDesc,
+        "offers": {
+          "@type": "Offer",
+          "price": "4.99",
+          "priceCurrency": seoRegion?.includes("uk") ? "GBP" : seoRegion?.includes("usa") ? "USD" : "EUR",
+          "description": "1º mês grátis, depois 4,99€/mês sem comissões."
+        }
+      },
+      ...(Array.isArray(faqs) && faqs.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              "mainEntity": faqs.map((item) => ({
+                "@type": "Question",
+                "name": item.q,
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": item.a
+                }
+              }))
+            }
+          ]
+        : []),
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+          { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" }
+        ]
+      }
+    ]
+  };
 
   return (
     <div id="partner-landing-view" className="min-h-screen bg-[#F8F9FC] flex flex-col justify-between font-sans selection:bg-purple-100 selection:text-purple-900 pb-0 animate-fade-in">
-      <SeoHead title="Glamzo para Parceiros | Software de Gestão para Salões" description="Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 1º mês grátis, depois apenas 4,99€/mês sem comissões." schema={partnerSchema} />
+      <SeoHead title={pageTitle} description={pageDesc} schema={partnerSchema} />
 
       
       {/* 1. Hero Section - Alto Impacto */}

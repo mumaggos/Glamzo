@@ -28,12 +28,44 @@ export default function CompetitorComparison() {
     support: 'Limitado' 
   };
 
+  const comparisonSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "name": `Melhor Alternativa à ${competitor.name} | Glamzo PRO`,
+        "url": `https://www.glamzo.pt/alternativa-${compId || 'treatwell'}`,
+        "description": `Compare a Glamzo PRO com ${competitor.name}. Software para salões com 0% de comissões, 1º mês grátis e depois 4,99€/mês.`
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Glamzo PRO",
+        "operatingSystem": "Web, iOS, Android",
+        "applicationCategory": "BusinessApplication",
+        "offers": {
+          "@type": "Offer",
+          "price": "4.99",
+          "priceCurrency": "EUR"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+          { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" },
+          { "@type": "ListItem", "position": 3, "name": `Alternativa à ${competitor.name}`, "item": `https://www.glamzo.pt/alternativa-${compId || 'treatwell'}` }
+        ]
+      }
+    ]
+  };
+
   return (
     <main className="min-h-screen bg-slate-50 pt-24 pb-20">
       {/* SeoHead is used for client-side fallback if needed, but server handles primary SEO */}
       <SeoHead 
         title={`Melhor Alternativa à ${competitor.name} | Glamzo PRO`}
         description={`Cansado das comissões da ${competitor.name}? Mude para a Glamzo PRO, o software de salões sem comissões. Experimente o 1º mês grátis (depois 4,99€/mês).`}
+        schema={comparisonSchema}
       />
       
       <div className="max-w-5xl mx-auto px-6">

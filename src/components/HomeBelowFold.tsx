@@ -198,6 +198,77 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
           {loadMap ? <HomeMap userCoords={userCoords} mapBusinesses={mapBusinesses} currentLangCode={currentLangCode} /> : <div className="h-[450px] sm:h-[500px] rounded-3xl bg-slate-100 animate-pulse" />}
         </Suspense>
       </section>
+
+      {/* 6. DIRETÓRIO SEO LOCAL (CIDADES, CATEGORIAS & PARA SALÕES) */}
+      <section className="py-12 bg-slate-50 border-t border-slate-200/70 font-['Inter']">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3 font-['Outfit']">
+                {t('home.seoCitiesTitle', 'Salões de Beleza por Cidade')}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {Array.from(new Set([
+                  'Lisboa', 'Porto', 'Braga', 'Coimbra', 'Faro', 'Aveiro', 'Setúbal', 'Funchal', 'Viseu', 'Leiria', 'Guimarães', 'Almada',
+                  ...((mapBusinesses || []).map((b: any) => b.city).filter(Boolean))
+                ])).slice(0, 16).map((city: string) => {
+                  const citySlug = city.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+                  return (
+                    <LocalizedLink
+                      key={citySlug}
+                      to={`/explore/${citySlug}`}
+                      className="text-xs font-medium text-slate-600 hover:text-purple-700 bg-white border border-slate-200 hover:border-purple-200 px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      {city}
+                    </LocalizedLink>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3 font-['Outfit']">
+                {t('home.seoCategoriesTitle', 'Especialidades em Destaque')}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { slug: 'cabeleireiro', label: 'Cabeleireiro' },
+                  { slug: 'barbearia', label: 'Barbearia' },
+                  { slug: 'nails', label: 'Manicure & Unhas' },
+                  { slug: 'estetica', label: 'Clínicas de Estética' },
+                  { slug: 'massagem', label: 'Massagens' },
+                  { slug: 'wellness', label: 'Wellness & Spa' },
+                ].map(cat => (
+                  <LocalizedLink
+                    key={cat.slug}
+                    to={`/categoria/${cat.slug}`}
+                    className="text-xs font-medium text-slate-600 hover:text-purple-700 bg-white border border-slate-200 hover:border-purple-200 px-3 py-1.5 rounded-lg transition-colors"
+                  >
+                    {cat.label}
+                  </LocalizedLink>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3 font-['Outfit']">
+                {t('home.seoForSalonsTitle', 'Tem um Salão ou Barbearia?')}
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed mb-3">
+                {t('home.seoForSalonsDesc', 'Receba marcações online 24/7, reduza faltas com lembretes SMS e apareça nas pesquisas do Google sem pagar comissões por cliente.')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <LocalizedLink to="/partner" className="text-xs font-bold text-white bg-slate-900 hover:bg-purple-700 px-3.5 py-2 rounded-lg transition-colors">
+                  Glamzo PRO (1º Mês Grátis)
+                </LocalizedLink>
+                <LocalizedLink to="/partner/signup" className="text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3.5 py-2 rounded-lg transition-colors">
+                  Registar Salão
+                </LocalizedLink>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </>
   );
 });

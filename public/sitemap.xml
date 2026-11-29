@@ -6,6 +6,7 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en" />
     <xhtml:link rel="alternate" hreflang="en-US" href="https://www.glamzo.pt/en" />
     <xhtml:link rel="alternate" hreflang="en-GB" href="https://www.glamzo.pt/en" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es" />
@@ -17,7 +18,7 @@
   <url>
     <loc>https://www.glamzo.pt/explore</loc>
     <changefreq>hourly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt/explore" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en/explore" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es/explore" />
@@ -43,7 +44,13 @@
     <priority>0.9</priority>
   </url>
 
-  <!-- Calculadoras & Ferramentas Gratuitas (Íman de Tráfego) -->
+  <url>
+    <loc>https://www.glamzo.pt/salon-booking-software</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Calculadoras & Ferramentas Gratuitas -->
   <url>
     <loc>https://www.glamzo.pt/calculadora-lucro</loc>
     <changefreq>weekly</changefreq>
@@ -161,6 +168,11 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.glamzo.pt/partner-local-salon-software-greece</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.glamzo.pt/partner-local-software-saloes-brasil</loc>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -175,32 +187,32 @@
   <url>
     <loc>https://www.glamzo.pt/categoria/cabeleireiro</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/categoria/barbearia</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/categoria/nails</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/categoria/estetica</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/categoria/massagem</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/categoria/wellness</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.85</priority>
   </url>
 
   <!-- Cidades Chave -->
@@ -240,7 +252,7 @@
     <priority>0.85</priority>
   </url>
 
-  <!-- Blog & Guias -->
+  <!-- Blog & Guias Reais -->
   <url>
     <loc>https://www.glamzo.pt/recursos/blog</loc>
     <changefreq>weekly</changefreq>
@@ -261,46 +273,36 @@
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
-  <url>
-    <loc>https://www.glamzo.pt/recursos/blog/gestao-de-redes-sociais-para-saloes</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://www.glamzo.pt/recursos/blog/contrato-de-trabalho-cabeleireiro</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://www.glamzo.pt/recursos/blog/software-de-faturacao-saloes-beleza</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://www.glamzo.pt/recursos/blog/fidelizacao-clientes-clinica-estetica</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
 
-  <!-- Institucional -->
+  <!-- Institucional & FAQs -->
   <url>
-    <loc>https://www.glamzo.pt/sobre</loc>
+    <loc>https://www.glamzo.pt/sobre-nos</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://www.glamzo.pt/contactos</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.glamzo.pt/termos</loc>
+    <loc>https://www.glamzo.pt/faq-cliente</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.glamzo.pt/privacidade</loc>
+    <loc>https://www.glamzo.pt/faq-parceiro</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/termos-e-condicoes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/politica-de-privacidade</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
 </urlset>

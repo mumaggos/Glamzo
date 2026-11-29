@@ -1,9 +1,9 @@
-import NicheSoftware from "./pages/NicheSoftware";
-import Blog from "./pages/Blog";
-import Article from "./pages/Article";
-import CompetitorComparison from "./pages/CompetitorComparison";
-import ProfitCalculator from "./pages/ProfitCalculator";
 import { lazyWithRetry } from './utils/lazyImport';
+const NicheSoftware = lazyWithRetry(() => import('./pages/NicheSoftware'));
+const Blog = lazyWithRetry(() => import('./pages/Blog'));
+const Article = lazyWithRetry(() => import('./pages/Article'));
+const CompetitorComparison = lazyWithRetry(() => import('./pages/CompetitorComparison'));
+const ProfitCalculator = lazyWithRetry(() => import('./pages/ProfitCalculator'));
 import { Compass } from 'lucide-react';
 import { GlobalIntentHandler } from './components/GlobalIntentHandler';
 import { ProfileCompletionGuard } from './components/ProfileCompletionGuard';
@@ -298,6 +298,10 @@ export default function App() {
                     <Route path="/faq-cliente" element={<FaqCliente />} />
                     <Route path="/faq-parceiro" element={<FaqParceiro />} />
                     <Route path="/sobre-nos" element={<Sobre />} />
+                    <Route path="/sobre" element={<Navigate to="/sobre-nos" replace />} />
+                    <Route path="/termos" element={<Navigate to="/termos-e-condicoes" replace />} />
+                    <Route path="/privacidade" element={<Navigate to="/politica-de-privacidade" replace />} />
+                    <Route path="/explorar" element={<Navigate to="/explore" replace />} />
                     <Route path="/recursos/blog" element={<Blog />} />
                     <Route path="/recursos/blog/:slug" element={<Article />} />
                     <Route path="/contactos" element={<Contactos />} />

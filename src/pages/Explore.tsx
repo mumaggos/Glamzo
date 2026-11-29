@@ -188,8 +188,8 @@ export default function Explore() {
         (pos) => {
           setUserCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
           setGeoLocating(false);
-          // Only auto-enable nearMe if there's no location query
-          if (!searchParams.get("loc") && !searchParams.get("nearMe")) {
+          // Only auto-enable nearMe if there is NO city route slug or explicit location query
+          if (!citySlug && !searchParams.get("city") && !searchParams.get("loc") && !searchParams.get("nearMe")) {
              setLocalSearchLocation(t('home.nearMe'));
              setUseNearMe(true);
           }
@@ -199,7 +199,7 @@ export default function Explore() {
         }
       );
     }
-  }, [searchParams, t]);
+  }, [citySlug, searchParams, t]);
 
   const fetchExploreData = async () => {
     setLoading(true);
@@ -278,12 +278,12 @@ export default function Explore() {
   useEffect(() => {
     const params: Record<string, string> = {};
     if (searchQuery.trim()) params.q = searchQuery.trim();
-    if (searchLocation.trim() && !useNearMe) params.city = searchLocation.trim();
-    if (selectedCategory !== "All") params.category = selectedCategory;
+    if (!citySlug && searchLocation.trim() && !useNearMe) params.city = searchLocation.trim();
+    if (!categorySlug && selectedCategory !== "All") params.category = selectedCategory;
     if (selectedSubcategory !== "All") params.subcategory = selectedSubcategory;
-    if (useNearMe) params.nearMe = "true";
+    if (!citySlug && useNearMe) params.nearMe = "true";
     setSearchParams(params, { replace: true });
-  }, [searchQuery, searchLocation, selectedCategory, selectedSubcategory, useNearMe]);
+  }, [searchQuery, searchLocation, selectedCategory, selectedSubcategory, useNearMe, citySlug, categorySlug]);
 
   useEffect(() => {
     if (userCoords && (useNearMe || searchRadius !== null)) {
@@ -533,47 +533,84 @@ export default function Explore() {
 
 
 
-  const exploreSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
+  const breadcrumbElements: any[] = [
     {
       "@type": "ListItem",
       "position": 1,
-      "name": "Home",
-      "item": "https://glamzo.pt/"
+      "name": "Glamzo",
+      "item": "https://www.glamzo.pt/"
     },
     {
       "@type": "ListItem",
       "position": 2,
       "name": "Explorar Salões e Serviços",
-      "item": "https://glamzo.pt/explore"
+      "item": "https://www.glamzo.pt/explore"
     }
-  ]
-};
+  ];
 
-
-
-
-  let seoTitle = t('explore.exploreTitle') + " - Glamzo | Agendamentos de Beleza";
-  let seoDesc = "Encontre e marque os melhores salões e profissionais de beleza perto de si.";
-  let seoH1 = "Explorar Salões e Profissionais de Beleza";
+  let seoTitle = t('explore.exploreTitle') + " | Glamzo - Agendamentos de Beleza";
+  let seoDesc = "Encontre e marque online nos melhores salões de beleza, cabeleireiros, barbeiros e spas perto de si. Marcação 24/7.";
+  let seoH1 = t('explore.exploreTitle', 'Explorar Salões e Profissionais de Beleza');
 
   if (categorySlug && citySlug) {
     const catName = mapSlugToCategory(categorySlug);
     seoTitle = `${catName} em ${initialCity} | Glamzo`;
-    seoDesc = `Encontre e marque os melhores serviços de ${catName} em ${initialCity}. Reserve online 24/7.`;
+    seoDesc = `Encontre e marque os melhores serviços de ${catName} em ${initialCity}. Reserve online 24/7 na Glamzo.`;
     seoH1 = `${catName} em ${initialCity}`;
+    breadcrumbElements.push({
+      "@type": "ListItem",
+      "position": 3,
+      "name": seoH1,
+      "item": `https://www.glamzo.pt/explore/${citySlug}/${categorySlug}`
+    });
   } else if (categorySlug) {
     const catName = mapSlugToCategory(categorySlug);
-    seoTitle = `${catName} | Glamzo`;
-    seoDesc = `Encontre e marque os melhores serviços de ${catName} perto de si. Reserve online 24/7.`;
-    seoH1 = `${catName} perto de si`;
+    seoTitle = `${catName} | Glamzo - Marcações Online`;
+    seoDesc = `Encontre e marque os melhores serviços de ${catName} perto de si. Reserve online 24/7 na Glamzo.`;
+    seoH1 = `${catName}`;
+    breadcrumbElements.push({
+      "@type": "ListItem",
+      "position": 3,
+      "name": seoH1,
+      "item": `https://www.glamzo.pt/categoria/${categorySlug}`
+    });
   } else if (citySlug) {
-    seoTitle = `Salões e Profissionais de Beleza em ${initialCity} | Glamzo`;
-    seoDesc = `Encontre e marque os melhores salões e profissionais de beleza em ${initialCity}. Reserve online 24/7.`;
+    seoTitle = `Salões de Beleza e Cabeleireiros em ${initialCity} | Glamzo`;
+    seoDesc = `Descubra e marque online os melhores salões de beleza, cabeleireiros e barbearias em ${initialCity}. Reserve 24/7.`;
     seoH1 = `Salões e Profissionais de Beleza em ${initialCity}`;
+    breadcrumbElements.push({
+      "@type": "ListItem",
+      "position": 3,
+      "name": initialCity,
+      "item": `https://www.glamzo.pt/explore/${citySlug}`
+    });
   }
+
+  const exploreGraph: any[] = [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": breadcrumbElements
+    }
+  ];
+
+  if (sortedBusinesses.length > 0) {
+    exploreGraph.push({
+      "@type": "ItemList",
+      "name": seoH1,
+      "numberOfItems": sortedBusinesses.length,
+      "itemListElement": sortedBusinesses.slice(0, 20).map((b: any, idx: number) => ({
+        "@type": "ListItem",
+        "position": idx + 1,
+        "name": b.name,
+        "url": `https://www.glamzo.pt/${b.slug}`
+      }))
+    });
+  }
+
+  const exploreSchema = {
+    "@context": "https://schema.org",
+    "@graph": exploreGraph
+  };
 
   return (
     <div className="min-h-[100vh] font-sans flex flex-col bg-slate-50">
@@ -582,7 +619,7 @@ export default function Explore() {
         description={seoDesc} 
         schema={exploreSchema}
       />
-      <h1 className="sr-only">{seoH1}</h1> {/* Barra de Filtros Topo */}
+      {/* Barra de Filtros Topo */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-4 flex-1 overflow-x-auto custom-scrollbar pb-1">
@@ -633,7 +670,7 @@ export default function Explore() {
         {/* Lado Esquerdo - Lista (Mostrado em Mobile se list, Desktop sempre) */}
         <div className={`w-full lg:w-[55%] xl:w-[50%] flex-col h-[calc(100vh-65px)] overflow-y-auto custom-scrollbar bg-slate-50 p-4 lg:p-6 ${viewModeMobile === 'map' ? 'hidden lg:flex' : 'flex'}`}>
            <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h2 className="text-xl font-black text-slate-900 font-['Outfit']">{t('explore.exploreTitle')} ({sortedBusinesses.length})</h2>
+              <h1 className="text-xl font-black text-slate-900 font-['Outfit']">{seoH1} <span className="text-slate-400 font-bold text-base">({sortedBusinesses.length})</span></h1>
               
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
@@ -706,6 +743,22 @@ export default function Explore() {
                 </div>
               </div>
             )}
+
+            {/* SEO Local Discovery Links */}
+            <div className="mt-8 pt-6 border-t border-slate-200/70">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Explorar por cidade em Portugal</p>
+              <div className="flex flex-wrap gap-1.5">
+                {['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro', 'leiria', 'funchal', 'viseu'].map((c) => (
+                  <LocalizedLink
+                    key={c}
+                    to={`/explore/${c}`}
+                    className="text-[11px] font-semibold text-slate-600 hover:text-purple-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg capitalize"
+                  >
+                    {c}
+                  </LocalizedLink>
+                ))}
+              </div>
+            </div>
         </div>
 
         {/* Lado Direito - Mapa (Escondido em Mobile se list, Desktop sempre) */}

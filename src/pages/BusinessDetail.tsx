@@ -307,44 +307,88 @@ const { slug } = useParams<{ slug: string }>();
   const getSeoData = () => {
     if (!business) return null;
     
-    const title = `${business.name} - Reserva Online | Glamzo`;
-    const desc = `Reserve o seu agendamento na ${business.name} em ${business.city}. Verifique os horários, serviços, preços e faça a sua marcação online no Glamzo.`;
-    const image = business.cover_url || business.logo_url || 'https://glamzo.pt/favicon-v2.svg';
+    const title = `${business.name} em ${business.city || 'Portugal'} — Marcação Online | Glamzo`;
+    const desc = business.description
+      ? `${business.description.substring(0, 110)} Reserve online na ${business.name} (${business.city}) pela Glamzo.`
+      : `Reserve o seu agendamento na ${business.name} em ${business.city}. Verifique horários, serviços, preços e marcação online 24/7 na Glamzo.`;
+    const image = business.cover_url || business.logo_url || 'https://www.glamzo.pt/favicon-v2.svg';
+    const canonicalUrl = `https://www.glamzo.pt/${business.slug}`;
     
     let aggregateRating = undefined;
-    if (business.rating > 0 && finalReviewsCount > 0) {
+    if (finalRating > 0 && finalReviewsCount > 0) {
       aggregateRating = {
         "@type": "AggregateRating",
-        "ratingValue": business.rating.toFixed(1),
+        "ratingValue": finalRating.toFixed(1),
         "reviewCount": finalReviewsCount
       };
     }
 
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const openingHoursSpecification = (businessHours || [])
+      .filter((h: any) => !h.is_closed && h.open_time && h.close_time)
+      .map((h: any) => ({
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": typeof h.day_of_week === 'number' ? dayNames[h.day_of_week] : h.day_of_week,
+        "opens": String(h.open_time).slice(0, 5),
+        "closes": String(h.close_time).slice(0, 5)
+      }));
+
+    const offerCatalog = services.length > 0 ? {
+      "@type": "OfferCatalog",
+      "name": `Serviços de ${business.name}`,
+      "itemListElement": services.slice(0, 20).map((s: any) => ({
+        "@type": "Offer",
+        "itemOffered": {
+          "@type": "Service",
+          "name": s.name,
+          "description": s.description || undefined
+        },
+        "price": Number(s.discount_price || s.price || 0).toFixed(2),
+        "priceCurrency": business.currency || "EUR"
+      }))
+    } : undefined;
+
     const schema = {
       "@context": "https://schema.org",
-      "@type": ["BeautySalon", "LocalBusiness"],
-      "name": business.name,
-      "image": image,
-      "url": `https://glamzo.pt/${business.slug}`,
-      "description": business.description || desc,
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": `${business.address} ${business.door_number || ''}`.trim(),
-        "addressLocality": business.city,
-        "postalCode": business.postal_code,
-        "addressCountry": getCountryIsoCode(business.country)
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": business.latitude,
-        "longitude": business.longitude
-      },
-      "telephone": business.phone,
-      "priceRange": "€€",
-      "aggregateRating": aggregateRating
+      "@graph": [
+        {
+          "@type": ["BeautySalon", "LocalBusiness"],
+          "@id": `${canonicalUrl}#business`,
+          "name": business.name,
+          "image": image,
+          "url": canonicalUrl,
+          "description": business.description || desc,
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": `${business.address || ''} ${business.door_number || ''}`.trim(),
+            "addressLocality": business.city,
+            "addressRegion": business.district || undefined,
+            "postalCode": business.postal_code,
+            "addressCountry": getCountryIsoCode(business.country)
+          },
+          "geo": (business.latitude && business.longitude) ? {
+            "@type": "GeoCoordinates",
+            "latitude": business.latitude,
+            "longitude": business.longitude
+          } : undefined,
+          "telephone": business.phone,
+          "priceRange": "€€",
+          "aggregateRating": aggregateRating,
+          "openingHoursSpecification": openingHoursSpecification.length > 0 ? openingHoursSpecification : undefined,
+          "hasOfferCatalog": offerCatalog
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+            { "@type": "ListItem", "position": 2, "name": "Explorar", "item": "https://www.glamzo.pt/explore" },
+            { "@type": "ListItem", "position": 3, "name": business.name, "item": canonicalUrl }
+          ]
+        }
+      ]
     };
     
-    return { title, desc, image, schema };
+    return { title, desc, image, canonicalUrl, schema };
   };
   const seoData = getSeoData();
 
@@ -377,11 +421,12 @@ const { slug } = useParams<{ slug: string }>();
 
 
     <>
-      {seoData && <SeoHead title={seoData.title} description={seoData.desc} image={seoData.image} schema={seoData.schema} />}
-      <Helmet>
-        <title>{business.name} - Reservas Online | Glamzo</title>
-        {business.logo_url && <link rel="icon" href={business.logo_url} />}
-      </Helmet>
+      {seoData && <SeoHead title={seoData.title} description={seoData.desc} image={seoData.image} url={seoData.canonicalUrl} schema={seoData.schema} />}
+      {business.logo_url && (
+        <Helmet>
+          <link rel="icon" href={business.logo_url} />
+        </Helmet>
+      )}
       
       <div className="bg-[#F8F9FC] min-h-screen pb-20 font-sans text-slate-800">
         
@@ -420,8 +465,8 @@ const { slug } = useParams<{ slug: string }>();
               
               {/* Header da Loja */}
               <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/60 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-6 relative overflow-hidden">
-                <div className="w-28 h-28 rounded-2xl overflow-hidden shadow-lg bg-white shrink-0 border-4 border-white">
-                  <Image fill priority src={business.logo_url || 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=150&q=70'} className="w-full h-full object-cover" />
+                <div className="w-28 h-28 rounded-2xl overflow-hidden shadow-lg bg-white shrink-0 border-4 border-white relative">
+                  <Image fill priority alt={business.name} src={business.logo_url || 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=150&q=70'} className="w-full h-full object-cover" />
                 </div>
                 <div className="text-center sm:text-left flex-1">
                   <div className="flex justify-center sm:justify-start gap-2 mb-2">

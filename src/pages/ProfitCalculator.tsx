@@ -17,11 +17,37 @@ export default function ProfitCalculator() {
   const monthlyFees = monthlyRevenue * (commission / 100);
   const yearlyFees = monthlyFees * 12;
 
+  const calculatorSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Calculadora de Comissões para Salões de Beleza | Glamzo PRO",
+        "url": "https://www.glamzo.pt/calculadora-comissoes-salao",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+          { "@type": "ListItem", "position": 2, "name": "Calculadora de Comissões", "item": "https://www.glamzo.pt/calculadora-comissoes-salao" }
+        ]
+      }
+    ]
+  };
+
   return (
     <main className="min-h-screen bg-slate-50 pt-24 pb-20">
       <SeoHead 
         title="Calculadora de Comissões para Salões de Beleza | Glamzo PRO"
         description="Descubra quanto dinheiro está a perder em comissões para outras plataformas. Calcule o seu lucro real e veja como poupar milhares de euros com a Glamzo PRO."
+        schema={calculatorSchema}
       />
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-12">

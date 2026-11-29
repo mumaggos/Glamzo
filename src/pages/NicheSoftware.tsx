@@ -313,11 +313,6 @@ export default function NicheSoftware() {
           "price": "4.99",
           "priceCurrency": "EUR",
           "description": "1 Mês 100% Grátis (30 dias de trial sem compromisso), depois apenas 4,99€/mês sem comissões."
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "4.9",
-          "reviewCount": "128"
         }
       },
       {
@@ -378,36 +373,6 @@ export default function NicheSoftware() {
           Ativar Oferta <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
-      
-      {/* Navbar Minimalista */}
-      <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="text-2xl font-black tracking-tight text-slate-900 group-hover:text-purple-600 transition-colors">GLAMZO</span>
-              <span className="bg-gradient-to-r from-purple-600 to-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-widest uppercase">PRO</span>
-            </Link>
-
-            <div className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
-              <Link to="/partner" className="hover:text-purple-600 transition-colors">Funcionalidades</Link>
-              <a href="#precos" className="hover:text-purple-600 transition-colors">Preço (4,99€)</a>
-              <a href="#faq" className="hover:text-purple-600 transition-colors">Perguntas Frequentes</a>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Link to="/partner/login" className="text-xs sm:text-sm font-bold text-slate-700 hover:text-purple-600 px-3 py-2">
-                Iniciar Sessão
-              </Link>
-              <Link 
-                to="/partner/signup" 
-                className="text-xs sm:text-sm font-bold bg-slate-900 hover:bg-purple-600 text-white px-4 py-2.5 rounded-xl transition-all shadow-sm"
-              >
-                1º Mês Grátis
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
 
       {/* Navegador Rápido de Nichos (SEO Cross-Linking) */}
       <div className="bg-white border-b border-slate-200/80 overflow-x-auto no-scrollbar py-3">
@@ -632,8 +597,6 @@ export default function NicheSoftware() {
 
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

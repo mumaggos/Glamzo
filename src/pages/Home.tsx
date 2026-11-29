@@ -35,44 +35,43 @@ const SUGGESTED_CITIES = ["Lisboa", "Porto", "Braga", "Coimbra", "Faro", "Funcha
 
 
 
-const homeSchema = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "url": "https://glamzo.pt/",
-      "name": "Glamzo",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://glamzo.pt/explore?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
-    },
-    {
-      "@type": "Organization",
-      "name": "Glamzo",
-      "url": "https://glamzo.pt",
-      "logo": "https://glamzo.pt/favicon-v2.svg",
-      "sameAs": [
-        "https://www.instagram.com/glamzo.pt",
-        "https://www.facebook.com/glamzo.pt"
-      ]
-    },
-    {
-      "@type": "SoftwareApplication",
-      "name": "Glamzo",
-      "operatingSystem": "Web",
-      "applicationCategory": "BusinessApplication",
-      "description": "Salon booking and management software for beauty businesses.",
-      "url": "https://glamzo.pt",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "EUR"
-      }
+const baseHomeGraph = [
+  {
+    "@type": "WebSite",
+    "@id": "https://www.glamzo.pt/#website",
+    "url": "https://www.glamzo.pt/",
+    "name": "Glamzo",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://www.glamzo.pt/explore?q={search_term_string}",
+      "query-input": "required name=search_term_string"
     }
-  ]
-};
+  },
+  {
+    "@type": "Organization",
+    "@id": "https://www.glamzo.pt/#organization",
+    "name": "Glamzo",
+    "url": "https://www.glamzo.pt",
+    "logo": "https://www.glamzo.pt/favicon-v2.svg",
+    "sameAs": [
+      "https://www.instagram.com/glamzo.pt",
+      "https://www.facebook.com/glamzo.pt"
+    ]
+  },
+  {
+    "@type": "SoftwareApplication",
+    "name": "Glamzo PRO",
+    "operatingSystem": "Web, iOS, Android",
+    "applicationCategory": "BusinessApplication",
+    "description": "Plataforma de gestão e marcações online para salões de beleza, barbearias, clínicas de estética e spas.",
+    "url": "https://www.glamzo.pt/partner",
+    "offers": {
+      "@type": "Offer",
+      "price": "4.99",
+      "priceCurrency": "EUR"
+    }
+  }
+];
 
 
 
@@ -180,6 +179,26 @@ export default function Home() {
        });
      }
   };
+
+  const homeSchema = useMemo(() => {
+    const graph: any[] = [...baseHomeGraph];
+    if (mapBusinesses.length > 0) {
+      graph.push({
+        "@type": "ItemList",
+        "name": "Salões de Beleza e Barbearias em Destaque na Glamzo",
+        "itemListElement": mapBusinesses.slice(0, 12).map((b: any, idx: number) => ({
+          "@type": "ListItem",
+          "position": idx + 1,
+          "name": b.name,
+          "url": `https://www.glamzo.pt/${b.slug || `business/${b.id}`}`
+        }))
+      });
+    }
+    return {
+      "@context": "https://schema.org",
+      "@graph": graph
+    };
+  }, [mapBusinesses]);
 
 return (
      <div className="min-h-[100vh] bg-[#FDFDFD] font-sans flex flex-col selection:bg-purple-100 selection:text-purple-950">

@@ -1,6 +1,21 @@
 # Glamzo
-Glamzo é a plataforma líder em agendamentos de beleza em Portugal.
-- [Início](https://glamzo.pt)
-- [Explorar Salões](https://glamzo.pt/explorar)
-- [Para Parceiros](https://glamzo.pt/partner)
-- [Entrar](https://glamzo.pt/login)
+Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Portugal e software de gestão para salões, barbearias e clínicas de estética.
+
+## Páginas Principais
+- [Início](https://www.glamzo.pt/): Pesquisa e marcação online de serviços de beleza 24/7.
+- [Explorar Salões](https://www.glamzo.pt/explore): Diretório completo por cidade, categoria e disponibilidade.
+- [Para Parceiros (Glamzo PRO)](https://www.glamzo.pt/partner): Software de gestão para salões com agenda digital, lembretes SMS, pagamentos e 0% comissões.
+- [Salon Booking Software](https://www.glamzo.pt/salon-booking-software): English overview for beauty businesses.
+
+## Software Especializado por Nicho
+- [Software para Barbearias](https://www.glamzo.pt/software-para/barbearias)
+- [Software para Cabeleireiros](https://www.glamzo.pt/software-para/cabeleireiros)
+- [Software para Clínicas de Estética](https://www.glamzo.pt/software-para/clinicas-de-estetica)
+- [Software para Manicures e Nails](https://www.glamzo.pt/software-para/manicures-nails)
+- [Software para Spas](https://www.glamzo.pt/software-para/spas)
+
+## Recursos e Institucional
+- [Blog Glamzo](https://www.glamzo.pt/recursos/blog)
+- [Calculadora de Comissões](https://www.glamzo.pt/calculadora-comissoes-salao)
+- [Sobre Nós](https://www.glamzo.pt/sobre-nos)
+- [Contactos](https://www.glamzo.pt/contactos)

@@ -12,12 +12,28 @@ const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://fkpywjkatsxkgrmboa
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrcHl3amthdHN4a2dybWJvYWxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMjY1NzEsImV4cCI6MjA5NDgwMjU3MX0.6tkKlKXwoCPxeCI0yi-uRwYkN-nt41kAcJtr4uBuoMA';
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-let baseRoutes = [
+function getRealBlogRoutes() {
+  try {
+    const blogSrc = fs.readFileSync(path.resolve(__dirname, 'src/data/blogPosts.ts'), 'utf8');
+    const matches = Array.from(blogSrc.matchAll(/slug:\s*["']([^"']+)["']/g));
+    return matches.map((m) => `/recursos/blog/${m[1]}`);
+  } catch {
+    return [];
+  }
+}
+
+const baseRoutes = [
   '/',
   '/explore',
-  '/sobre',
+  '/sobre-nos',
   '/contactos',
+  '/faq-cliente',
+  '/faq-parceiro',
+  '/termos-e-condicoes',
+  '/politica-de-privacidade',
+  '/salon-booking-software',
   '/partner',
+  '/partner/signup',
   '/partner-local-software-saloes-portugal',
   '/partner-local-salon-software-uk',
   '/partner-local-salon-software-usa',
@@ -28,118 +44,152 @@ let baseRoutes = [
   '/partner-local-software-saloes-brasil',
   '/partner-local-software-saloes-angola',
   '/calculadora-comissoes-salao',
+  '/calculadora-lucro',
   '/alternativa-treatwell',
   '/alternativa-fresha',
   '/alternativa-buk',
   '/alternativa-phorest',
-  '/calculadora-lucro',
+  '/software-para/barbearias',
+  '/software-para/cabeleireiros',
+  '/software-para/clinicas-de-estetica',
+  '/software-para/manicures-nails',
+  '/software-para/spas',
+  '/software-para/tatuagens-piercing',
+  '/software-para/pestanas-sobrancelhas',
+  '/software-para/podologia',
+  '/software-para/maquilhagem',
+  '/software-para/massagens',
   '/recursos/blog',
-  '/recursos/blog/como-reduzir-faltas-de-clientes-no-salao',
-  '/recursos/blog/gestao-de-comissoes-cabeleireiro',
-  '/recursos/blog/decoracao-de-barbearia-vintage-moderna',
-  '/recursos/blog/gestao-de-redes-sociais-para-saloes',
-  '/recursos/blog/contrato-de-trabalho-cabeleireiro',
-  '/recursos/blog/software-de-faturacao-saloes-beleza',
-  '/recursos/blog/fidelizacao-clientes-clinica-estetica'
+  ...getRealBlogRoutes()
 ];
 
-const PRERENDER_PORT = 3009; // Use a different port to avoid conflicts with dev server during build in this env
+const PRERENDER_PORT = 3009;
 const BASE_URL = `http://localhost:${PRERENDER_PORT}`;
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const PRERENDER_DIR = path.resolve(DIST_DIR, 'prerendered');
-if (fs.existsSync(PRERENDER_DIR)) { fs.rmSync(PRERENDER_DIR, { recursive: true, force: true }); }
+if (fs.existsSync(PRERENDER_DIR)) {
+  fs.rmSync(PRERENDER_DIR, { recursive: true, force: true });
+}
 
-// Map generic string to url friendly slug
 function toSlug(str) {
   if (!str) return "";
   return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 }
 
 (async () => {
-  console.log('Fetching active cities from Supabase...');
+  console.log('Fetching active cities and businesses from Supabase...');
   let activeCities = [];
+  let activeSlugs = [];
   try {
-    const { data } = await supabase.from('businesses').select('city').eq('status', 'active');
+    const { data } = await supabase
+      .from('businesses')
+      .select('city, slug')
+      .eq('status', 'active')
+      .neq('public_page_enabled', false)
+      .limit(100);
     if (data && data.length > 0) {
       const citySet = new Set(data.map(d => toSlug(d.city)).filter(Boolean));
       activeCities = Array.from(citySet);
+      activeSlugs = data.map(d => d.slug).filter(Boolean).slice(0, 30);
     }
-  } catch(e) {
-    console.error('Failed to fetch cities:', e);
-  }
-  
-  if (activeCities.length === 0) {
-    // Se a DB estiver vazia, geramos as básicas pedidas como teste (em prod terá dados reais)
-    activeCities = ['lisboa', 'porto', 'braga', 'faro'];
+  } catch (e) {
+    console.error('Failed to fetch cities/businesses:', e);
   }
 
+  const defaultTopCities = ['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro'];
+  const mergedCities = Array.from(new Set([...defaultTopCities, ...activeCities])).slice(0, 20);
   const activeCategories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
-  
-  for (const city of activeCities) {
+
+  for (const city of mergedCities) {
     baseRoutes.push(`/explore/${city}`);
   }
   for (const cat of activeCategories) {
     baseRoutes.push(`/categoria/${cat}`);
   }
 
-  const routes = [];
+  const routesSet = new Set();
   for (const r of baseRoutes) {
-    routes.push(r);
-    routes.push(`/en${r === '/' ? '' : r}`);
+    routesSet.add(r);
+    if (r === '/' || r === '/explore' || r === '/partner') {
+      routesSet.add(`/en${r === '/' ? '' : r}`);
+    }
+  }
+  for (const slug of activeSlugs) {
+    routesSet.add(`/${slug}`);
   }
 
+  const routes = Array.from(routesSet);
   console.log(`Starting server for prerendering with ${routes.length} routes...`);
-  
-  if (!fs.existsSync(PRERENDER_DIR)) { fs.mkdirSync(PRERENDER_DIR, { recursive: true }); }
+
+  if (!fs.existsSync(PRERENDER_DIR)) {
+    fs.mkdirSync(PRERENDER_DIR, { recursive: true });
+  }
+
   const server = spawn('node', ['dist/server.cjs'], {
     env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
   });
-  
-  await new Promise(resolve => {
+
+  await new Promise((resolve, reject) => {
+    const startupTimeout = setTimeout(() => resolve(), 6000);
     server.stdout.on('data', (data) => {
       if (data.toString().includes(`running on http://localhost:${PRERENDER_PORT}`)) {
-        setTimeout(resolve, 5000);
+        clearTimeout(startupTimeout);
+        setTimeout(resolve, 1500);
       }
     });
     server.stderr.on('data', (data) => {
       console.error(`Server Error: ${data}`);
     });
+    server.on('error', reject);
   });
-  
+
   console.log('Server started. Beginning prerender...');
-  if (!fs.existsSync(PRERENDER_DIR)) {
-    fs.mkdirSync(PRERENDER_DIR, { recursive: true });
+  let browser;
+  try {
+    browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    const CONCURRENCY = 4;
+
+    for (let i = 0; i < routes.length; i += CONCURRENCY) {
+      const batch = routes.slice(i, i + CONCURRENCY);
+      await Promise.all(
+        batch.map(async (route) => {
+          const context = await browser.createBrowserContext();
+          const page = await context.newPage();
+          try {
+            await page.setExtraHTTPHeaders({
+              'Accept-Language': route.startsWith('/en') ? 'en-US,en;q=0.9' : 'pt-PT,pt;q=0.9'
+            });
+            await page.setRequestInterception(true);
+            page.on('request', (req) => {
+              const type = req.resourceType();
+              if (['image', 'media', 'font'].includes(type)) {
+                req.abort();
+              } else {
+                req.continue();
+              }
+            });
+
+            await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle2', timeout: 25000 });
+            await new Promise(resolve => setTimeout(resolve, 600));
+
+            const html = await page.content();
+            const filePath = route === '/' ? 'index.html' : `${route.substring(1).replace(/\//g, '_')}.html`;
+            fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
+          } catch (e) {
+            console.error(`Failed to prerender ${route}:`, e.message || e);
+          } finally {
+            await context.close();
+          }
+        })
+      );
+    }
+    console.log(`Prerendering complete (${routes.length} routes processed)!`);
+  } catch (err) {
+    console.error('Prerender browser step skipped/failed safely:', err.message || err);
+  } finally {
+    if (browser) await browser.close();
+    server.kill();
   }
 
-  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
-  
-  for (const route of routes) {
-    const page = await browser.newPage();
-    try {
-      console.log(`Prerendering ${route}...`);
-      await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle0', timeout: 30000 });
-      await new Promise(resolve => setTimeout(resolve, 1500)); // wait for translation state
-      
-      const html = await page.content();
-      
-      let filePath = '';
-      if (route === '/') {
-        filePath = 'index.html';
-      } else {
-        filePath = `${route.substring(1).replace(/\//g, '_')}.html`;
-      }
-      
-      fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
-      console.log(`Saved ${filePath}`);
-    } catch (e) {
-      console.error(`Failed to prerender ${route}:`, e);
-    } finally {
-      await page.close();
-    }
-  }
-  
-  await browser.close();
-  server.kill();
-  console.log('Prerendering complete!');
   process.exit(0);
 })();

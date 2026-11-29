@@ -22,14 +22,14 @@ export default function SalonBookingSoftware() {
     "@graph": [
       {
         "@type": "WebSite",
-        "url": "https://glamzo.pt/salon-booking-software",
+        "url": "https://www.glamzo.pt/salon-booking-software",
         "name": "Glamzo Salon Software"
       },
       {
         "@type": "Organization",
         "name": "Glamzo",
-        "url": "https://glamzo.pt",
-        "logo": "https://glamzo.pt/favicon-v2.svg"
+        "url": "https://www.glamzo.pt",
+        "logo": "https://www.glamzo.pt/favicon-v2.svg"
       },
       {
         "@type": "SoftwareApplication",
@@ -37,10 +37,10 @@ export default function SalonBookingSoftware() {
         "operatingSystem": "Web",
         "applicationCategory": "BusinessApplication",
         "description": "Salon booking and management software for beauty businesses.",
-        "url": "https://glamzo.pt/salon-booking-software",
+        "url": "https://www.glamzo.pt/salon-booking-software",
         "offers": {
           "@type": "Offer",
-          "price": "0",
+          "price": "4.99",
           "priceCurrency": "EUR"
         }
       }

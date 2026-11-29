@@ -30,28 +30,7 @@ export default function Blog() {
         schema={blogSchema}
       />
       
-      {/* Navbar Minimalista */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2">
-              <span className="text-2xl font-black tracking-tighter text-black">
-                GLAMZO
-              </span>
-              <span className="bg-black text-white text-[10px] font-bold px-2 py-0.5 rounded-sm tracking-wider uppercase ml-1">
-                PRO
-              </span>
-            </Link>
-            <div className="flex items-center gap-4">
-              <Link to="/partner" className="text-sm font-medium text-neutral-600 hover:text-black">
-                Voltar à Glamzo PRO
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex-grow pt-24 pb-16">
+      <main className="flex-grow pt-12 pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto mb-16">
@@ -126,8 +105,6 @@ export default function Blog() {
           </div>
         </div>
       </main>
-      
-      <Footer />
     </div>
   );
 }
