@@ -463,6 +463,44 @@ export default function Partner() {
         </div>
       </section>
 
+      {/* 5.5 Diretório B2B Local & Comparações */}
+      <section className="py-12 bg-white border-t border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">Software para Salões por Cidade</h2>
+              <div className="flex flex-wrap gap-2">
+                {['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro', 'leiria', 'funchal'].map((city) => (
+                  <LocalizedLink
+                    key={city}
+                    to={`/software-saloes/${city}`}
+                    className="text-xs font-semibold text-slate-600 hover:text-purple-700 border border-slate-200 hover:border-purple-300 px-3 py-1.5 rounded-lg transition-colors capitalize"
+                  >
+                    {city}
+                  </LocalizedLink>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">Comparar & Recursos</h2>
+              <div className="flex flex-wrap gap-3 text-xs font-bold text-purple-700">
+                <LocalizedLink to="/alternativa-treatwell" className="hover:underline">Alternativa Treatwell</LocalizedLink>
+                <span className="text-slate-300">·</span>
+                <LocalizedLink to="/alternativa-fresha" className="hover:underline">Alternativa Fresha</LocalizedLink>
+                <span className="text-slate-300">·</span>
+                <LocalizedLink to="/alternativa-booksy" className="hover:underline">Alternativa Booksy</LocalizedLink>
+                <span className="text-slate-300">·</span>
+                <LocalizedLink to="/alternativa-planity" className="hover:underline">Alternativa Planity</LocalizedLink>
+                <span className="text-slate-300">·</span>
+                <LocalizedLink to="/calculadora-comissoes-salao" className="hover:underline">Calculadora de Comissões</LocalizedLink>
+                <span className="text-slate-300">·</span>
+                <LocalizedLink to="/recursos/blog" className="hover:underline">Blog para Salões</LocalizedLink>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 6. CTA Final Bar */}
       <section className="bg-slate-900 py-16">
         <div className="max-w-4xl mx-auto px-4 text-center">

@@ -83,6 +83,53 @@
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-booksy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-planity</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-sheerme</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/alternativa-zappy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Software por Cidade (Captação B2B Local) -->
+  <url>
+    <loc>https://www.glamzo.pt/software-saloes/lisboa</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-saloes/porto</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-saloes/braga</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-saloes/coimbra</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/software-saloes/faro</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
 
   <!-- Software de Nicho para Salões e Barbearias -->
   <url>
@@ -270,6 +317,51 @@
   </url>
   <url>
     <loc>https://www.glamzo.pt/recursos/blog/decoracao-de-barbearia-vintage-moderna</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/link-marcacao-online-instagram-whatsapp-salao</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/software-agendamento-salao-beleza-sem-comissoes</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/como-cobrar-sinal-mbway-marcacoes-salao</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/como-fidelizar-clientes-clinica-estetica-salao</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/aparecer-no-google-salao-beleza-local</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/tap-to-pay-pagamentos-telemovel-salao</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/como-aumentar-faturacao-manicure-nail-designer</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/como-abrir-barbearia-ou-salao-em-portugal</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://www.glamzo.pt/recursos/blog/vouchers-oferta-datas-festivas-salao-spa</loc>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>

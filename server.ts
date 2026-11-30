@@ -3203,6 +3203,7 @@ Allow: /explore
 Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
+Allow: /software-saloes/*
 Allow: /partner
 Allow: /partner/*
 Allow: /partner-local-*
@@ -3244,6 +3245,7 @@ Allow: /explore
 Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
+Allow: /software-saloes/*
 Allow: /partner
 Allow: /partner/*
 Allow: /partner-local-*
@@ -3416,6 +3418,10 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         addUrl("/alternativa-fresha", "0.85", "weekly");
         addUrl("/alternativa-buk", "0.85", "weekly");
         addUrl("/alternativa-phorest", "0.85", "weekly");
+        addUrl("/alternativa-booksy", "0.85", "weekly");
+        addUrl("/alternativa-planity", "0.85", "weekly");
+        addUrl("/alternativa-sheerme", "0.85", "weekly");
+        addUrl("/alternativa-zappy", "0.85", "weekly");
 
         // All 10 Vertical SaaS Niche Landing Pages
         const nicheSlugs = [
@@ -3431,6 +3437,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           "massagens"
         ];
         nicheSlugs.forEach((n) => addUrl(`/software-para/${n}`, "0.9", "weekly"));
+
+        // Local B2B City Acquisition Pages for Top PT Cities
+        const b2bCities = ["lisboa", "porto", "braga", "coimbra", "faro", "setubal", "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes"];
+        b2bCities.forEach((c) => {
+          addUrl(`/software-saloes/${c}`, "0.85", "weekly");
+          ["barbearias", "cabeleireiros", "clinicas-de-estetica", "manicures-nails", "spas"].forEach((n) => {
+            addUrl(`/software-para/${n}/${c}`, "0.8", "weekly");
+          });
+        });
 
         // Regional pSEO Partner Pages
         const pseoPartnerRoutes = [
@@ -3668,6 +3683,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       "explorar",
       "categoria",
       "software-para",
+      "software-saloes",
       "salon-booking-software",
       "partner",
       "recursos",
@@ -3969,13 +3985,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         const cachedHtmlData = await getIndexHtml(distPath);
 
         if (process.env.PRERENDER_MODE === "true") {
-          const cleanHtml = cachedHtmlData.replace(/<title>[\s\S]*?<\/title>/gi, "");
+          const cleanHtml = stripHeadSeoTags(cachedHtmlData);
           return res.send(cleanHtml);
         }
 
         if (!isPrivateRoute && fs.existsSync(prerenderPath)) {
           const prerenderedHtml = fs.readFileSync(prerenderPath, "utf8");
-          return res.send(prerenderedHtml);
+          if (/<title[^>]*>[^<]+<\/title>/i.test(prerenderedHtml)) {
+            return res.send(prerenderedHtml);
+          }
         }
 
         let customTitle = "Glamzo | Marcações de Beleza Online e Software para Salões";
@@ -4020,22 +4038,42 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           customTitle = "Glamzo | Beauty Bookings & Salon Management Software";
           customDesc = "Book hair, barber, nails and spa appointments 24/7. All-in-one salon software with 0% commission. 1st month free.";
           customH1 = "Your beauty moment, booked in an instant.";
-        } else if (basePath.startsWith("/software-para/")) {
-          const nicheKey = baseParts[1] || "barbearias";
+        } else if (basePath.startsWith("/software-para/") || basePath.startsWith("/software-saloes/")) {
+          const isCityGeneric = basePath.startsWith("/software-saloes/");
+          const nicheKey = isCityGeneric ? "cabeleireiros" : (baseParts[1] || "barbearias");
+          const citySlug = isCityGeneric ? baseParts[1] : baseParts[2];
+          const cityLabel = citySlug
+            ? citySlug
+                .split("-")
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : null;
           const nicheInfo = nicheSeoMap[nicheKey] || nicheSeoMap.barbearias;
-          customTitle = nicheInfo.title;
-          customDesc = nicheInfo.desc;
-          customH1 = nicheInfo.h1;
+          customTitle = isCityGeneric && cityLabel
+            ? `Software para Salões de Beleza em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+            : cityLabel
+            ? `${nicheInfo.h1} em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+            : nicheInfo.title;
+          customDesc = isCityGeneric && cityLabel
+            ? `Software de agendamento online 24/7, lembretes SMS e pagamentos para salões, cabeleireiros e barbearias em ${cityLabel}. 0% comissões e 1º mês grátis.`
+            : cityLabel
+            ? `${nicheInfo.desc} Ideal para espaços em ${cityLabel}.`
+            : nicheInfo.desc;
+          customH1 = isCityGeneric && cityLabel
+            ? `Software de Gestão e Marcações para Salões em ${cityLabel}`
+            : cityLabel
+            ? `${nicheInfo.h1} em ${cityLabel}`
+            : nicheInfo.h1;
           customSchema = {
             "@context": "https://schema.org",
             "@graph": [
               {
                 "@type": "SoftwareApplication",
-                "name": nicheInfo.h1,
+                "name": customH1,
                 "operatingSystem": "Web, iOS, Android",
                 "applicationCategory": "BusinessApplication",
-                "url": `https://www.glamzo.pt/software-para/${nicheKey}`,
-                "description": nicheInfo.desc,
+                "url": `https://www.glamzo.pt${basePath}`,
+                "description": customDesc,
                 "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
               },
               {
@@ -4043,7 +4081,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
                 "itemListElement": [
                   { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
                   { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" },
-                  { "@type": "ListItem", "position": 3, "name": nicheInfo.h1, "item": `https://www.glamzo.pt/software-para/${nicheKey}` }
+                  { "@type": "ListItem", "position": 3, "name": customH1, "item": `https://www.glamzo.pt${basePath}` }
                 ]
               }
             ]

@@ -49,6 +49,15 @@ const baseRoutes = [
   '/alternativa-fresha',
   '/alternativa-buk',
   '/alternativa-phorest',
+  '/alternativa-booksy',
+  '/alternativa-planity',
+  '/alternativa-sheerme',
+  '/alternativa-zappy',
+  '/software-saloes/lisboa',
+  '/software-saloes/porto',
+  '/software-saloes/braga',
+  '/software-saloes/coimbra',
+  '/software-saloes/faro',
   '/software-para/barbearias',
   '/software-para/cabeleireiros',
   '/software-para/clinicas-de-estetica',
@@ -126,7 +135,7 @@ function toSlug(str) {
   }
 
   const server = spawn('node', ['dist/server.cjs'], {
-    env: { ...process.env, PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
+    env: { ...process.env, PORT: PRERENDER_PORT.toString(), DEFAULT_APP_PORT: PRERENDER_PORT.toString(), NODE_ENV: 'production', PRERENDER_MODE: 'true' }
   });
 
   await new Promise((resolve, reject) => {
@@ -170,9 +179,23 @@ function toSlug(str) {
             });
 
             await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle2', timeout: 25000 });
-            await new Promise(resolve => setTimeout(resolve, 600));
+            await page.waitForFunction(
+              () => {
+                const t = (document.title || '').trim();
+                const root = document.getElementById('root');
+                const hasHeadingOrContent = Boolean(root && (root.querySelector('h1, h2') || (root.innerText || '').trim().length > 80));
+                return t.length > 0 && hasHeadingOrContent;
+              },
+              { timeout: 12000 }
+            ).catch(() => {});
+            await new Promise(resolve => setTimeout(resolve, 400));
 
             const html = await page.content();
+            const hasTitle = /<title[^>]*>[^<]+<\/title>/i.test(html);
+            if (!hasTitle) {
+              console.warn(`Skipping incomplete prerender (missing <title>) for ${route}`);
+              return;
+            }
             const filePath = route === '/' ? 'index.html' : `${route.substring(1).replace(/\//g, '_')}.html`;
             fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
           } catch (e) {

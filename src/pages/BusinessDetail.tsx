@@ -852,6 +852,22 @@ const { slug } = useParams<{ slug: string }>();
             </div>
           </div>
         </div>
+
+        {/* Discreet B2B Store Acquisition Loop */}
+        <div className="mt-12 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-800">
+          <div className="text-center sm:text-left">
+            <p className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-1">Glamzo PRO para Salões & Profissionais</p>
+            <p className="text-sm sm:text-base font-bold text-white">
+              Tem um salão, barbearia ou clínica de estética? Crie uma página de marcações como esta sem comissões.
+            </p>
+          </div>
+          <Link
+            to="/partner"
+            className="shrink-0 bg-white hover:bg-slate-100 text-slate-900 font-black text-xs sm:text-sm px-5 py-3 rounded-xl transition-colors"
+          >
+            1º Mês Grátis →
+          </Link>
+        </div>
       </div>
 
       {bookingOpen && (

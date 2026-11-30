@@ -10,6 +10,7 @@ Allow: /explore
 Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
+Allow: /software-saloes/*
 Allow: /partner
 Allow: /partner/*
 Allow: /partner-local-*
@@ -51,6 +52,7 @@ Allow: /explore
 Allow: /explore/*
 Allow: /categoria/*
 Allow: /software-para/*
+Allow: /software-saloes/*
 Allow: /partner
 Allow: /partner/*
 Allow: /partner-local-*

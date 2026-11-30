@@ -310,7 +310,9 @@ export default function App() {
                     <Route path="/calculadora-lucro" element={<ProfitCalculator />} />
                     <Route path="/partner-local-:seoRegion" element={<Partner />} />
                     <Route path="/partner" element={<Partner />} />
+                    <Route path="/software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="/software-para/:niche" element={<NicheSoftware />} />
+                    <Route path="/software-saloes/:citySlug" element={<NicheSoftware />} />
                     <Route path="/chamadas/:vendedorId" element={<ChamadasCRM />} />
                     <Route path="/partner/login" element={<PartnerLogin />} />
                     <Route path="/partner/signup" element={<PartnerSignup />} />
@@ -379,7 +381,9 @@ export default function App() {
                   <Route path="calculadora-lucro" element={<ProfitCalculator />} />
                     <Route path="partner-local-:seoRegion" element={<Partner />} />
                     <Route path="partner" element={<Partner />} />
+                    <Route path="software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="software-para/:niche" element={<NicheSoftware />} />
+                    <Route path="software-saloes/:citySlug" element={<NicheSoftware />} />
                     <Route path="chamadas/:vendedorId" element={<ChamadasCRM />} />
                     <Route path="partner/login" element={<PartnerLogin />} />
                     <Route path="partner/signup" element={<PartnerSignup />} />

@@ -127,6 +127,8 @@ export default function Footer() {
               <li><LocalizedLink to="/politica-de-cancelamentos" className="hover:text-purple-600 focus:outline-none focus:underline">{t('footer.cancellations')}</LocalizedLink></li>
               <li><LocalizedLink to="/alternativa-treatwell" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa à Treatwell</LocalizedLink></li>
               <li><LocalizedLink to="/alternativa-fresha" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa ao Fresha</LocalizedLink></li>
+              <li><LocalizedLink to="/alternativa-booksy" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa à Booksy</LocalizedLink></li>
+              <li><LocalizedLink to="/alternativa-planity" className="hover:text-purple-600 focus:outline-none focus:underline">Alternativa à Planity</LocalizedLink></li>
             </ul>
           </div>
 

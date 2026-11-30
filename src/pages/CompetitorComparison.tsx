@@ -15,9 +15,13 @@ export default function CompetitorComparison() {
 
   const competitors: Record<string, any> = {
     'treatwell': { name: 'Treatwell', fees: 'Até 35% por marcação', loyalty: 'Sim', support: 'Limitado (E-mail)' },
-    'fresha': { name: 'Fresha', fees: '20% + taxas fixas', loyalty: 'Não', support: 'Limitado' },
-    'buk': { name: 'Buk', fees: 'Mensalidades altas', loyalty: 'Sim', support: 'Normal' },
-    'phorest': { name: 'Phorest', fees: 'Custos adicionais', loyalty: 'Contratos longos', support: 'Normal' },
+    'fresha': { name: 'Fresha', fees: '20% + taxas de pagamento', loyalty: 'Não', support: 'Limitado' },
+    'buk': { name: 'Buk', fees: 'Mensalidades por patamar', loyalty: 'Variável', support: 'Normal' },
+    'phorest': { name: 'Phorest', fees: 'Mensalidades elevadas + add-ons', loyalty: 'Contratos longos', support: 'Normal' },
+    'booksy': { name: 'Booksy', fees: 'Mensalidade alta + Boost por comissão', loyalty: 'Não', support: 'E-mail / Chat' },
+    'planity': { name: 'Planity', fees: 'Mensalidade elevada por mês', loyalty: 'Contratos anuais', support: 'Normal' },
+    'sheerme': { name: 'SheerMe', fees: 'Comissões por angariação', loyalty: 'Variável', support: 'Normal' },
+    'zappy': { name: 'Zappy', fees: 'Planos por volume / extras', loyalty: 'Variável', support: 'Normal' },
   };
 
   const compId = competitorSlug?.toLowerCase() || '';
@@ -185,12 +189,11 @@ export default function CompetitorComparison() {
         </div>
 
         {/* CTA */}
-        <div className="bg-gradient-to-br from-purple-900 to-slate-900 rounded-3xl p-12 text-center relative overflow-hidden shadow-2xl">
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+        <div className="bg-gradient-to-br from-purple-900 to-slate-900 rounded-3xl p-12 text-center relative overflow-hidden shadow-2xl mb-12">
           <div className="relative z-10">
             <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">Pronto para assumir o controlo do seu lucro?</h2>
             <p className="text-purple-200 mb-8 max-w-2xl mx-auto text-lg">
-              Deixe de pagar rendas abusivas sobre o seu próprio trabalho. Junte-se a centenas de salões que já deram o salto.
+              Deixe de pagar comissões pesadas sobre o seu próprio trabalho. Comece hoje com 0% de comissões e mantenha 100% da sua faturação.
             </p>
             <LocalizedLink
               to="/partner/signup"
@@ -202,6 +205,32 @@ export default function CompetitorComparison() {
             <p className="mt-4 text-sm text-purple-300 font-medium opacity-80">
               1º Mês Grátis (0,00€ hoje). Apenas 4,99€/mês caso não cancele. Sem fidelização.
             </p>
+          </div>
+        </div>
+
+        {/* Other Comparisons Cross-Links */}
+        <div className="border-t border-slate-200 pt-10">
+          <h3 className="text-sm font-black uppercase tracking-wider text-slate-700 mb-4">Outras comparações e ferramentas para salões</h3>
+          <div className="flex flex-wrap gap-2.5">
+            {Object.entries(competitors).map(([slug, comp]) => (
+              <LocalizedLink
+                key={slug}
+                to={`/alternativa-${slug}`}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                  compId === slug
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-purple-400 hover:text-purple-700'
+                }`}
+              >
+                Alternativa à {comp.name}
+              </LocalizedLink>
+            ))}
+            <LocalizedLink
+              to="/calculadora-comissoes-salao"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-colors"
+            >
+              Calculadora de Comissões
+            </LocalizedLink>
           </div>
         </div>
       </div>

@@ -2,11 +2,10 @@ import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SeoHead from '../components/SeoHead';
 import { 
-  CheckCircle2, Star, Zap, ShieldCheck, ArrowRight, Smartphone, 
+  CheckCircle2, Zap, ShieldCheck, ArrowRight, Smartphone, 
   Calendar, TrendingUp, Sparkles, Scissors, Heart, Clock, Award, 
   HelpCircle, ChevronRight, Check
 } from 'lucide-react';
-import Footer from '../components/Footer';
 
 interface NicheDetail {
   slug: string;
@@ -289,25 +288,80 @@ const nicheData: Record<string, NicheDetail> = {
   }
 };
 
+const TOP_PT_B2B_CITIES = [
+  { slug: 'lisboa', name: 'Lisboa' },
+  { slug: 'porto', name: 'Porto' },
+  { slug: 'braga', name: 'Braga' },
+  { slug: 'coimbra', name: 'Coimbra' },
+  { slug: 'faro', name: 'Faro' },
+  { slug: 'setubal', name: 'Setúbal' },
+  { slug: 'aveiro', name: 'Aveiro' },
+  { slug: 'leiria', name: 'Leiria' },
+  { slug: 'funchal', name: 'Funchal' },
+  { slug: 'almada', name: 'Almada' },
+  { slug: 'viseu', name: 'Viseu' },
+  { slug: 'guimaraes', name: 'Guimarães' }
+];
+
+function formatCityLabel(citySlug?: string): string | null {
+  if (!citySlug) return null;
+  const known = TOP_PT_B2B_CITIES.find((c) => c.slug === citySlug.toLowerCase());
+  if (known) return known.name;
+  return citySlug
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 export default function NicheSoftware() {
-  const { niche } = useParams<{ niche: string }>();
+  const { niche, citySlug } = useParams<{ niche?: string; citySlug?: string }>();
   const activeNicheKey = niche && nicheData[niche] ? niche : 'barbearias';
   const data = nicheData[activeNicheKey];
+  const cityLabel = formatCityLabel(citySlug);
+  const isGenericSalonCity = !niche && !!citySlug;
+
+  const pageH1 = isGenericSalonCity && cityLabel
+    ? `Software de Gestão e Marcações para Salões em ${cityLabel}`
+    : cityLabel
+    ? `${data.title} em ${cityLabel}`
+    : data.title;
+
+  const pageTitle = isGenericSalonCity && cityLabel
+    ? `Software para Salões de Beleza em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+    : cityLabel
+    ? `${data.title} em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+    : `${data.title} | 1 Mês Grátis - Glamzo PRO`;
+
+  const pageDesc = isGenericSalonCity && cityLabel
+    ? `Software de agendamento online 24/7, lembretes SMS e pagamentos para salões, cabeleireiros e barbearias em ${cityLabel}. 0% comissões e 1º mês grátis.`
+    : cityLabel
+    ? `${data.metaDesc} Ideal para profissionais e espaços em ${cityLabel}.`
+    : data.metaDesc;
+
+  const canonicalPath = isGenericSalonCity && citySlug
+    ? `/software-saloes/${citySlug}`
+    : citySlug
+    ? `/software-para/${data.slug}/${citySlug}`
+    : `/software-para/${data.slug}`;
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [activeNicheKey]);
+  }, [activeNicheKey, citySlug]);
 
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": `Glamzo PRO para ${data.plural}`,
+        "name": isGenericSalonCity && cityLabel
+          ? `Glamzo PRO para Salões em ${cityLabel}`
+          : cityLabel
+          ? `Glamzo PRO para ${data.plural} em ${cityLabel}`
+          : `Glamzo PRO para ${data.plural}`,
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web, iOS, Android",
-        "url": `https://www.glamzo.pt/software-para/${data.slug}`,
-        "description": data.metaDesc,
+        "url": `https://www.glamzo.pt${canonicalPath}`,
+        "description": pageDesc,
         "offers": {
           "@type": "Offer",
           "price": "4.99",
@@ -344,9 +398,19 @@ export default function NicheSoftware() {
           {
             "@type": "ListItem",
             "position": 3,
-            "name": data.plural,
-            "item": `https://www.glamzo.pt/software-para/${data.slug}`
-          }
+            "name": isGenericSalonCity && cityLabel ? `Salões em ${cityLabel}` : data.plural,
+            "item": `https://www.glamzo.pt${isGenericSalonCity && citySlug ? canonicalPath : `/software-para/${data.slug}`}`
+          },
+          ...(!isGenericSalonCity && cityLabel && citySlug
+            ? [
+                {
+                  "@type": "ListItem",
+                  "position": 4,
+                  "name": cityLabel,
+                  "item": `https://www.glamzo.pt${canonicalPath}`
+                }
+              ]
+            : [])
         ]
       }
     ]
@@ -355,8 +419,9 @@ export default function NicheSoftware() {
   return (
     <div className="min-h-screen bg-[#fafbfc] font-sans selection:bg-purple-100 selection:text-purple-900">
       <SeoHead 
-        title={`${data.title} | 1 Mês Grátis - Glamzo PRO`}
-        description={data.metaDesc}
+        title={pageTitle}
+        description={pageDesc}
+        url={`https://www.glamzo.pt${canonicalPath}`}
         schema={schema}
       />
 
@@ -409,11 +474,13 @@ export default function NicheSoftware() {
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 mb-6 leading-[1.08]">
-                {data.title}
+                {pageH1}
               </h1>
 
               <p className="text-lg sm:text-xl text-slate-600 mb-8 leading-relaxed font-normal">
-                {data.description}
+                {cityLabel
+                  ? `${data.description} Comece hoje a receber marcações online em ${cityLabel} 24h por dia.`
+                  : data.description}
               </p>
 
               {/* Promo Callout Card */}
@@ -481,11 +548,8 @@ export default function NicheSoftware() {
                   className="w-full h-[480px] object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-6 text-white">
-                  <div className="flex items-center gap-2 mb-2">
-                    {[1, 2, 3, 4, 5].map(s => (
-                      <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    ))}
-                    <span className="text-xs font-bold ml-1">4.9 / 5 por profissionais</span>
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">
+                    Agenda Online 24/7 · 0% Comissões
                   </div>
                   <h3 className="text-lg font-black leading-tight">Desenvolvido a pensar no dia a dia de {data.plural.toLowerCase()}</h3>
                   <p className="text-xs text-slate-300 mt-1">Acabe com as mensagens manuais e com as horas perdidas ao telefone.</p>
@@ -578,20 +642,59 @@ export default function NicheSoftware() {
             </div>
           </div>
 
-          {/* EXPLORAR OUTROS NICHOS (SEO INTERNAL LINKS) */}
-          <div className="my-16 border-t border-slate-200 pt-12">
-            <h3 className="text-lg font-black text-slate-900 mb-6">Software de Gestão por Tipo de Salão e Atividade:</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-              {Object.entries(nicheData).map(([key, item]) => (
-                <Link
-                  key={key}
-                  to={`/software-para/${key}`}
-                  className="p-3 bg-white border border-slate-200 hover:border-purple-300 rounded-xl text-xs font-bold text-slate-700 hover:text-purple-600 transition-colors flex items-center justify-between"
-                >
-                  <span>{item.type}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                </Link>
-              ))}
+          {/* EXPLORAR OUTROS NICHOS E CIDADES (SEO INTERNAL LINKS) */}
+          <div className="my-16 border-t border-slate-200 pt-12 space-y-10">
+            <div>
+              <h3 className="text-lg font-black text-slate-900 mb-5">Software de Gestão por Tipo de Salão e Atividade:</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {Object.entries(nicheData).map(([key, item]) => (
+                  <Link
+                    key={key}
+                    to={`/software-para/${key}`}
+                    className="p-3 bg-white border border-slate-200 hover:border-purple-300 rounded-xl text-xs font-bold text-slate-700 hover:text-purple-600 transition-colors flex items-center justify-between"
+                  >
+                    <span>{item.type}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-slate-900 mb-5">
+                {isGenericSalonCity ? 'Software para Salões por Cidade:' : `Software para ${data.plural} por Cidade:`}
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                {TOP_PT_B2B_CITIES.map((c) => (
+                  <Link
+                    key={c.slug}
+                    to={isGenericSalonCity ? `/software-saloes/${c.slug}` : `/software-para/${activeNicheKey}/${c.slug}`}
+                    className={`p-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center justify-between ${
+                      citySlug === c.slug
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-purple-300 hover:text-purple-600'
+                    }`}
+                  >
+                    <span>{c.name}</span>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-2">Compare:</span>
+              <Link to="/alternativa-treatwell" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Treatwell</Link>
+              <span className="text-slate-300">·</span>
+              <Link to="/alternativa-fresha" className="text-xs font-bold text-purple-700 hover:underline">Alternativa ao Fresha</Link>
+              <span className="text-slate-300">·</span>
+              <Link to="/alternativa-booksy" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Booksy</Link>
+              <span className="text-slate-300">·</span>
+              <Link to="/alternativa-planity" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Planity</Link>
+              <span className="text-slate-300">·</span>
+              <Link to="/calculadora-comissoes-salao" className="text-xs font-bold text-purple-700 hover:underline">Calculadora de Comissões</Link>
+              <span className="text-slate-300">·</span>
+              <Link to="/recursos/blog" className="text-xs font-bold text-purple-700 hover:underline">Blog para Salões</Link>
             </div>
           </div>
 
