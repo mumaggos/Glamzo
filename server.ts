@@ -3582,6 +3582,12 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
     app.get("/rss.xml", handleRssFeed);
     app.get("/feed.xml", handleRssFeed);
 
+    app.get("/BingSiteAuth.xml", (_req, res) => {
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(`<?xml version="1.0"?>\n<users>\n\t<user>FAE8E94FA1A820C4418A374D934A148E</user>\n</users>\n`);
+    });
+
     // Dynamic Sitemap Generator with High-Speed HTTP Caching & Image Sitemap Extension
     app.get("/sitemap.xml", async (req, res) => {
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
