@@ -14,7 +14,7 @@ export default function StoreAssetsTab() {
 
   if (!business) return null;
 
-  const storeUrl = `https://glamzo.pt/${business.slug}`;
+  const storeUrl = `https://www.glamzo.pt/${business.slug}`;
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(storeUrl);

@@ -19,6 +19,8 @@ Allow: /recursos/blog/*
 Allow: /alternativa-*
 Allow: /calculadora-*
 Allow: /salon-booking-software
+Allow: /rss.xml
+Allow: /feed.xml
 Allow: /sobre-nos
 Allow: /contactos
 Allow: /termos-e-condicoes
@@ -61,6 +63,8 @@ Allow: /recursos/blog/*
 Allow: /alternativa-*
 Allow: /calculadora-*
 Allow: /salon-booking-software
+Allow: /rss.xml
+Allow: /feed.xml
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard

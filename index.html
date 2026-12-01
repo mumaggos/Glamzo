@@ -12,6 +12,7 @@
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://www.glamzo.pt/" />
+    <link rel="alternate" type="application/rss+xml" title="Glamzo | Novos Salões e Blog PRO" href="https://www.glamzo.pt/rss.xml" />
 
     <!-- OpenGraph Social Cards -->
     <meta property="og:type" content="website" />
@@ -133,17 +134,19 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.getRegistrations().then((registrations) => {
-            for (let registration of registrations) {
-              registration.unregister();
+            if (registrations && registrations.length > 0) {
+              for (let registration of registrations) {
+                registration.unregister();
+              }
+              if ('caches' in window) {
+                caches.keys().then((names) => {
+                  for (let name of names) {
+                    caches.delete(name);
+                  }
+                });
+              }
             }
           });
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then((names) => {
-          for (let name of names) {
-            caches.delete(name);
-          }
         });
       }
     </script>

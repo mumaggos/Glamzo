@@ -58,6 +58,21 @@ const baseRoutes = [
   '/software-saloes/braga',
   '/software-saloes/coimbra',
   '/software-saloes/faro',
+  '/software-saloes/setubal',
+  '/software-saloes/aveiro',
+  '/software-saloes/leiria',
+  '/software-saloes/funchal',
+  '/software-saloes/almada',
+  '/software-saloes/viseu',
+  '/software-saloes/guimaraes',
+  '/software-para/barbearias/lisboa',
+  '/software-para/barbearias/porto',
+  '/software-para/cabeleireiros/lisboa',
+  '/software-para/cabeleireiros/porto',
+  '/software-para/clinicas-de-estetica/lisboa',
+  '/software-para/clinicas-de-estetica/porto',
+  '/software-para/manicures-nails/lisboa',
+  '/software-para/manicures-nails/porto',
   '/software-para/barbearias',
   '/software-para/cabeleireiros',
   '/software-para/clinicas-de-estetica',
@@ -94,7 +109,7 @@ function toSlug(str) {
       .from('businesses')
       .select('city, slug')
       .eq('status', 'active')
-      .neq('public_page_enabled', false)
+      .or('public_page_enabled.is.null,public_page_enabled.eq.true')
       .limit(100);
     if (data && data.length > 0) {
       const citySet = new Set(data.map(d => toSlug(d.city)).filter(Boolean));
@@ -184,9 +199,10 @@ function toSlug(str) {
                 const t = (document.title || '').trim();
                 const root = document.getElementById('root');
                 const hasHeadingOrContent = Boolean(root && (root.querySelector('h1, h2') || (root.innerText || '').trim().length > 80));
-                return t.length > 0 && hasHeadingOrContent;
+                const stillSpinning = Boolean(root && root.querySelector('.animate-spin'));
+                return t.length > 0 && hasHeadingOrContent && !stillSpinning;
               },
-              { timeout: 12000 }
+              { timeout: 10000 }
             ).catch(() => {});
             await new Promise(resolve => setTimeout(resolve, 400));
 

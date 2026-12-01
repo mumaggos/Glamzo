@@ -29,10 +29,96 @@ import { blogPosts } from "./src/data/blogPosts";
 
 let globalCachedIndexHtml: string | null = null;
 async function getIndexHtml(distPath: string): Promise<string> {
-  if (!globalCachedIndexHtml) {
-    globalCachedIndexHtml = await require('fs').promises.readFile(require('path').join(distPath, "index.html"), 'utf8');
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && globalCachedIndexHtml) {
+    return globalCachedIndexHtml;
   }
-  return globalCachedIndexHtml;
+  const distIndex = path.join(distPath, "index.html");
+  const rootIndex = path.join(process.cwd(), "index.html");
+  const targetPath = isProd && fs.existsSync(distIndex) ? distIndex : (fs.existsSync(rootIndex) ? rootIndex : distIndex);
+  const content = await fs.promises.readFile(targetPath, "utf8");
+  if (isProd) globalCachedIndexHtml = content;
+  return content;
+}
+
+const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || "glamzo9f4a2c8e1b7d3056a4c2e8f1b9d73056").trim();
+let lastIndexNowRun = 0;
+
+export async function notifyIndexNow(pathsOrUrls: string[]) {
+  try {
+    if (!pathsOrUrls || pathsOrUrls.length === 0) return { ok: false, skipped: true };
+    const cleanUrls = Array.from(
+      new Set(
+        pathsOrUrls
+          .filter(Boolean)
+          .map((u) => (u.startsWith("http") ? u : `https://www.glamzo.pt${u.startsWith("/") ? u : "/" + u}`))
+      )
+    ).slice(0, 100);
+    if (cleanUrls.length === 0) return { ok: false, skipped: true };
+
+    const res = await fetch("https://api.indexnow.org/indexnow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        host: "www.glamzo.pt",
+        key: INDEXNOW_KEY,
+        keyLocation: "https://www.glamzo.pt/glamzo-indexnow-key.txt",
+        urlList: cleanUrls,
+      }),
+    });
+    lastIndexNowRun = Date.now();
+    return { ok: res.ok, status: res.status, count: cleanUrls.length };
+  } catch (err: any) {
+    console.warn("[IndexNow] Ping warning:", err?.message || err);
+    return { ok: false, error: err?.message };
+  }
+}
+
+let directoryCache: { ts: number; businesses: any[]; minPriceMap: Record<string, number> } | null = null;
+function invalidateDirectoryCache() {
+  directoryCache = null;
+}
+
+async function getPublicDirectoryCached() {
+  const now = Date.now();
+  if (directoryCache && now - directoryCache.ts < 5 * 60 * 1000) {
+    return directoryCache;
+  }
+  try {
+    const [{ data: businesses }, { data: services }] = await Promise.all([
+      getSupabaseAdmin()
+        .from("businesses")
+        .select("id, slug, name, description, category, subcategory, city, address, door_number, cover_url, logo_url, rating, reviews_count, currency, subscription_status, created_at, updated_at")
+        .eq("status", "active")
+        .or("public_page_enabled.is.null,public_page_enabled.eq.true")
+        .order("created_at", { ascending: false })
+        .limit(120),
+      getSupabaseAdmin()
+        .from("services")
+        .select("business_id, price, discount_price, is_active")
+        .eq("is_active", true)
+        .limit(1000),
+    ]);
+
+    const minPriceMap: Record<string, number> = {};
+    if (Array.isArray(services)) {
+      for (const s of services) {
+        const effective = Number(s.discount_price && s.discount_price > 0 ? s.discount_price : s.price || 0);
+        if (effective > 0 && (!minPriceMap[s.business_id] || effective < minPriceMap[s.business_id])) {
+          minPriceMap[s.business_id] = effective;
+        }
+      }
+    }
+
+    directoryCache = {
+      ts: now,
+      businesses: Array.isArray(businesses) ? businesses : [],
+      minPriceMap,
+    };
+    return directoryCache;
+  } catch {
+    return { ts: now, businesses: [], minPriceMap: {} };
+  }
 }
 
 let PORT = 3000;
@@ -1779,6 +1865,24 @@ app.post("/api/stripe/verify-subscription", async (req, res) => {
     console.log(
       `[Verify Subscription Success] Account activated! businessId: ${resolvedBusinessId}, status: ${subStatus}`,
     );
+    invalidateDirectoryCache();
+    try {
+      const { data: bizMeta } = await getSupabaseAdmin()
+        .from("businesses")
+        .select("slug, city")
+        .eq("id", resolvedBusinessId)
+        .maybeSingle();
+      if (bizMeta?.slug) {
+        const citySlug = bizMeta.city
+          ? String(bizMeta.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
+          : "";
+        void notifyIndexNow([
+          `/${bizMeta.slug}`,
+          ...(citySlug ? [`/explore/${citySlug}`, `/software-saloes/${citySlug}`] : []),
+          "/explore",
+        ]);
+      }
+    } catch {}
     res.json({
       success: true,
       status: subStatus,
@@ -2065,6 +2169,27 @@ const handleStripeWebhook = async (req: any, res: any) => {
                 `[Webhook success] Aligned businesses table for id: ${businessId} with customerId and subStatus ${subStatus}`,
               );
               console.log("SUBSCRIPTION ACTIVATED");
+              invalidateDirectoryCache();
+              if (isSActive) {
+                getSupabaseAdmin()
+                  .from("businesses")
+                  .select("slug, city")
+                  .eq("id", businessId)
+                  .maybeSingle()
+                  .then(({ data: bizMeta }: any) => {
+                    if (bizMeta?.slug) {
+                      const citySlug = bizMeta.city
+                        ? String(bizMeta.city).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
+                        : "";
+                      void notifyIndexNow([
+                        `/${bizMeta.slug}`,
+                        ...(citySlug ? [`/explore/${citySlug}`] : []),
+                        "/explore",
+                      ]);
+                    }
+                  })
+                  .catch(() => {});
+              }
             }
           } catch (bizUpdateEx: any) {
             console.warn(
@@ -3079,7 +3204,41 @@ app.post('/api/admin/leads/distribute', express.json(), async (req, res) => {
 
 
 
-async function startServer() {
+let viteDevServer: any = null;
+let coreRoutesRegistered = false;
+
+function registerSeoAndFallbackRoutes() {
+  if (coreRoutesRegistered) return;
+  coreRoutesRegistered = true;
+
+  app.post("/api/seo/ping-indexnow", express.json(), async (req, res) => {
+    try {
+      const customUrls = Array.isArray(req.body?.urls) ? req.body.urls : [];
+      const dir = await getPublicDirectoryCached();
+      const dynamicStoreUrls = dir.businesses.slice(0, 40).map((b: any) => `/${b.slug}`);
+      const defaultUrls = [
+        "/",
+        "/explore",
+        "/partner",
+        "/partner/signup",
+        "/recursos/blog",
+        "/calculadora-comissoes-salao",
+        "/alternativa-treatwell",
+        "/alternativa-fresha",
+        "/alternativa-booksy",
+        "/alternativa-planity",
+        "/software-saloes/lisboa",
+        "/software-saloes/porto",
+        "/software-saloes/braga",
+        ...dynamicStoreUrls,
+        ...customUrls,
+      ];
+      const result = await notifyIndexNow(defaultUrls);
+      res.json({ success: true, ...result });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Failed to ping IndexNow" });
+    }
+  });
 
 app.get("/api/v1/business/:slug/first-available", async (req, res) => {
   try {
@@ -3216,6 +3375,8 @@ Allow: /sobre-nos
 Allow: /contactos
 Allow: /termos-e-condicoes
 Allow: /politica-de-privacidade
+Allow: /rss.xml
+Allow: /feed.xml
 
 # Protect Private & Administrative App Routes (Conserve 100% Crawl Budget for Public Stores & Content)
 Disallow: /admin
@@ -3254,6 +3415,8 @@ Allow: /recursos/blog/*
 Allow: /alternativa-*
 Allow: /calculadora-*
 Allow: /salon-booking-software
+Allow: /rss.xml
+Allow: /feed.xml
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard
@@ -3354,6 +3517,71 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "");
 
+    app.get("/glamzo-indexnow-key.txt", (_req, res) => {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(INDEXNOW_KEY);
+    });
+
+    const handleRssFeed = async (_req: any, res: any) => {
+      res.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=43200, stale-while-revalidate=86400");
+      try {
+        const dir = await getPublicDirectoryCached();
+        const itemsXml: string[] = [];
+
+        blogPosts.forEach((post) => {
+          const url = `https://www.glamzo.pt/recursos/blog/${post.slug}`;
+          itemsXml.push(`
+    <item>
+      <title>${escapeXml(post.title)}</title>
+      <link>${url}</link>
+      <guid isPermaLink="true">${url}</guid>
+      <category>${escapeXml(post.category)}</category>
+      <pubDate>${new Date(post.date).toUTCString()}</pubDate>
+      <description>${escapeXml(post.excerpt)}</description>
+    </item>`);
+        });
+
+        dir.businesses.slice(0, 40).forEach((b: any) => {
+          if (!b.slug || !b.name) return;
+          const url = `https://www.glamzo.pt/${b.slug}`;
+          const city = b.city || "Portugal";
+          const cat = b.category || "Beleza & Bem-Estar";
+          const pub = b.updated_at || b.created_at || new Date().toISOString();
+          const desc = b.description
+            ? String(b.description).slice(0, 220)
+            : `Marque online em ${b.name} (${city}) — ${cat} na Glamzo.`;
+          itemsXml.push(`
+    <item>
+      <title>${escapeXml(`${b.name} — ${cat} em ${city}`)}</title>
+      <link>${url}</link>
+      <guid isPermaLink="true">${url}</guid>
+      <category>${escapeXml(cat)}</category>
+      <pubDate>${new Date(pub).toUTCString()}</pubDate>
+      <description>${escapeXml(desc)}</description>
+    </item>`);
+        });
+
+        const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Glamzo — Salões de Beleza e Blog Glamzo PRO</title>
+    <link>https://www.glamzo.pt/</link>
+    <atom:link href="https://www.glamzo.pt/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Novos salões de beleza, barbearias e clínicas de estética em Portugal, e estratégias de gestão da Glamzo PRO.</description>
+    <language>pt-pt</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>${itemsXml.join("")}
+  </channel>
+</rss>`;
+        res.send(rss);
+      } catch (err) {
+        res.status(500).end();
+      }
+    };
+    app.get("/rss.xml", handleRssFeed);
+    app.get("/feed.xml", handleRssFeed);
+
     // Dynamic Sitemap Generator with High-Speed HTTP Caching & Image Sitemap Extension
     app.get("/sitemap.xml", async (req, res) => {
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
@@ -3363,7 +3591,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           .from("businesses")
           .select("slug, name, updated_at, city, cover_url, logo_url")
           .eq("status", "active")
-          .neq("public_page_enabled", false);
+          .or("public_page_enabled.is.null,public_page_enabled.eq.true");
 
         let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">`;
 
@@ -3535,14 +3763,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       }
     });
 
-  if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
+  if (process.env.NODE_ENV === "production") {
     // Production serving static files with high-performance Cache-Control headers
     const distPath = path.join(process.cwd(), "dist");
 
@@ -3658,6 +3879,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
     <meta name="description" content="${safeDesc}" />
     <meta name="robots" content="${robotsValue}" />
     ${opts.noindex ? "" : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`}
+    <link rel="alternate" type="application/rss+xml" title="Glamzo | Novos Salões e Blog PRO" href="https://www.glamzo.pt/rss.xml" />
     ${opts.noindex ? "" : buildHreflangTags(opts.basePath)}
     <meta property="og:type" content="${escapeHtml(opts.ogType || "website")}" />
     <meta property="og:site_name" content="Glamzo" />
@@ -3676,6 +3898,18 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       out = out.replace("<head>", `<head>${headBlock}`);
       out = injectSsrRoot(out, opts.ssrRootHtml);
       return out;
+    };
+
+    const sendSsrHtml = async (req: any, res: any, html: string) => {
+      try {
+        if (viteDevServer) {
+          const transformed = await viteDevServer.transformIndexHtml(req.originalUrl || req.url || "/", html);
+          return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(transformed);
+        }
+        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(html);
+      } catch {
+        return res.send(html);
+      }
     };
 
     const RESERVED_FIRST_SEGMENTS = new Set([
@@ -3782,522 +4016,889 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       wellness: "Spa & Bem-Estar"
     };
 
-    // Fallback SSR / SEO route handler for single-page routing
-    app.get("*", async (req, res) => {
-      if (/\.(js|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|json)$/i.test(req.path)) {
-        return res.status(404).end();
+      if (viteDevServer) {
+        app.use(viteDevServer.middlewares);
       }
 
-      res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+      const topCitiesList = [
+        "lisboa", "porto", "braga", "coimbra", "faro", "setubal",
+        "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes"
+      ];
+      const formatCityName = (slug: string) =>
+        slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-      const langs = ["pt", "en", "es", "fr"];
-      const parts = req.path.split("/").filter(Boolean);
-      const currentLang = langs.includes(parts[0]) ? parts[0] : "pt";
-      let basePath = langs.includes(parts[0]) ? "/" + parts.slice(1).join("/") : req.path;
-      if (basePath === "//" || basePath === "") basePath = "/";
-      if (basePath.length > 1) basePath = basePath.replace(/\/+$/, "");
+      const matchBusinessCategory = (b: any, catSlug: string) => {
+        const hay = `${b.category || ""} ${b.subcategory || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (catSlug === "cabeleireiro") return hay.includes("cabel") || hay.includes("hair") || hay.includes("salao");
+        if (catSlug === "barbearia") return hay.includes("barbe") || hay.includes("cabel");
+        if (catSlug === "nails") return hay.includes("nail") || hay.includes("manicur") || hay.includes("unha");
+        if (catSlug === "estetica") return hay.includes("estet") || hay.includes("pele") || hay.includes("facial") || hay.includes("depil");
+        if (catSlug === "massagem") return hay.includes("massag") || hay.includes("wellness") || hay.includes("spa");
+        if (catSlug === "wellness") return hay.includes("well") || hay.includes("spa") || hay.includes("massag");
+        return true;
+      };
 
-      const baseParts = basePath.split("/").filter(Boolean);
-
-      // Detect Private / Auth / Operational Routes -> strict noindex
-      const isPrivateRoute =
-        basePath.startsWith("/admin") ||
-        basePath.startsWith("/dashboard") ||
-        basePath.startsWith("/partner/dashboard") ||
-        basePath.startsWith("/partner/setup") ||
-        basePath.startsWith("/partner/wizard") ||
-        basePath.startsWith("/setup") ||
-        basePath.startsWith("/staff") ||
-        basePath.startsWith("/account") ||
-        basePath.startsWith("/favorites") ||
-        basePath.startsWith("/chamadas") ||
-        basePath.startsWith("/checkout") ||
-        basePath.startsWith("/settings") ||
-        basePath === "/login" ||
-        basePath === "/signup" ||
-        basePath === "/partner/login" ||
-        basePath === "/update-password";
-
-      if (isPrivateRoute) {
-        res.setHeader("X-Robots-Tag", "noindex, nofollow");
-      }
-
-      // Attempt Dynamic SSR + Schema.org Injection for Active Business Storefronts
-      try {
-        let potentialSlug: string | null = null;
-        if (
-          baseParts.length === 1 &&
-          !RESERVED_FIRST_SEGMENTS.has(baseParts[0]) &&
-          !baseParts[0].startsWith("alternativa-") &&
-          !baseParts[0].startsWith("partner-local-")
-        ) {
-          potentialSlug = baseParts[0];
-        } else if (baseParts.length === 2 && ["business", "store"].includes(baseParts[0])) {
-          potentialSlug = baseParts[1];
+      const renderBusinessesGridHtml = (list: any[], minPriceMap: Record<string, number>) => {
+        if (!list || list.length === 0) {
+          return `<p style="color:#64748b;margin-top:16px;">Consulte todos os salões e horários disponíveis na Glamzo ou registe o seu espaço gratuitamente durante o 1º mês.</p>`;
         }
+        return `<section aria-label="Salões disponíveis" style="margin-top:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+          ${list
+            .slice(0, 24)
+            .map((b: any) => {
+              const price = minPriceMap[b.id];
+              const priceLabel = price ? `Desde ${price.toFixed(2)} ${escapeHtml(b.currency || "EUR")}` : "Marcação online 24/7";
+              const cityTxt = escapeHtml(b.city || "Portugal");
+              const catTxt = escapeHtml(b.category || "Beleza & Bem-Estar");
+              return `<article style="border:1px solid #e2e8f0;border-radius:16px;padding:16px;background:#fff;">
+                <h3 style="font-size:1.1rem;font-weight:700;margin:0 0 6px;"><a href="https://www.glamzo.pt/${escapeHtml(b.slug)}" style="color:#0f172a;text-decoration:none;">${escapeHtml(b.name)}</a></h3>
+                <p style="font-size:0.875rem;color:#64748b;margin:0 0 6px;">${catTxt} &bull; ${cityTxt}</p>
+                <p style="font-size:0.85rem;color:#334155;margin:0 0 10px;">${escapeHtml((b.description || "").slice(0, 110) || `${b.name} em ${b.city || "Portugal"}.`)}</p>
+                <p style="font-size:0.85rem;font-weight:700;color:#7e22ce;margin:0;"><a href="https://www.glamzo.pt/${escapeHtml(b.slug)}">${priceLabel} &rarr;</a></p>
+              </article>`;
+            })
+            .join("")}
+        </section>`;
+      };
 
-        if (potentialSlug && !req.path.includes(".")) {
-          const { data: business } = await getSupabaseAdmin()
-            .from("businesses")
-            .select("id, slug, name, description, category, city, address, door_number, postal_code, country, latitude, longitude, phone, cover_url, logo_url, rating, reviews_count, currency")
-            .eq("slug", potentialSlug)
-            .eq("status", "active")
-            .maybeSingle();
-
-          if (business) {
-            const { data: storeServices } = await getSupabaseAdmin()
-              .from("services")
-              .select("id, name, price, duration_minutes, category, description")
-              .eq("business_id", business.id)
-              .eq("is_active", true)
-              .order("price", { ascending: true })
-              .limit(20);
-
-            const htmlData = await getIndexHtml(distPath);
-            const canonicalStorePath =
-              currentLang === "pt" ? `/${business.slug}` : `/${currentLang}/${business.slug}`;
-            const canonicalStoreUrl = `https://www.glamzo.pt/${business.slug}`;
-            const cityLabel = business.city || "Portugal";
-            const catLabel = business.category || "Salão de Beleza";
-            const title = `${business.name} — ${catLabel} em ${cityLabel} | Reservar na Glamzo`;
-            const desc =
-              business.description && String(business.description).trim().length > 20
-                ? `${String(business.description).trim().slice(0, 145)} — Marque online na Glamzo.`
-                : `Marque online em ${business.name} (${cityLabel}). Veja serviços, preços, horários e disponibilidade em tempo real na Glamzo.`;
-            const img = business.cover_url || business.logo_url || "https://www.glamzo.pt/favicon-v2.svg";
-            const reviewCount = Number(business.reviews_count || 0);
-            const ratingValue = Number(business.rating || 0);
-
-            const localBusinessSchema: any = {
-              "@type": ["BeautySalon", "LocalBusiness"],
-              "@id": `${canonicalStoreUrl}#business`,
-              "name": business.name,
-              "url": canonicalStoreUrl,
-              "image": img,
-              "description": desc,
-              "priceRange": "€€",
-              "address": {
-                "@type": "PostalAddress",
-                "streetAddress": `${business.address || ""} ${business.door_number || ""}`.trim(),
-                "addressLocality": cityLabel,
-                "postalCode": business.postal_code || undefined,
-                "addressCountry": getCountryIsoCode(business.country)
-              }
-            };
-            if (business.latitude && business.longitude) {
-              localBusinessSchema.geo = {
-                "@type": "GeoCoordinates",
-                "latitude": Number(business.latitude),
-                "longitude": Number(business.longitude)
-              };
-            }
-            if (business.phone) {
-              localBusinessSchema.telephone = business.phone;
-            }
-            if (ratingValue > 0 && reviewCount > 0) {
-              localBusinessSchema.aggregateRating = {
-                "@type": "AggregateRating",
-                "ratingValue": Number(ratingValue.toFixed(1)),
-                "reviewCount": reviewCount,
-                "bestRating": "5",
-                "worstRating": "1"
-              };
-            }
-            if (storeServices && storeServices.length > 0) {
-              localBusinessSchema.hasOfferCatalog = {
-                "@type": "OfferCatalog",
-                "name": `Serviços de ${business.name}`,
-                "itemListElement": storeServices.map((s: any) => ({
-                  "@type": "Offer",
-                  "price": Number(s.price || 0).toFixed(2),
-                  "priceCurrency": business.currency || "EUR",
-                  "itemOffered": {
-                    "@type": "Service",
-                    "name": s.name,
-                    ...(s.description ? { description: s.description } : {})
-                  }
-                }))
-              };
-            }
-
-            const citySlug = toSeoSlug(cityLabel);
-            const breadcrumbSchema = {
-              "@type": "BreadcrumbList",
-              "itemListElement": [
-                { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
-                { "@type": "ListItem", "position": 2, "name": "Explorar", "item": "https://www.glamzo.pt/explore" },
-                ...(citySlug
-                  ? [{ "@type": "ListItem", "position": 3, "name": cityLabel, "item": `https://www.glamzo.pt/explore/${citySlug}` }]
-                  : []),
-                { "@type": "ListItem", "position": citySlug ? 4 : 3, "name": business.name, "item": canonicalStoreUrl }
-              ]
-            };
-
-            const servicesHtml =
-              storeServices && storeServices.length > 0
-                ? `<h2>Serviços e Preços em ${escapeHtml(business.name)}</h2><ul>${storeServices
-                    .map(
-                      (s: any) =>
-                        `<li><strong>${escapeHtml(s.name)}</strong> — ${Number(s.price || 0).toFixed(2)} ${escapeHtml(business.currency || "EUR")} (${Number(s.duration_minutes || 30)} min)</li>`
-                    )
-                    .join("")}</ul>`
-                : "";
-
-            const ssrRootHtml = `<main style="max-width:960px;margin:0 auto;padding:120px 24px 64px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
-              <nav aria-label="Breadcrumb"><a href="https://www.glamzo.pt/">Glamzo</a> &rsaquo; <a href="https://www.glamzo.pt/explore">Explorar</a>${citySlug ? ` &rsaquo; <a href="https://www.glamzo.pt/explore/${escapeHtml(citySlug)}">${escapeHtml(cityLabel)}</a>` : ""}</nav>
-              <h1 style="font-size:2.25rem;font-weight:800;margin:16px 0 8px;">${escapeHtml(business.name)}</h1>
-              <p style="color:#475569;margin-bottom:16px;">${escapeHtml(catLabel)} em ${escapeHtml(cityLabel)}${business.address ? ` &bull; ${escapeHtml(business.address)} ${escapeHtml(business.door_number || "")}` : ""}</p>
-              <p style="color:#334155;line-height:1.6;margin-bottom:24px;">${escapeHtml(desc)}</p>
-              ${servicesHtml}
-              <p style="margin-top:24px;"><a href="https://www.glamzo.pt/partner">Tem um salão de beleza? Registe a sua loja grátis na Glamzo PRO</a></p>
-            </main>`;
-
-            const modifiedHtml = renderSeoHtml({
-              htmlData,
-              lang: currentLang,
-              basePath: `/${business.slug}`,
-              canonicalPath: canonicalStorePath,
-              title,
-              description: desc,
-              image: img,
-              ogType: "business.business",
-              schemaObj: {
-                "@context": "https://schema.org",
-                "@graph": [localBusinessSchema, breadcrumbSchema]
-              },
-              ssrRootHtml
-            });
-
-            return res.send(modifiedHtml);
+      const buildB2bRichContent = (opts: {
+        h1: string;
+        desc: string;
+        cityLabel?: string | null;
+        nicheLabel?: string;
+        competitorName?: string;
+      }) => {
+        const whereTxt = opts.cityLabel ? ` em ${opts.cityLabel}` : " em Portugal";
+        const targetTxt = opts.nicheLabel || "salões de beleza, barbearias e clínicas de estética";
+        const faqItems = [
+          {
+            q: `Quanto custa usar a Glamzo PRO para ${targetTxt}${whereTxt}?`,
+            a: "O primeiro mês (30 dias) é totalmente gratuito e sem fidelização. Após o período experimental, o plano único custa apenas 4,99€/mês com 0% de comissões sobre as suas marcações."
+          },
+          {
+            q: "A Glamzo cobra comissão por novos clientes ou reservas online?",
+            a: "Não. Ao contrário de marketplaces que cobram entre 20% e 35% por cada cliente ou marcação, a Glamzo PRO aplica 0% de comissões sobre os seus atendimentos."
+          },
+          {
+            q: "Como funcionam os lembretes automáticos e redução de faltas?",
+            a: "Os clientes recebem confirmações e lembretes automáticos por SMS e e-mail antes da marcação, além de poder ativar o pagamento de sinal antecipado via MB WAY ou Cartão."
+          },
+          {
+            q: "Quanto tempo demora a configurar a página de reservas do espaço?",
+            a: "Menos de 5 minutos. Cria os seus serviços, horários e equipa, e recebe imediatamente o link público otimizado para o Google, Instagram e WhatsApp."
           }
-        }
-      } catch (e) {
-        console.error("Business SSR lookup error:", e);
-      }
+        ];
 
-      // Prerender path handling
-      const prerenderDir = path.join(distPath, "prerendered");
-      const prerenderFile =
-        req.path === "/" ? "index.html" : `${req.path.replace(/^\/+|\/+$/g, "").replace(/\//g, "_")}.html`;
-      const prerenderPath = path.join(prerenderDir, prerenderFile);
-
-      try {
-        const cachedHtmlData = await getIndexHtml(distPath);
-
-        if (process.env.PRERENDER_MODE === "true") {
-          const cleanHtml = stripHeadSeoTags(cachedHtmlData);
-          return res.send(cleanHtml);
-        }
-
-        if (!isPrivateRoute && fs.existsSync(prerenderPath)) {
-          const prerenderedHtml = fs.readFileSync(prerenderPath, "utf8");
-          if (/<title[^>]*>[^<]+<\/title>/i.test(prerenderedHtml)) {
-            return res.send(prerenderedHtml);
-          }
-        }
-
-        let customTitle = "Glamzo | Marcações de Beleza Online e Software para Salões";
-        let customDesc =
-          "Agende cabeleireiro, barbeiro, estética e spas online 24/7. Software de gestão sem comissões para salões: agenda digital e lembretes SMS. 1º mês grátis.";
-        let customH1 = "O seu momento de beleza, marcado num instante.";
-        let customImage: string | undefined;
-        let customOgType = "website";
-        let customSchema: any = {
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "Organization",
-              "@id": "https://www.glamzo.pt/#organization",
-              "name": "Glamzo",
-              "url": "https://www.glamzo.pt",
-              "logo": "https://www.glamzo.pt/favicon-v2.svg"
-            },
-            {
-              "@type": "WebSite",
-              "@id": "https://www.glamzo.pt/#website",
-              "url": "https://www.glamzo.pt",
-              "name": "Glamzo",
-              "publisher": { "@id": "https://www.glamzo.pt/#organization" },
-              "potentialAction": {
-                "@type": "SearchAction",
-                "target": "https://www.glamzo.pt/explore?q={search_term_string}",
-                "query-input": "required name=search_term_string"
-              }
-            }
-          ]
+        const faqSchema = {
+          "@type": "FAQPage",
+          "mainEntity": faqItems.map((f) => ({
+            "@type": "Question",
+            "name": f.q,
+            "acceptedAnswer": { "@type": "Answer", "text": f.a }
+          }))
         };
-        let extraRootLinks = `<p style="margin-top:20px;"><a href="https://www.glamzo.pt/explore">Explorar Salões</a> &bull; <a href="https://www.glamzo.pt/partner">Software para Salões (Glamzo PRO)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog</a></p>`;
+
+        const cityLinksHtml = topCitiesList
+          .map((c) => `<a href="https://www.glamzo.pt/software-saloes/${c}" style="margin-right:12px;">Software Salões ${escapeHtml(formatCityName(c))}</a>`)
+          .join(" ");
+
+        const nicheLinksHtml = Object.keys(nicheSeoMap)
+          .map((n) => `<a href="https://www.glamzo.pt/software-para/${n}" style="margin-right:12px;">${escapeHtml(nicheSeoMap[n].h1)}</a>`)
+          .join(" ");
+
+        const compLinksHtml = ["treatwell", "fresha", "booksy", "planity", "buk", "phorest", "sheerme", "zappy"]
+          .map((c) => `<a href="https://www.glamzo.pt/alternativa-${c}" style="margin-right:12px;">Alternativa à ${c.charAt(0).toUpperCase() + c.slice(1)}</a>`)
+          .join(" ");
+
+        const html = `
+          <section style="margin-top:24px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;">
+            <p style="font-weight:700;color:#7e22ce;margin-bottom:8px;">1º Mês Grátis &bull; 4,99€/mês depois &bull; 0% Comissões</p>
+            <p style="color:#334155;line-height:1.65;">${opts.competitorName ? `Ao comparar com a ${escapeHtml(opts.competitorName)}, a Glamzo PRO elimina comissões percentuais sobre a faturação do seu espaço e oferece mensalidade fixa previsível.` : `A Glamzo PRO ajuda ${escapeHtml(targetTxt)}${escapeHtml(whereTxt)} a encher a agenda com reservas online 24 horas por dia, sem pagar comissões por cliente.`}</p>
+            <p style="margin-top:16px;"><a href="https://www.glamzo.pt/partner/signup" style="display:inline-block;padding:12px 22px;background:#7e22ce;color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">Começar 1º Mês Grátis</a> &nbsp; <a href="https://www.glamzo.pt/calculadora-comissoes-salao" style="font-weight:600;">Calcular quanto poupa em comissões &rarr;</a></p>
+          </section>
+          <section style="margin-top:28px;">
+            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">Tudo incluído na sua conta Glamzo PRO</h2>
+            <ul style="line-height:1.8;color:#334155;padding-left:20px;">
+              <li><strong>Agenda Online 24/7 com Link de Bio:</strong> Os clientes marcam pelo Instagram, WhatsApp ou Google sem telefonemas a interromper o atendimento.</li>
+              <li><strong>Lembretes Automáticos por SMS e E-mail:</strong> Reduza faltas (no-shows) e confirmações manuais de véspera.</li>
+              <li><strong>Pagamentos & Sinais Antecipados (MB WAY e Cartão):</strong> Proteja serviços longos e receba pagamentos presenciais via Tap-to-Pay no telemóvel.</li>
+              <li><strong>Gestão de Equipa e Comissões:</strong> Acessos individuais para cada colaborador e relatórios financeiros claros num clique.</li>
+              <li><strong>Ficha Pública Indexada no Google:</strong> Apareça nas pesquisas locais por cidade e categoria sem custos extra de publicidade.</li>
+            </ul>
+          </section>
+          <section style="margin-top:28px;">
+            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">Perguntas Frequentes</h2>
+            ${faqItems.map((f) => `<div style="margin-bottom:14px;"><h3 style="font-size:1.05rem;font-weight:700;margin:0 0 4px;">${escapeHtml(f.q)}</h3><p style="margin:0;color:#475569;line-height:1.6;">${escapeHtml(f.a)}</p></div>`).join("")}
+          </section>
+          <nav aria-label="Links relacionados" style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;font-size:0.9rem;line-height:1.8;">
+            <p><strong>Por Cidade:</strong> ${cityLinksHtml}</p>
+            <p><strong>Por Especialidade:</strong> ${nicheLinksHtml}</p>
+            <p><strong>Comparativos:</strong> ${compLinksHtml}</p>
+            <p><a href="https://www.glamzo.pt/recursos/blog">Blog & Guias para Salões</a> &bull; <a href="https://www.glamzo.pt/explore">Explorar Lojas Ativas</a></p>
+          </nav>
+        `;
+        return { html, faqSchema };
+      };
+
+      // Fallback SSR / SEO route handler for single-page routing
+      app.get("*", async (req, res) => {
+        if (/\.(js|css|map|png|jpg|jpeg|webp|svg|ico|woff2?|json)$/i.test(req.path)) {
+          return res.status(404).end();
+        }
+
+        res.setHeader("Cache-Control", "no-cache, max-age=0, must-revalidate");
+
+        const langs = ["pt", "en", "es", "fr"];
+        const parts = req.path.split("/").filter(Boolean);
+        const currentLang = langs.includes(parts[0]) ? parts[0] : "pt";
+        let basePath = langs.includes(parts[0]) ? "/" + parts.slice(1).join("/") : req.path;
+        if (basePath === "//" || basePath === "") basePath = "/";
+        if (basePath.length > 1) basePath = basePath.replace(/\/+$/, "");
+
+        const baseParts = basePath.split("/").filter(Boolean);
+
+        // Detect Private / Auth / Operational Routes -> strict noindex
+        const isPrivateRoute =
+          basePath.startsWith("/admin") ||
+          basePath.startsWith("/dashboard") ||
+          basePath.startsWith("/partner/dashboard") ||
+          basePath.startsWith("/partner/setup") ||
+          basePath.startsWith("/partner/wizard") ||
+          basePath.startsWith("/setup") ||
+          basePath.startsWith("/staff") ||
+          basePath.startsWith("/account") ||
+          basePath.startsWith("/favorites") ||
+          basePath.startsWith("/chamadas") ||
+          basePath.startsWith("/checkout") ||
+          basePath.startsWith("/settings") ||
+          basePath === "/login" ||
+          basePath === "/signup" ||
+          basePath === "/partner/login" ||
+          basePath === "/update-password";
 
         if (isPrivateRoute) {
-          customTitle = "Glamzo | Área Privada";
-          customDesc = "Acesso reservado a clientes, colaboradores e parceiros Glamzo.";
-          customH1 = "Glamzo";
-          customSchema = null;
-          extraRootLinks = "";
-        } else if (currentLang === "en" && basePath === "/") {
-          customTitle = "Glamzo | Beauty Bookings & Salon Management Software";
-          customDesc = "Book hair, barber, nails and spa appointments 24/7. All-in-one salon software with 0% commission. 1st month free.";
-          customH1 = "Your beauty moment, booked in an instant.";
-        } else if (basePath.startsWith("/software-para/") || basePath.startsWith("/software-saloes/")) {
-          const isCityGeneric = basePath.startsWith("/software-saloes/");
-          const nicheKey = isCityGeneric ? "cabeleireiros" : (baseParts[1] || "barbearias");
-          const citySlug = isCityGeneric ? baseParts[1] : baseParts[2];
-          const cityLabel = citySlug
-            ? citySlug
-                .split("-")
-                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(" ")
-            : null;
-          const nicheInfo = nicheSeoMap[nicheKey] || nicheSeoMap.barbearias;
-          customTitle = isCityGeneric && cityLabel
-            ? `Software para Salões de Beleza em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
-            : cityLabel
-            ? `${nicheInfo.h1} em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
-            : nicheInfo.title;
-          customDesc = isCityGeneric && cityLabel
-            ? `Software de agendamento online 24/7, lembretes SMS e pagamentos para salões, cabeleireiros e barbearias em ${cityLabel}. 0% comissões e 1º mês grátis.`
-            : cityLabel
-            ? `${nicheInfo.desc} Ideal para espaços em ${cityLabel}.`
-            : nicheInfo.desc;
-          customH1 = isCityGeneric && cityLabel
-            ? `Software de Gestão e Marcações para Salões em ${cityLabel}`
-            : cityLabel
-            ? `${nicheInfo.h1} em ${cityLabel}`
-            : nicheInfo.h1;
-          customSchema = {
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "SoftwareApplication",
-                "name": customH1,
-                "operatingSystem": "Web, iOS, Android",
-                "applicationCategory": "BusinessApplication",
-                "url": `https://www.glamzo.pt${basePath}`,
-                "description": customDesc,
-                "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
-              },
-              {
+          res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        }
+
+        // Attempt Dynamic SSR + Schema.org Injection for Active Business Storefronts
+        try {
+          let potentialSlug: string | null = null;
+          if (
+            baseParts.length === 1 &&
+            !RESERVED_FIRST_SEGMENTS.has(baseParts[0]) &&
+            !baseParts[0].startsWith("alternativa-") &&
+            !baseParts[0].startsWith("partner-local-")
+          ) {
+            potentialSlug = baseParts[0];
+          } else if (baseParts.length === 2 && ["business", "store"].includes(baseParts[0])) {
+            potentialSlug = baseParts[1];
+          }
+
+          if (potentialSlug && !req.path.includes(".")) {
+            const { data: business } = await getSupabaseAdmin()
+              .from("businesses")
+              .select("id, slug, name, description, category, city, address, door_number, postal_code, country, latitude, longitude, phone, cover_url, logo_url, rating, reviews_count, currency")
+              .eq("slug", potentialSlug)
+              .eq("status", "active")
+              .or("public_page_enabled.is.null,public_page_enabled.eq.true")
+              .maybeSingle();
+
+            if (business) {
+              const [{ data: storeServices }, { data: hoursData }, { data: staffData }, { data: reviewsData }] = await Promise.all([
+                getSupabaseAdmin()
+                  .from("services")
+                  .select("id, name, price, duration_minutes, category, description")
+                  .eq("business_id", business.id)
+                  .eq("is_active", true)
+                  .order("price", { ascending: true })
+                  .limit(30),
+                getSupabaseAdmin()
+                  .from("business_hours")
+                  .select("day_of_week, open_time, close_time, is_closed")
+                  .eq("business_id", business.id)
+                  .order("day_of_week", { ascending: true }),
+                getSupabaseAdmin()
+                  .from("staff")
+                  .select("name, role")
+                  .eq("business_id", business.id)
+                  .eq("is_active", true)
+                  .limit(15),
+                getSupabaseAdmin()
+                  .from("reviews")
+                  .select("rating, comment, created_at, service_name")
+                  .eq("business_id", business.id)
+                  .order("created_at", { ascending: false })
+                  .limit(6),
+              ]);
+
+              const htmlData = await getIndexHtml(distPath);
+              const canonicalStorePath =
+                currentLang === "pt" ? `/${business.slug}` : `/${currentLang}/${business.slug}`;
+              const canonicalStoreUrl = `https://www.glamzo.pt/${business.slug}`;
+              const cityLabel = business.city || "Portugal";
+              const catLabel = business.category || "Salão de Beleza";
+              const title = `${business.name} — ${catLabel} em ${cityLabel} | Reservar na Glamzo`;
+              const desc =
+                business.description && String(business.description).trim().length > 20
+                  ? `${String(business.description).trim().slice(0, 145)} — Marque online na Glamzo.`
+                  : `Marque online em ${business.name} (${cityLabel}). Veja serviços, preços, horários e disponibilidade em tempo real na Glamzo.`;
+              const img = business.cover_url || business.logo_url || "https://www.glamzo.pt/favicon-v2.svg";
+              const reviewCount = Number(business.reviews_count || 0);
+              const ratingValue = Number(business.rating || 0);
+
+              const dayNamesEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+              const dayNamesPt = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+              const localBusinessSchema: any = {
+                "@type": ["BeautySalon", "LocalBusiness"],
+                "@id": `${canonicalStoreUrl}#business`,
+                "name": business.name,
+                "url": canonicalStoreUrl,
+                "image": img,
+                "description": desc,
+                "priceRange": "€€",
+                "address": {
+                  "@type": "PostalAddress",
+                  "streetAddress": `${business.address || ""} ${business.door_number || ""}`.trim(),
+                  "addressLocality": cityLabel,
+                  "postalCode": business.postal_code || undefined,
+                  "addressCountry": getCountryIsoCode(business.country)
+                }
+              };
+              if (business.latitude && business.longitude) {
+                localBusinessSchema.geo = {
+                  "@type": "GeoCoordinates",
+                  "latitude": Number(business.latitude),
+                  "longitude": Number(business.longitude)
+                };
+              }
+              if (business.phone) {
+                localBusinessSchema.telephone = business.phone;
+              }
+              if (Array.isArray(hoursData) && hoursData.length > 0) {
+                const openSpecs = hoursData
+                  .filter((h: any) => !h.is_closed && h.open_time && h.close_time)
+                  .map((h: any) => ({
+                    "@type": "OpeningHoursSpecification",
+                    "dayOfWeek": dayNamesEn[Number(h.day_of_week)] || "Monday",
+                    "opens": String(h.open_time).slice(0, 5),
+                    "closes": String(h.close_time).slice(0, 5),
+                  }));
+                if (openSpecs.length > 0) {
+                  localBusinessSchema.openingHoursSpecification = openSpecs;
+                }
+              }
+              if (ratingValue > 0 && reviewCount > 0) {
+                localBusinessSchema.aggregateRating = {
+                  "@type": "AggregateRating",
+                  "ratingValue": Number(ratingValue.toFixed(1)),
+                  "reviewCount": reviewCount,
+                  "bestRating": "5",
+                  "worstRating": "1"
+                };
+              }
+              if (Array.isArray(reviewsData) && reviewsData.length > 0) {
+                localBusinessSchema.review = reviewsData
+                  .filter((r: any) => Number(r.rating) > 0)
+                  .map((r: any) => ({
+                    "@type": "Review",
+                    "reviewRating": {
+                      "@type": "Rating",
+                      "ratingValue": Number(r.rating),
+                      "bestRating": "5",
+                      "worstRating": "1"
+                    },
+                    "datePublished": r.created_at ? String(r.created_at).split("T")[0] : undefined,
+                    ...(r.comment ? { "reviewBody": String(r.comment).slice(0, 300) } : {})
+                  }));
+              }
+              if (storeServices && storeServices.length > 0) {
+                localBusinessSchema.hasOfferCatalog = {
+                  "@type": "OfferCatalog",
+                  "name": `Serviços de ${business.name}`,
+                  "itemListElement": storeServices.map((s: any) => ({
+                    "@type": "Offer",
+                    "price": Number(s.price || 0).toFixed(2),
+                    "priceCurrency": business.currency || "EUR",
+                    "itemOffered": {
+                      "@type": "Service",
+                      "name": s.name,
+                      ...(s.description ? { description: s.description } : {})
+                    }
+                  }))
+                };
+              }
+
+              const citySlug = toSeoSlug(cityLabel);
+              const breadcrumbSchema = {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
                   { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
-                  { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" },
-                  { "@type": "ListItem", "position": 3, "name": customH1, "item": `https://www.glamzo.pt${basePath}` }
+                  { "@type": "ListItem", "position": 2, "name": "Explorar", "item": "https://www.glamzo.pt/explore" },
+                  ...(citySlug
+                    ? [{ "@type": "ListItem", "position": 3, "name": cityLabel, "item": `https://www.glamzo.pt/explore/${citySlug}` }]
+                    : []),
+                  { "@type": "ListItem", "position": citySlug ? 4 : 3, "name": business.name, "item": canonicalStoreUrl }
                 ]
+              };
+
+              const servicesHtml =
+                storeServices && storeServices.length > 0
+                  ? `<h2>Serviços e Preços em ${escapeHtml(business.name)}</h2><ul>${storeServices
+                      .map(
+                        (s: any) =>
+                          `<li><strong>${escapeHtml(s.name)}</strong> — ${Number(s.price || 0).toFixed(2)} ${escapeHtml(business.currency || "EUR")} (${Number(s.duration_minutes || 30)} min)${s.description ? ` — ${escapeHtml(s.description)}` : ""}</li>`
+                      )
+                      .join("")}</ul>`
+                  : "";
+
+              const hoursHtml =
+                Array.isArray(hoursData) && hoursData.length > 0
+                  ? `<h2>Horário de Funcionamento</h2><ul>${hoursData
+                      .map((h: any) => {
+                        const dLabel = dayNamesPt[Number(h.day_of_week)] || `Dia ${h.day_of_week}`;
+                        const timeTxt = h.is_closed
+                          ? "Encerrado"
+                          : `${String(h.open_time || "09:00").slice(0, 5)} – ${String(h.close_time || "19:00").slice(0, 5)}`;
+                        return `<li><strong>${escapeHtml(dLabel)}:</strong> ${escapeHtml(timeTxt)}</li>`;
+                      })
+                      .join("")}</ul>`
+                  : "";
+
+              const staffHtml =
+                Array.isArray(staffData) && staffData.length > 0
+                  ? `<h2>Equipa</h2><ul>${staffData
+                      .map((st: any) => `<li>${escapeHtml(st.name)}${st.role ? ` (${escapeHtml(st.role)})` : ""}</li>`)
+                      .join("")}</ul>`
+                  : "";
+
+              const reviewsHtml =
+                Array.isArray(reviewsData) && reviewsData.length > 0
+                  ? `<h2>Avaliações Recentes</h2><ul>${reviewsData
+                      .map((rv: any) => `<li><strong>${Number(rv.rating || 5)}/5</strong>${rv.service_name ? ` (${escapeHtml(rv.service_name)})` : ""}${rv.comment ? ` — ${escapeHtml(rv.comment)}` : ""}</li>`)
+                      .join("")}</ul>`
+                  : "";
+
+              const ssrRootHtml = `<main style="max-width:960px;margin:0 auto;padding:120px 24px 64px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
+                <nav aria-label="Breadcrumb"><a href="https://www.glamzo.pt/">Glamzo</a> &rsaquo; <a href="https://www.glamzo.pt/explore">Explorar</a>${citySlug ? ` &rsaquo; <a href="https://www.glamzo.pt/explore/${escapeHtml(citySlug)}">${escapeHtml(cityLabel)}</a>` : ""}</nav>
+                <h1 style="font-size:2.25rem;font-weight:800;margin:16px 0 8px;">${escapeHtml(business.name)}</h1>
+                <p style="color:#475569;margin-bottom:16px;">${escapeHtml(catLabel)} em ${escapeHtml(cityLabel)}${business.address ? ` &bull; ${escapeHtml(business.address)} ${escapeHtml(business.door_number || "")}` : ""}${ratingValue > 0 && reviewCount > 0 ? ` &bull; ${ratingValue.toFixed(1)}/5 (${reviewCount} avaliações)` : ""}</p>
+                <p style="color:#334155;line-height:1.6;margin-bottom:24px;">${escapeHtml(desc)}</p>
+                ${servicesHtml}
+                ${hoursHtml}
+                ${staffHtml}
+                ${reviewsHtml}
+                <p style="margin-top:24px;"><a href="https://www.glamzo.pt/partner">Tem um salão de beleza ou barbearia? Registe a sua loja (1º Mês Grátis) na Glamzo PRO &rarr;</a></p>
+              </main>`;
+
+              const modifiedHtml = renderSeoHtml({
+                htmlData,
+                lang: currentLang,
+                basePath: `/${business.slug}`,
+                canonicalPath: canonicalStorePath,
+                title,
+                description: desc,
+                image: img,
+                ogType: "business.business",
+                schemaObj: {
+                  "@context": "https://schema.org",
+                  "@graph": [localBusinessSchema, breadcrumbSchema]
+                },
+                ssrRootHtml
+              });
+
+              return await sendSsrHtml(req, res, modifiedHtml);
+            }
+          }
+        } catch (e) {
+          console.error("Business SSR lookup error:", e);
+        }
+
+        // Prerender path handling (only in production when Vite dev middleware isn't active)
+        const prerenderDir = path.join(distPath, "prerendered");
+        const prerenderFile =
+          req.path === "/" ? "index.html" : `${req.path.replace(/^\/+|\/+$/g, "").replace(/\//g, "_")}.html`;
+        const prerenderPath = path.join(prerenderDir, prerenderFile);
+
+        try {
+          const cachedHtmlData = await getIndexHtml(distPath);
+
+          if (process.env.PRERENDER_MODE === "true") {
+            const cleanHtml = stripHeadSeoTags(cachedHtmlData);
+            return res.send(cleanHtml);
+          }
+
+          if (!viteDevServer && !isPrivateRoute && fs.existsSync(prerenderPath)) {
+            const prerenderedHtml = fs.readFileSync(prerenderPath, "utf8");
+            if (/<title[^>]*>[^<]+<\/title>/i.test(prerenderedHtml)) {
+              return res.send(prerenderedHtml);
+            }
+          }
+
+          let customTitle = "Glamzo | Marcações de Beleza Online e Software para Salões";
+          let customDesc =
+            "Agende cabeleireiro, barbeiro, estética e spas online 24/7. Software de gestão sem comissões para salões: agenda digital e lembretes SMS. 1º mês grátis.";
+          let customH1 = "O seu momento de beleza, marcado num instante.";
+          let customImage: string | undefined;
+          let customOgType = "website";
+          let customSchema: any = {
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                "@id": "https://www.glamzo.pt/#organization",
+                "name": "Glamzo",
+                "url": "https://www.glamzo.pt",
+                "logo": "https://www.glamzo.pt/favicon-v2.svg"
+              },
+              {
+                "@type": "WebSite",
+                "@id": "https://www.glamzo.pt/#website",
+                "url": "https://www.glamzo.pt",
+                "name": "Glamzo",
+                "publisher": { "@id": "https://www.glamzo.pt/#organization" },
+                "potentialAction": {
+                  "@type": "SearchAction",
+                  "target": "https://www.glamzo.pt/explore?q={search_term_string}",
+                  "query-input": "required name=search_term_string"
+                }
               }
             ]
           };
-        } else if (basePath === "/salon-booking-software") {
-          customTitle = "Salon Booking Software & Management Platform | Glamzo";
-          customDesc = "Salon booking and management software for beauty businesses. Online bookings 24/7, SMS reminders and 0% commission.";
-          customH1 = "Salon Booking Software & Management Platform";
-          customSchema = {
-            "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            "name": "Glamzo PRO",
-            "operatingSystem": "Web, iOS, Android",
-            "applicationCategory": "BusinessApplication",
-            "url": "https://www.glamzo.pt/salon-booking-software",
-            "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
-          };
-        } else if (basePath.startsWith("/partner-local-")) {
-          const region = basePath.split("/").pop() || "";
-          if (region.includes("uk") || region.includes("usa")) {
-            customTitle = `Best Salon Booking Software in ${region.includes("uk") ? "UK" : "USA"} | Glamzo PRO`;
-            customDesc = `Grow your salon with the best booking software in the ${region.includes("uk") ? "UK" : "USA"}. 0% Commissions, 1st Month Free (then ${region.includes("uk") ? "£4.99/mo" : "$4.99/mo"}). Book appointments online 24/7.`;
-          } else if (region.includes("espana")) {
-            customTitle = "Software para Peluquerías y Centros de Estética en España | Glamzo PRO";
-            customDesc = "El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. 1.er mes gratis (después 4,99€/mes).";
-          } else if (region.includes("italia")) {
-            customTitle = "Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO";
-            customDesc = "Il miglior software gestionale per parrucchieri in Italia. Zero commissioni. 1° mese gratuito (poi 4,99€/mese). Aumenta le tue prenotazioni oggi stesso.";
-          } else if (region.includes("france")) {
-            customTitle = "Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO";
-            customDesc = "Le meilleur logiciel de gestion pour salons de coiffure en France. Sans commissions. 1er mois gratuit (puis 4,99€/mois).";
-          } else if (region.includes("greece")) {
-            customTitle = "Best Salon & Spa Booking Software in Greece | Glamzo PRO";
-            customDesc = "Grow your salon in Greece with the best booking software. 0% Commissions, 1st month free (then 4.99€/mo), online booking 24/7.";
-          } else if (region.includes("brasil")) {
-            customTitle = "Software de Gestão para Salões e Barbearias no Brasil | Glamzo PRO";
-            customDesc = "O melhor sistema de agendamento online para o Brasil. 0% comissões. Organize sua agenda e atraia mais clientes.";
-          } else if (region.includes("angola")) {
-            customTitle = "Software para Salões de Beleza em Angola | Glamzo PRO";
-            customDesc = "Sistema de agendamento online líder para salões e barbearias em Angola. Sem comissões e com marcações 24/7.";
-          } else {
-            customTitle = "Software para Salões de Beleza e Cabeleireiros em Portugal | Glamzo PRO";
-            customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros em Portugal. 0% comissões e 1º mês grátis.";
-          }
-          customH1 = customTitle.replace(" | Glamzo PRO", "");
-        } else if (basePath === "/partner/signup") {
-          customTitle = "Criar Conta de Parceiro (1º Mês Grátis) | Glamzo PRO";
-          customDesc = "Registe o seu salão, barbearia ou clínica na Glamzo PRO. Agenda online 24/7, lembretes SMS, pagamentos e 0% comissões.";
-          customH1 = "Registe o seu salão na Glamzo PRO";
-        } else if (basePath.startsWith("/partner")) {
-          if (currentLang === "en") {
-            customTitle = "Best Salon Booking Software | Glamzo PRO";
-            customDesc = "Complete management software for salons and barbershops. Attract more clients and simplify your scheduling with Glamzo PRO.";
-          } else if (currentLang === "es") {
-            customTitle = "Software de Gestión para Peluquerías | Glamzo PRO";
-            customDesc = "Atrae más clientes y simplifica tus reservas con el mejor software para peluquerías y centros de belleza.";
-          } else if (currentLang === "fr") {
-            customTitle = "Logiciel de Gestion pour Salons de Coiffure | Glamzo PRO";
-            customDesc = "Attirez plus de clients et simplifiez vos rendez-vous avec le meilleur logiciel pour salons de coiffure.";
-          } else {
-            customTitle = "Software para Salões de Beleza | Glamzo PRO";
-            customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. 1º mês grátis, depois 4,99€/mês sem comissões.";
-          }
-          customH1 = customTitle.replace(" | Glamzo PRO", "");
-          customSchema = {
-            "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            "name": "Glamzo PRO",
-            "operatingSystem": "Web, iOS, Android",
-            "applicationCategory": "BusinessApplication",
-            "url": "https://www.glamzo.pt/partner",
-            "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
-          };
-        } else if (basePath === "/calculadora-comissoes-salao" || basePath.startsWith("/calculadora-lucro")) {
-          customTitle = "Calculadora de Comissões para Salões de Beleza | Glamzo PRO";
-          customDesc = "Descubra quanto dinheiro está a perder em comissões para outras plataformas e quanto pode poupar com a Glamzo PRO (0% comissões).";
-          customH1 = "Calculadora de Comissões para Salões de Beleza";
-        } else if (basePath.startsWith("/alternativa-")) {
-          const competitor = basePath.replace("/alternativa-", "");
-          const compName = competitor.charAt(0).toUpperCase() + competitor.slice(1);
-          customTitle = `Melhor Alternativa à ${compName} em Portugal | Glamzo PRO`;
-          customDesc = `Cansado das comissões da ${compName}? Mude para a Glamzo PRO, o software de salões com 0% de comissões e 1º mês grátis.`;
-          customH1 = `Alternativa à ${compName} para Salões de Beleza`;
-        } else if (basePath.startsWith("/recursos/blog/")) {
-          const articleSlug = baseParts[2];
-          const foundPost = blogPosts.find((p) => p.slug === articleSlug);
-          if (foundPost) {
-            customTitle = `${foundPost.title} | Blog Glamzo`;
-            customDesc = foundPost.excerpt;
-            customH1 = foundPost.title;
-            customImage = foundPost.imageUrl;
-            customOgType = "article";
+          let customBodyHtml = "";
+
+          if (isPrivateRoute) {
+            customTitle = "Glamzo | Área Privada";
+            customDesc = "Acesso reservado a clientes, colaboradores e parceiros Glamzo.";
+            customH1 = "Glamzo";
+            customSchema = null;
+          } else if (basePath === "/") {
+            const dir = await getPublicDirectoryCached();
+            if (currentLang === "en") {
+              customTitle = "Glamzo | Beauty Bookings & Salon Management Software";
+              customDesc = "Book hair, barber, nails and spa appointments 24/7. All-in-one salon software with 0% commission. 1st month free.";
+              customH1 = "Your beauty moment, booked in an instant.";
+            }
+            const itemList = dir.businesses.slice(0, 16).map((b: any, i: number) => ({
+              "@type": "ListItem",
+              "position": i + 1,
+              "url": `https://www.glamzo.pt/${b.slug}`,
+              "name": b.name
+            }));
+            if (itemList.length > 0) {
+              customSchema["@graph"].push({
+                "@type": "ItemList",
+                "name": "Salões e Barbearias em Destaque na Glamzo",
+                "itemListElement": itemList
+              });
+            }
+            customBodyHtml = `
+              <p style="margin-top:16px;"><a href="https://www.glamzo.pt/explore">Explorar Todos os Salões</a> &bull; <a href="https://www.glamzo.pt/partner">Sou Dono de Salão (1º Mês Grátis)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog Glamzo PRO</a></p>
+              <nav aria-label="Categorias e Cidades" style="margin-top:20px;line-height:1.9;">
+                <p><strong>Categorias:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
+                <p><strong>Cidades:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">Salões em ${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
+              </nav>
+              ${renderBusinessesGridHtml(dir.businesses, dir.minPriceMap)}
+            `;
+          } else if (basePath.startsWith("/software-para/") || basePath.startsWith("/software-saloes/")) {
+            const isCityGeneric = basePath.startsWith("/software-saloes/");
+            const nicheKey = isCityGeneric ? "cabeleireiros" : (baseParts[1] || "barbearias");
+            const citySlug = isCityGeneric ? baseParts[1] : baseParts[2];
+            const cityLabel = citySlug ? formatCityName(citySlug) : null;
+            const nicheInfo = nicheSeoMap[nicheKey] || nicheSeoMap.barbearias;
+            customTitle = isCityGeneric && cityLabel
+              ? `Software para Salões de Beleza em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+              : cityLabel
+              ? `${nicheInfo.h1} em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+              : nicheInfo.title;
+            customDesc = isCityGeneric && cityLabel
+              ? `Software de agendamento online 24/7, lembretes SMS e pagamentos para salões, cabeleireiros e barbearias em ${cityLabel}. 0% comissões e 1º mês grátis.`
+              : cityLabel
+              ? `${nicheInfo.desc} Ideal para espaços em ${cityLabel}.`
+              : nicheInfo.desc;
+            customH1 = isCityGeneric && cityLabel
+              ? `Software de Gestão e Marcações para Salões em ${cityLabel}`
+              : cityLabel
+              ? `${nicheInfo.h1} em ${cityLabel}`
+              : nicheInfo.h1;
+            const b2b = buildB2bRichContent({
+              h1: customH1,
+              desc: customDesc,
+              cityLabel,
+              nicheLabel: isCityGeneric ? "salões de beleza e barbearias" : nicheInfo.h1.replace("Software de ", "").replace("Software para ", "")
+            });
+            customBodyHtml = b2b.html;
             customSchema = {
               "@context": "https://schema.org",
-              "@type": "BlogPosting",
-              "headline": foundPost.title,
-              "description": foundPost.excerpt,
-              "image": foundPost.imageUrl,
-              "datePublished": foundPost.date,
-              "author": { "@type": "Organization", "name": foundPost.author || "Equipa Glamzo" },
-              "publisher": { "@type": "Organization", "name": "Glamzo", "url": "https://www.glamzo.pt" },
-              "mainEntityOfPage": `https://www.glamzo.pt/recursos/blog/${foundPost.slug}`
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": customH1,
+                  "operatingSystem": "Web, iOS, Android",
+                  "applicationCategory": "BusinessApplication",
+                  "url": `https://www.glamzo.pt${basePath}`,
+                  "description": customDesc,
+                  "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
+                },
+                {
+                  "@type": "BreadcrumbList",
+                  "itemListElement": [
+                    { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+                    { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" },
+                    { "@type": "ListItem", "position": 3, "name": customH1, "item": `https://www.glamzo.pt${basePath}` }
+                  ]
+                },
+                b2b.faqSchema
+              ]
             };
-          } else {
-            customTitle = "Artigo | Blog Glamzo PRO";
-            customDesc = "Guias e estratégias de gestão e marketing para salões de beleza e barbearias.";
-            customH1 = "Blog Glamzo PRO";
+          } else if (basePath === "/salon-booking-software") {
+            customTitle = "Salon Booking Software & Management Platform | Glamzo";
+            customDesc = "Salon booking and management software for beauty businesses. Online bookings 24/7, SMS reminders and 0% commission.";
+            customH1 = "Salon Booking Software & Management Platform";
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            customBodyHtml = b2b.html;
+            customSchema = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "Glamzo PRO",
+                  "operatingSystem": "Web, iOS, Android",
+                  "applicationCategory": "BusinessApplication",
+                  "url": "https://www.glamzo.pt/salon-booking-software",
+                  "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
+                },
+                b2b.faqSchema
+              ]
+            };
+          } else if (basePath.startsWith("/partner-local-")) {
+            const region = basePath.split("/").pop() || "";
+            if (region.includes("uk") || region.includes("usa")) {
+              customTitle = `Best Salon Booking Software in ${region.includes("uk") ? "UK" : "USA"} | Glamzo PRO`;
+              customDesc = `Grow your salon with the best booking software in the ${region.includes("uk") ? "UK" : "USA"}. 0% Commissions, 1st Month Free (then ${region.includes("uk") ? "£4.99/mo" : "$4.99/mo"}). Book appointments online 24/7.`;
+            } else if (region.includes("espana")) {
+              customTitle = "Software para Peluquerías y Centros de Estética en España | Glamzo PRO";
+              customDesc = "El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. 1.er mes gratis (después 4,99€/mes).";
+            } else if (region.includes("italia")) {
+              customTitle = "Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO";
+              customDesc = "Il miglior software gestionale per parrucchieri in Italia. Zero commissioni. 1° mese gratuito (poi 4,99€/mese). Aumenta le tue prenotazioni oggi stesso.";
+            } else if (region.includes("france")) {
+              customTitle = "Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO";
+              customDesc = "Le meilleur logiciel de gestion pour salons de coiffure en France. Sans commissions. 1er mois gratuit (puis 4,99€/mois).";
+            } else if (region.includes("greece")) {
+              customTitle = "Best Salon & Spa Booking Software in Greece | Glamzo PRO";
+              customDesc = "Grow your salon in Greece with the best booking software. 0% Commissions, 1st month free (then 4.99€/mo), online booking 24/7.";
+            } else if (region.includes("brasil")) {
+              customTitle = "Software de Gestão para Salões e Barbearias no Brasil | Glamzo PRO";
+              customDesc = "O melhor sistema de agendamento online para o Brasil. 0% comissões. Organize sua agenda e atraia mais clientes.";
+            } else if (region.includes("angola")) {
+              customTitle = "Software para Salões de Beleza em Angola | Glamzo PRO";
+              customDesc = "Sistema de agendamento online líder para salões e barbearias em Angola. Sem comissões e com marcações 24/7.";
+            } else {
+              customTitle = "Software para Salões de Beleza e Cabeleireiros em Portugal | Glamzo PRO";
+              customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros em Portugal. 0% comissões e 1º mês grátis.";
+            }
+            customH1 = customTitle.replace(" | Glamzo PRO", "");
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            customBodyHtml = b2b.html;
+            customSchema = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "Glamzo PRO",
+                  "operatingSystem": "Web, iOS, Android",
+                  "applicationCategory": "BusinessApplication",
+                  "url": `https://www.glamzo.pt${basePath}`,
+                  "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
+                },
+                b2b.faqSchema
+              ]
+            };
+          } else if (basePath === "/partner/signup") {
+            customTitle = "Criar Conta de Parceiro (1º Mês Grátis) | Glamzo PRO";
+            customDesc = "Registe o seu salão, barbearia ou clínica na Glamzo PRO. Agenda online 24/7, lembretes SMS, pagamentos e 0% comissões.";
+            customH1 = "Registe o seu salão na Glamzo PRO";
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            customBodyHtml = b2b.html;
+          } else if (basePath.startsWith("/partner")) {
+            if (currentLang === "en") {
+              customTitle = "Best Salon Booking Software | Glamzo PRO";
+              customDesc = "Complete management software for salons and barbershops. Attract more clients and simplify your scheduling with Glamzo PRO.";
+            } else if (currentLang === "es") {
+              customTitle = "Software de Gestión para Peluquerías | Glamzo PRO";
+              customDesc = "Atrae más clientes y simplifica tus reservas con el mejor software para peluquerías y centros de belleza.";
+            } else if (currentLang === "fr") {
+              customTitle = "Logiciel de Gestion pour Salons de Coiffure | Glamzo PRO";
+              customDesc = "Attirez plus de clients et simplifiez vos rendez-vous avec le meilleur logiciel pour salons de coiffure.";
+            } else {
+              customTitle = "Software para Salões de Beleza | Glamzo PRO";
+              customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. 1º mês grátis, depois 4,99€/mês sem comissões.";
+            }
+            customH1 = customTitle.replace(" | Glamzo PRO", "");
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            customBodyHtml = b2b.html;
+            customSchema = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "Glamzo PRO",
+                  "operatingSystem": "Web, iOS, Android",
+                  "applicationCategory": "BusinessApplication",
+                  "url": "https://www.glamzo.pt/partner",
+                  "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
+                },
+                b2b.faqSchema
+              ]
+            };
+          } else if (basePath === "/calculadora-comissoes-salao" || basePath.startsWith("/calculadora-lucro")) {
+            customTitle = "Calculadora de Comissões para Salões de Beleza | Glamzo PRO";
+            customDesc = "Descubra quanto dinheiro está a perder em comissões para outras plataformas e quanto pode poupar com a Glamzo PRO (0% comissões).";
+            customH1 = "Calculadora de Comissões para Salões de Beleza";
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            customBodyHtml = b2b.html;
+          } else if (basePath.startsWith("/alternativa-")) {
+            const competitor = basePath.replace("/alternativa-", "");
+            const compName = competitor.charAt(0).toUpperCase() + competitor.slice(1);
+            customTitle = `Melhor Alternativa à ${compName} em Portugal | Glamzo PRO`;
+            customDesc = `Cansado das comissões da ${compName}? Mude para a Glamzo PRO, o software de salões com 0% de comissões e 1º mês grátis.`;
+            customH1 = `Alternativa à ${compName} para Salões de Beleza`;
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, competitorName: compName });
+            customBodyHtml = b2b.html;
+            customSchema = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebPage",
+                  "name": customTitle,
+                  "url": `https://www.glamzo.pt${basePath}`,
+                  "description": customDesc
+                },
+                {
+                  "@type": "SoftwareApplication",
+                  "name": "Glamzo PRO",
+                  "operatingSystem": "Web, iOS, Android",
+                  "applicationCategory": "BusinessApplication",
+                  "offers": { "@type": "Offer", "price": "4.99", "priceCurrency": "EUR" }
+                },
+                b2b.faqSchema
+              ]
+            };
+          } else if (basePath.startsWith("/recursos/blog/")) {
+            const articleSlug = baseParts[2];
+            const foundPost = blogPosts.find((p) => p.slug === articleSlug);
+            if (foundPost) {
+              customTitle = `${foundPost.title} | Blog Glamzo`;
+              customDesc = foundPost.excerpt;
+              customH1 = foundPost.title;
+              customImage = foundPost.imageUrl;
+              customOgType = "article";
+              customSchema = {
+                "@context": "https://schema.org",
+                "@graph": [
+                  {
+                    "@type": "BlogPosting",
+                    "headline": foundPost.title,
+                    "description": foundPost.excerpt,
+                    "image": foundPost.imageUrl,
+                    "datePublished": foundPost.date,
+                    "author": { "@type": "Organization", "name": foundPost.author || "Equipa Glamzo" },
+                    "publisher": { "@type": "Organization", "name": "Glamzo", "url": "https://www.glamzo.pt" },
+                    "mainEntityOfPage": `https://www.glamzo.pt/recursos/blog/${foundPost.slug}`
+                  },
+                  {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                      { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
+                      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://www.glamzo.pt/recursos/blog" },
+                      { "@type": "ListItem", "position": 3, "name": foundPost.title, "item": `https://www.glamzo.pt/recursos/blog/${foundPost.slug}` }
+                    ]
+                  }
+                ]
+              };
+              const related = blogPosts.filter((p) => p.slug !== foundPost.slug).slice(0, 4);
+              customBodyHtml = `
+                <article style="margin-top:20px;line-height:1.75;color:#1e293b;">
+                  <p style="font-size:0.875rem;color:#64748b;margin-bottom:16px;">${escapeHtml(foundPost.category)} &bull; ${escapeHtml(foundPost.date)} &bull; ${escapeHtml(foundPost.author)}</p>
+                  ${foundPost.content}
+                </article>
+                <section style="margin-top:32px;padding:20px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:16px;">
+                  <h3 style="margin:0 0 8px;">Gerir o seu salão sem comissões</h3>
+                  <p style="margin:0 0 12px;color:#475569;">Experimente a Glamzo PRO com 1º mês grátis e agenda online 24/7.</p>
+                  <a href="https://www.glamzo.pt/partner/signup" style="font-weight:700;color:#7e22ce;">Criar Conta de Parceiro (1º Mês Grátis) &rarr;</a>
+                </section>
+                <section style="margin-top:28px;">
+                  <h3>Outros artigos do Blog Glamzo PRO</h3>
+                  <ul>${related.map((r) => `<li><a href="https://www.glamzo.pt/recursos/blog/${escapeHtml(r.slug)}">${escapeHtml(r.title)}</a></li>`).join("")}</ul>
+                </section>
+              `;
+            } else {
+              customTitle = "Artigo | Blog Glamzo PRO";
+              customDesc = "Guias e estratégias de gestão e marketing para salões de beleza e barbearias.";
+              customH1 = "Blog Glamzo PRO";
+            }
+          } else if (basePath === "/recursos/blog") {
+            customTitle = "Blog & Academia Glamzo PRO | Marketing e Gestão para Salões";
+            customDesc = "Artigos práticos sobre gestão de comissões, redução de faltas e crescimento para cabeleireiros, barbeiros e clínicas de estética.";
+            customH1 = "Blog Glamzo PRO para Salões de Beleza";
+            customBodyHtml = `<div style="margin-top:24px;display:grid;gap:18px;">${blogPosts
+              .map(
+                (p) => `<article style="padding:18px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;">
+                  <p style="font-size:0.8rem;color:#7e22ce;font-weight:700;margin:0 0 6px;">${escapeHtml(p.category)} &bull; ${escapeHtml(p.date)}</p>
+                  <h2 style="font-size:1.25rem;margin:0 0 8px;"><a href="https://www.glamzo.pt/recursos/blog/${escapeHtml(p.slug)}" style="color:#0f172a;">${escapeHtml(p.title)}</a></h2>
+                  <p style="margin:0;color:#475569;">${escapeHtml(p.excerpt)}</p>
+                </article>`
+              )
+              .join("")}</div>`;
+          } else if (basePath.startsWith("/categoria/") || basePath.startsWith("/explore")) {
+            const dir = await getPublicDirectoryCached();
+            let filtered = dir.businesses;
+            let citySlugParam: string | null = null;
+            let catSlugParam: string | null = null;
+
+            if (basePath.startsWith("/categoria/")) {
+              catSlugParam = baseParts[1] || "cabeleireiro";
+              const catName = categoryLabelsMap[catSlugParam] || formatCityName(catSlugParam);
+              customTitle = `${catName} — Melhores Salões e Marcações Online | Glamzo`;
+              customDesc = `Descubra e marque online os melhores espaços de ${catName} em Portugal com disponibilidade imediata na Glamzo.`;
+              customH1 = `${catName} em Portugal — Marque Online`;
+              filtered = filtered.filter((b: any) => matchBusinessCategory(b, catSlugParam!));
+            } else if (basePath.startsWith("/explore/")) {
+              citySlugParam = baseParts[1] || "lisboa";
+              const city = formatCityName(citySlugParam);
+              filtered = filtered.filter((b: any) => toSeoSlug(b.city || "") === toSeoSlug(citySlugParam!));
+              if (baseParts.length >= 3) {
+                catSlugParam = baseParts[2];
+                const catName = categoryLabelsMap[catSlugParam] || formatCityName(catSlugParam);
+                customTitle = `Melhores ${catName} em ${city} | Glamzo`;
+                customDesc = `Descubra e marque online os melhores espaços de ${catName} em ${city}. Reserve agora na Glamzo.`;
+                customH1 = `${catName} em ${city}`;
+                filtered = filtered.filter((b: any) => matchBusinessCategory(b, catSlugParam!));
+              } else {
+                customTitle = `Salões de Beleza e Cabeleireiros em ${city} | Glamzo`;
+                customDesc = `Descubra e marque online os melhores salões de beleza, barbeiros e clínicas de estética em ${city}.`;
+                customH1 = `Salões de Beleza em ${city}`;
+              }
+            } else {
+              customTitle = "Explorar Salões e Profissionais de Beleza | Glamzo";
+              customDesc = "Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.";
+              customH1 = "Explorar Salões de Beleza e Bem-Estar";
+            }
+
+            const displayList = filtered.length > 0 ? filtered : dir.businesses;
+            customSchema = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "CollectionPage",
+                  "name": customH1,
+                  "url": `https://www.glamzo.pt${basePath}`,
+                  "description": customDesc
+                },
+                ...(displayList.length > 0
+                  ? [
+                      {
+                        "@type": "ItemList",
+                        "name": customH1,
+                        "itemListElement": displayList.slice(0, 24).map((b: any, i: number) => ({
+                          "@type": "ListItem",
+                          "position": i + 1,
+                          "url": `https://www.glamzo.pt/${b.slug}`,
+                          "name": b.name
+                        }))
+                      }
+                    ]
+                  : [])
+              ]
+            };
+
+            customBodyHtml = `
+              <nav aria-label="Filtros do Diretório" style="margin-top:16px;line-height:1.9;">
+                <p><strong>Categorias:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
+                <p><strong>Cidades:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
+                ${citySlugParam ? `<p><a href="https://www.glamzo.pt/software-saloes/${escapeHtml(citySlugParam)}">Tem um salão em ${escapeHtml(formatCityName(citySlugParam))}? Registe na Glamzo PRO (1º Mês Grátis) &rarr;</a></p>` : `<p><a href="https://www.glamzo.pt/partner">Tem um salão? Registe o seu espaço na Glamzo PRO &rarr;</a></p>`}
+              </nav>
+              ${renderBusinessesGridHtml(displayList, dir.minPriceMap)}
+              <section style="margin-top:32px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;">
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0 0 10px;">Marcações online 24/7 sem telefonemas</h2>
+                <p style="color:#475569;line-height:1.65;margin:0 0 12px;">Na Glamzo encontra cabeleireiros, barbearias, clínicas de estética, manicures, massagens e spas com agenda digital em tempo real. Compare serviços, preços e horários disponíveis e reserve em segundos.</p>
+                <p style="color:#475569;line-height:1.65;margin:0;">É profissional ou dono de espaço? <a href="https://www.glamzo.pt/partner/signup" style="color:#7e22ce;font-weight:700;">Ative a sua loja grátis durante 30 dias</a> (depois 4,99€/mês, 0% comissões) e apareça nas pesquisas da sua cidade.</p>
+              </section>
+            `;
+          } else if (basePath === "/sobre-nos") {
+            customTitle = "Sobre Nós | Glamzo Portugal";
+            customDesc = "Conheça a missão da Glamzo: ligar clientes aos melhores profissionais de beleza e capacitar salões com software sem comissões.";
+            customH1 = "Sobre a Glamzo";
+          } else if (basePath === "/contactos") {
+            customTitle = "Contactos & Suporte | Glamzo";
+            customDesc = "Fale com a equipa Glamzo em Portugal. Suporte dedicado para clientes e salões parceiros.";
+            customH1 = "Contactos Glamzo";
+          } else if (basePath === "/faq-cliente") {
+            customTitle = "Perguntas Frequentes para Clientes | Glamzo";
+            customDesc = "Respostas rápidas sobre como agendar serviços, pagamentos, cancelamentos e avaliações na Glamzo.";
+            customH1 = "Perguntas Frequentes — Clientes";
+          } else if (basePath === "/faq-parceiro") {
+            customTitle = "Perguntas Frequentes para Parceiros | Glamzo PRO";
+            customDesc = "Tudo sobre como aderir à Glamzo PRO, 1º mês grátis, planos, Tap-to-Pay e 0% comissões.";
+            customH1 = "Perguntas Frequentes — Parceiros";
+          } else if (basePath === "/termos-e-condicoes") {
+            customTitle = "Termos e Condições | Glamzo";
+            customDesc = "Consulte os Termos e Condições de utilização da plataforma Glamzo.";
+            customH1 = "Termos e Condições";
+          } else if (basePath === "/politica-de-privacidade") {
+            customTitle = "Política de Privacidade & RGPD | Glamzo";
+            customDesc = "Saiba como a Glamzo protege os seus dados pessoais em conformidade com o RGPD.";
+            customH1 = "Política de Privacidade";
           }
-        } else if (basePath === "/recursos/blog") {
-          customTitle = "Blog & Academia Glamzo PRO | Marketing e Gestão para Salões";
-          customDesc = "Artigos práticos sobre gestão de comissões, redução de faltas e crescimento para cabeleireiros, barbeiros e clínicas de estética.";
-          customH1 = "Blog Glamzo PRO para Salões de Beleza";
-          extraRootLinks = `<ul>${blogPosts
-            .map((p) => `<li><a href="https://www.glamzo.pt/recursos/blog/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`)
-            .join("")}</ul>`;
-        } else if (basePath.startsWith("/categoria/")) {
-          const catSlug = baseParts[1] || "cabeleireiro";
-          const catName = categoryLabelsMap[catSlug] || catSlug.charAt(0).toUpperCase() + catSlug.slice(1);
-          customTitle = `${catName} — Melhores Salões e Marcações Online | Glamzo`;
-          customDesc = `Descubra e marque online os melhores espaços de ${catName} em Portugal com disponibilidade imediata na Glamzo.`;
-          customH1 = `${catName} em Portugal — Marque Online`;
-          customSchema = {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            "name": customH1,
-            "url": `https://www.glamzo.pt/categoria/${catSlug}`
-          };
-        } else if (basePath.startsWith("/explore/")) {
-          const rawCity = baseParts[1] || "lisboa";
-          const city = rawCity
-            .split("-")
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-            .join(" ");
-          if (baseParts.length >= 3) {
-            const catSlug = baseParts[2];
-            const catName = categoryLabelsMap[catSlug] || catSlug.charAt(0).toUpperCase() + catSlug.slice(1);
-            customTitle = `Melhores ${catName} em ${city} | Glamzo`;
-            customDesc = `Descubra e marque online os melhores espaços de ${catName} em ${city}. Reserve agora na Glamzo.`;
-            customH1 = `${catName} em ${city}`;
-          } else {
-            customTitle = `Salões de Beleza e Cabeleireiros em ${city} | Glamzo`;
-            customDesc = `Descubra e marque online os melhores salões de beleza, barbeiros e clínicas de estética em ${city}.`;
-            customH1 = `Salões de Beleza em ${city}`;
-          }
-          customSchema = {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            "name": customH1,
-            "url": `https://www.glamzo.pt${basePath}`
-          };
-        } else if (basePath === "/explore") {
-          customTitle = "Explorar Salões e Profissionais de Beleza | Glamzo";
-          customDesc = "Descubra e marque online os melhores salões de beleza, cabeleireiros, barbeiros e spas na sua zona.";
-          customH1 = "Explorar Salões de Beleza e Bem-Estar";
-          customSchema = {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            "name": customH1,
-            "url": "https://www.glamzo.pt/explore"
-          };
-        } else if (basePath === "/sobre-nos") {
-          customTitle = "Sobre Nós | Glamzo Portugal";
-          customDesc = "Conheça a missão da Glamzo: ligar clientes aos melhores profissionais de beleza e capacitar salões com software sem comissões.";
-          customH1 = "Sobre a Glamzo";
-        } else if (basePath === "/contactos") {
-          customTitle = "Contactos & Suporte | Glamzo";
-          customDesc = "Fale com a equipa Glamzo em Portugal. Suporte dedicado para clientes e salões parceiros.";
-          customH1 = "Contactos Glamzo";
-        } else if (basePath === "/faq-cliente") {
-          customTitle = "Perguntas Frequentes para Clientes | Glamzo";
-          customDesc = "Respostas rápidas sobre como agendar serviços, pagamentos, cancelamentos e avaliações na Glamzo.";
-          customH1 = "Perguntas Frequentes — Clientes";
-        } else if (basePath === "/faq-parceiro") {
-          customTitle = "Perguntas Frequentes para Parceiros | Glamzo PRO";
-          customDesc = "Tudo sobre como aderir à Glamzo PRO, 1º mês grátis, planos, Tap-to-Pay e 0% comissões.";
-          customH1 = "Perguntas Frequentes — Parceiros";
-        } else if (basePath === "/termos-e-condicoes") {
-          customTitle = "Termos e Condições | Glamzo";
-          customDesc = "Consulte os Termos e Condições de utilização da plataforma Glamzo.";
-          customH1 = "Termos e Condições";
-        } else if (basePath === "/politica-de-privacidade") {
-          customTitle = "Política de Privacidade & RGPD | Glamzo";
-          customDesc = "Saiba como a Glamzo protege os seus dados pessoais em conformidade com o RGPD.";
-          customH1 = "Política de Privacidade";
+
+          const ssrRootHtml = isPrivateRoute
+            ? `<main style="max-width:640px;margin:0 auto;padding:140px 24px;font-family:system-ui,-apple-system,sans-serif;"><h1>${escapeHtml(customH1)}</h1></main>`
+            : `<main style="max-width:1120px;margin:0 auto;padding:120px 24px 64px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
+                <h1 style="font-size:2.5rem;font-weight:800;margin-bottom:12px;">${escapeHtml(customH1)}</h1>
+                <p style="font-size:1.125rem;color:#475569;line-height:1.6;">${escapeHtml(customDesc)}</p>
+                ${customBodyHtml || `<p style="margin-top:20px;"><a href="https://www.glamzo.pt/explore">Explorar Salões</a> &bull; <a href="https://www.glamzo.pt/partner">Software para Salões (Glamzo PRO)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog</a></p>`}
+              </main>`;
+
+          const rendered = renderSeoHtml({
+            htmlData: cachedHtmlData,
+            lang: currentLang,
+            basePath,
+            canonicalPath: req.path === "/" ? "/" : req.path.replace(/\/+$/, ""),
+            title: customTitle,
+            description: customDesc,
+            image: customImage,
+            ogType: customOgType,
+            noindex: isPrivateRoute,
+            schemaObj: customSchema,
+            ssrRootHtml
+          });
+
+          return await sendSsrHtml(req, res, rendered);
+        } catch (err) {
+          return res.sendFile(path.join(distPath, "index.html"));
         }
+      });
 
-        const ssrRootHtml = isPrivateRoute
-          ? `<main style="max-width:640px;margin:0 auto;padding:140px 24px;font-family:system-ui,-apple-system,sans-serif;"><h1>${escapeHtml(customH1)}</h1></main>`
-          : `<main style="max-width:1120px;margin:0 auto;padding:120px 24px 64px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
-              <h1 style="font-size:2.5rem;font-weight:800;margin-bottom:12px;">${escapeHtml(customH1)}</h1>
-              <p style="font-size:1.125rem;color:#475569;line-height:1.6;">${escapeHtml(customDesc)}</p>
-              ${extraRootLinks}
-            </main>`;
+      app.post("/api/client-error", express.json(), (req, res) => { console.error("CLIENT ERROR:", req.body); require("fs").appendFileSync("client-errors.log", JSON.stringify(req.body) + "\n"); res.send("ok"); });
+}
 
-        const rendered = renderSeoHtml({
-          htmlData: cachedHtmlData,
-          lang: currentLang,
-          basePath,
-          canonicalPath: req.path === "/" ? "/" : req.path.replace(/\/+$/, ""),
-          title: customTitle,
-          description: customDesc,
-          image: customImage,
-          ogType: customOgType,
-          noindex: isPrivateRoute,
-          schemaObj: customSchema,
-          ssrRootHtml
-        });
+if (process.env.VERCEL) {
+  registerSeoAndFallbackRoutes();
+}
 
-        return res.send(rendered);
-      } catch (err) {
-        return res.sendFile(path.join(distPath, "index.html"));
-      }
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    viteDevServer = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "custom",
     });
+  }
 
-  app.post("/api/client-error", express.json(), (req, res) => { console.error("CLIENT ERROR:", req.body); require("fs").appendFileSync("client-errors.log", JSON.stringify(req.body) + "\n"); res.send("ok"); });
-  const portNumber = typeof PORT === 'string' ? parseInt(PORT, 10) : PORT;
+  registerSeoAndFallbackRoutes();
+
+  const portNumber = typeof PORT === "string" ? parseInt(PORT, 10) : PORT;
   app.listen(portNumber, "0.0.0.0", () => {
     console.log(
       `Glamzo Full-Stack Server running on http://localhost:${portNumber} in ${process.env.NODE_ENV || "development"} mode`,

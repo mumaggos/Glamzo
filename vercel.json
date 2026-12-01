@@ -6,8 +6,32 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/sitemap.xml",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/feed.xml",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/glamzo-indexnow-key.txt",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/:path((?!assets/|favicon|manifest|robots\\.txt|sitemap\\.xml|llms\\.txt|rss\\.xml|feed\\.xml|sw\\.js|workbox-|.*\\.[a-zA-Z0-9]+$).*)",
+      "destination": "/api/index.ts"
     }
   ]
 }
