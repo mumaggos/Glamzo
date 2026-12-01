@@ -6,6 +6,7 @@ import { LogOut, Calendar, Clock, User, Scissors, Settings, Camera, Plus, X, Tra
 import { optimizeImageBeforeUpload } from "../../utils/imageOptimizer";
 import { Staff, Booking, Service } from "../../types";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
 
 export default function StaffDashboard() {
   const [staff, setStaff] = useState<Staff | null>(null);
@@ -284,12 +285,15 @@ export default function StaffDashboard() {
             <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">{staff.role_title || 'Profissional'}</p>
           </div>
         </div>
-        <button 
-          onClick={handleLogout}
-          className="p-2 text-slate-400 hover:text-slate-600 transition bg-slate-50 rounded-lg"
-        >
-          <LogOut className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="header" />
+          <button 
+            onClick={handleLogout}
+            className="p-2 text-slate-400 hover:text-slate-600 transition bg-slate-50 rounded-lg"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}

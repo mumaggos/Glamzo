@@ -11,6 +11,7 @@ import { Landmark, LayoutDashboard, Calendar, CheckSquare, UsersRound, Users, Sc
 import GlamzoLogo from "../../components/GlamzoLogo";
 import { StripeActivationBanner } from "./StripeActivationBanner";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
+import LanguageSwitcher from "../LanguageSwitcher";
 
 
 const playNotificationSound = () => {
@@ -346,6 +347,7 @@ export default function PartnerLayout() {
             })}
           </nav>
           <div className="p-4 bg-slate-50 border-t border-slate-100">
+            <LanguageSwitcher variant="drawer" />
             <button onClick={async () => { await signOut(); navigate("/"); }} className="w-full py-3 bg-white hover:bg-slate-100 border border-slate-200 text-rose-500 rounded-xl text-xs font-bold flex justify-center items-center gap-2">
               <LogOut className="w-4 h-4" /> {t('partner.logout')}
             </button>
@@ -395,8 +397,8 @@ export default function PartnerLayout() {
             <h2 className="text-lg font-black text-slate-900 lg:hidden">{business?.name}</h2>
           </div>
           
-          <div className="flex items-center gap-3 relative">
-            
+          <div className="flex items-center gap-2 sm:gap-3 relative">
+            <LanguageSwitcher variant="header" />
             <button 
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)} 
               className="relative p-2.5 bg-white text-slate-500 hover:text-purple-600 transition-colors shadow-sm border border-slate-200 rounded-full cursor-pointer z-50"

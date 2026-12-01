@@ -81,7 +81,29 @@
     "feat7Title": "Integração Terminais (Opcional)",
     "feat7Desc": "Se tiver um terminal Glamzo, os pagamentos sincronizam com a agenda em tempo real, sem dupla digitação.",
     "feat8Title": "Gestão de Equipa Completa",
-    "feat8Desc": "Crie contas para a sua equipa, gira horários individuais e calcule as comissões de forma 100% automática."
+    "feat8Desc": "Crie contas para a sua equipa, gira horários individuais e calcule as comissões de forma 100% automática.",
+    "seoTitle": "Glamzo para Parceiros | Software de Gestão para Salões",
+    "seoDescription": "Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 1º mês grátis, depois apenas 4,99€/mês sem comissões.",
+    "heroRating": "Avaliação Média",
+    "noCreditCard": "Sem Cartão de Crédito",
+    "zeroCommissions": "0% Comissões",
+    "cancelAnytime": "Sem compromisso. Cancele quando quiser.",
+    "testimonialsTitle": "Parceiros Felizes pelo Mundo",
+    "testimonialsSubtitle": "Milhares de profissionais de beleza já simplificaram as suas vidas.",
+    "testim1Quote": "A Glamzo mudou por completo o meu salão. Acabaram-se os esquecimentos e os clientes adoram poder marcar sozinhos às 2 da manhã!",
+    "testim1Author": "Sofia R.",
+    "testim1Role": "Proprietária, Sofia Hair Studio",
+    "testim2Quote": "Testei outros softwares, mas as comissões levavam-me grande parte do lucro. A Glamzo tem um preço fixo super justo e o suporte é incrível.",
+    "testim2Author": "Miguel T.",
+    "testim2Role": "Gerente, The Barber Club",
+    "testim3Quote": "O sistema de SMS automático reduziu as minhas faltas para zero. O sistema pagou-se a si próprio no primeiro dia de utilização.",
+    "testim3Author": "Ana P.",
+    "testim3Role": "Esteticista Independente",
+    "freeTrialBanner": "1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.",
+    "lessThanCoffee": "Apenas 0,16€ por dia — o software de gestão mais rentável do mercado",
+    "riskFree": "Teste Grátis. Sem risco.",
+    "citiesTitle": "Software para Salões por Cidade",
+    "compareResourcesTitle": "Comparar & Recursos"
   },
   "partnerSignupContent": {
     "title": "Acesso de Parceiro",
@@ -194,7 +216,8 @@
     "saveData": "Guardar Dados",
     "savePassword": "Guardar Password",
     "saveImages": "Guardar Imagens",
-    "saveRules": "Guardar Regras"
+    "saveRules": "Guardar Regras",
+    "currencyLabel": "Moeda"
   },
   "setupWizard": {
     "errSubscriptionFailed": "Falha na subscrição. Por favor, tente novamente.",
@@ -300,7 +323,8 @@
     "errSecuritySub": "Erro de Segurança: Não foi encontrada uma subscrição ativa para este espaço. Por favor, assine um plano de subscrição na etapa anterior para que possamos ativar o seu website público.",
     "errRemoveService": "Erro ao remover serviço: ",
     "errAddService": "Erro ao adicionar serviço: ",
-    "errFillService": "Preencha todos os campos do serviço"
+    "errFillService": "Preencha todos os campos do serviço",
+    "currencyLabel": "Moeda *"
   },
   "agenda": {
     "title": "Agenda",
@@ -487,7 +511,15 @@
       "manage": "Gestão de Cookies",
       "manageDesc": "Pode configurar o seu navegador para recusar todos ou alguns cookies, ou para o alertar quando os websites configurarem ou acederem a cookies. Tenha em atenção que a desativação de cookies estritamente necessários poderá impossibilitar a utilização das principais funcionalidades da Glamzo (como fazer login e processar agendamentos através de sessões privadas).",
       "updates": "Atualizações à Política",
-      "updatesDesc": "Poderemos atualizar esta Política de Cookies pontualmente para refletir alterações operacionais ou regulamentares. Recomendamos que reveja esta página para se manter informado. A navegação contínua pressupõe aceitação das condições descritas e atualizadas em vigor."
+      "updatesDesc": "Poderemos atualizar esta Política de Cookies pontualmente para refletir alterações operacionais ou regulamentares. Recomendamos que reveja esta página para se manter informado. A navegação contínua pressupõe aceitação das condições descritas e atualizadas em vigor.",
+      "q1": "1. O que são Cookies?",
+      "a1": "Cookies são pequenos ficheiros de texto armazenados no seu dispositivo quando visita websites para memorizar as suas preferências.",
+      "q2": "2. Como utilizamos os Cookies?",
+      "a2": "A Glamzo utiliza cookies exclusivamente para garantir o correto funcionamento técnico da plataforma.",
+      "analytical": "Cookies Analíticos (Anonimizados):",
+      "analyticalDesc": "Ajudam-nos a compreender de forma anónima como os visitantes interagem com a plataforma para melhorar o desempenho.",
+      "q3": "3. Gestão de Cookies",
+      "a3": "Pode configurar o seu navegador para recusar todos ou alguns cookies, embora algumas funções possam ficar limitadas."
     },
     "payments": {
       "title": "Política de Pagamentos",
@@ -607,7 +639,8 @@
     "signOut": "Terminar Sessão",
     "signIn": "Entrar",
     "createAccount": "Criar Conta",
-    "register": "Registar"
+    "register": "Registar",
+    "forPartners": "Para Salões & Barbearias"
   },
   "footer": {
     "description": "O marketplace ibérico que liga os clientes mais exigentes aos melhores profissionais de beleza e bem-estar.",
@@ -626,7 +659,24 @@
     "discoverPro": "Descubra o Glamzo PRO",
     "partnerLogin": "Login do Parceiro",
     "registerSalon": "Registe o seu Salão",
-    "allRightsReserved": "Todos os direitos reservados."
+    "allRightsReserved": "Todos os direitos reservados.",
+    "nicheSoftwareTitle": "Software por Atividade",
+    "nicheBarbers": "Software para Barbearias",
+    "nicheHair": "Salões de Cabeleireiro",
+    "nicheAesthetics": "Clínicas de Estética",
+    "nicheNails": "Manicures & Nail Bars",
+    "nicheSpas": "Spas & Terapias",
+    "nicheLashes": "Lash & Brow Designers",
+    "nicheTattoo": "Tatuagem & Piercing",
+    "nichePodiatry": "Clínicas de Podologia",
+    "blogResources": "Blog & Recursos",
+    "profitCalculator": "Calculadora de Lucro",
+    "altTreatwell": "Alternativa à Treatwell",
+    "altFresha": "Alternativa ao Fresha",
+    "altBooksy": "Alternativa à Booksy",
+    "altPlanity": "Alternativa à Planity",
+    "freeTrialTag": "1 Mês Grátis",
+    "monthlyPriceTag": "4,99€/mês"
   },
   "home": {
     "nearMe": "Perto de Mim",
@@ -678,7 +728,15 @@
     "seoDesc": "Agende cabeleireiro, barbeiro, manicure, estética e massagens online. Rápido, seguro, 24/7.",
     "businessCtaPill": "Para Profissionais de Beleza",
     "businessCtaTitle": "Faça o seu salão crescer com a Glamzo",
-    "businessCtaSubtitle": "Aumente as suas reservas e simplifique a gestão diária do seu negócio."
+    "businessCtaSubtitle": "Aumente as suas reservas e simplifique a gestão diária do seu negócio.",
+    "currentLocation": "Localização atual",
+    "browseCategories": "Explorar por categoria",
+    "browseCategoriesSubtitle": "Encontre salões e barbearias pelo tipo de serviço",
+    "viewAll": "Ver todos",
+    "seoCitiesTitle": "Salões de Beleza por Cidade",
+    "seoCategoriesTitle": "Categorias Populares",
+    "seoForSalonsTitle": "Tem um Salão ou Barbearia?",
+    "seoForSalonsDesc": "Receba marcações online 24/7, reduza faltas com lembretes SMS e apareça no Google — tudo com 0% comissões."
   },
   "explore": {
     "wellness": "Wellness & Spa",
@@ -724,7 +782,9 @@
     "searchRadius": "Raio de Pesquisa",
     "sortOrder": "Ordenação",
     "quickFilters": "Filtros Rápidos",
-    "applyFilters": "Aplicar Filtros"
+    "applyFilters": "Aplicar Filtros",
+    "seoTitleSuffix": "Glamzo - Agendamentos de Beleza",
+    "seoDesc": "Encontre e marque online nos melhores salões de beleza, cabeleireiros, barbeiros e spas perto de si. Marcação 24/7."
   },
   "partner": {
     "tabOverview": "Resumo",
@@ -804,7 +864,8 @@
     "noStripeAccount": "A sua conta Stripe não está conectada. Por favor, vá a configurações para ativar pagamentos.",
     "payoutAmount": "Valor",
     "payoutStatus": "Estado",
-    "payoutDate": "Data"
+    "payoutDate": "Data",
+    "newMessages": "Novas Mensagens"
   },
   "overview": {
     "eliteInsight": "Insight de Elite",
@@ -857,5 +918,108 @@
       "errFillAll": "Preencha todos os campos.",
       "pwdRecoverySent": "Instruções de recuperação enviadas para o seu e-mail."
     }
+  },
+  "business": {
+    "from": "Desde "
+  },
+  "cookieBanner": {
+    "title": "Valorizamos a sua privacidade",
+    "descPrefix": "Utilizamos cookies essenciais para o funcionamento seguro da plataforma. Poderemos usar também cookies analíticos para melhorar a sua experiência. Consulte a nossa ",
+    "policyLink": "Política de Cookies",
+    "acceptAll": "Aceitar todos os cookies",
+    "acceptEssential": "Apenas cookies essenciais"
+  },
+  "favorites": {
+    "seoTitle": "Favoritos - Glamzo",
+    "seoDesc": "Os teus salões e serviços favoritos na Glamzo.",
+    "back": "Voltar",
+    "title": "Os Meus Favoritos",
+    "subtitle": "Acesso rápido aos seus salões preferidos.",
+    "loginTitle": "Inicie sessão",
+    "loginDesc": "Precisa estar autenticado para guardar e ver os seus favoritos.",
+    "loginBtn": "Fazer Login",
+    "emptyTitle": "Nenhum Favorito Adicionado",
+    "emptyDesc": "Explore o nosso catálogo para encontrar os melhores espaços.",
+    "exploreBtn": "Explorar Salões"
+  },
+  "protectedRoute": {
+    "loadingSpace": "A preparar o seu espaço..."
+  },
+  "bookingModal": {
+    "sessionLabel": "Sessão",
+    "defaultClient": "Cliente",
+    "step1Title": "Selecionar Serviços",
+    "step2Title": "Escolher Profissional",
+    "step3Title": "Data de Atendimento",
+    "step4Title": "Horários Disponíveis",
+    "step5Title": "Método de Pagamento",
+    "step6Title": "Confirmar Reserva",
+    "loadingAgenda": "A carregar agenda...",
+    "confirmedTitle": "Marcação Confirmada!",
+    "confirmedDesc": "O seu lugar em {{shopName}} está garantido.",
+    "anyProfessional": "Qualquer Profissional",
+    "noSlots": "Sem horários disponíveis",
+    "payLocal": "Pagar no Local",
+    "payLocalDesc": "Dinheiro ou cartão no balcão.",
+    "payOnline": "Pagamento Online Seguro",
+    "payOnlineDesc": "Cartão, MBWay ou Apple Pay (Glamzo Pay).",
+    "totalToPay": "Total a Pagar",
+    "atTime": "às",
+    "promoCode": "Código Promocional",
+    "promoPlaceholder": "Insira o código",
+    "checking": "A verificar...",
+    "apply": "Aplicar",
+    "remove": "Remover",
+    "discountApplied": "Desconto de {{amount}} aplicado com sucesso!",
+    "notesLabel": "Observações para o salão",
+    "notesPlaceholder": "Ex: Preciso de sair rápido...",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "continue": "Continuar",
+    "confirmBooking": "Confirmar Reserva",
+    "errSelectServices": "Selecione pelo menos um serviço.",
+    "errSelectDate": "Selecione uma data.",
+    "errSelectTime": "Selecione uma hora.",
+    "errSlotTaken": "Este horário acabou de ser reservado. Por favor, escolha outra hora.",
+    "errNoOnlinePay": "A loja não tem pagamentos online configurados.",
+    "errProcess": "Falha ao processar agendamento. Tente novamente."
+  },
+  "partnerTabs": {
+    "reservationsTitle": "Todas as Reservas",
+    "reservationsSubtitle": "Histórico completo e próximas marcações.",
+    "filterToday": "Hoje",
+    "filterYesterday": "Ontem",
+    "filterWeek": "Esta Semana",
+    "filterMonth": "Este Mês",
+    "filterPending": "Pendentes",
+    "filterAll": "Todas",
+    "filterCustom": "Personalizado",
+    "noBookings": "Sem reservas",
+    "noBookingsFilter": "Nenhuma marcação encontrada para este filtro.",
+    "colDateTime": "Data & Hora",
+    "colClient": "Cliente",
+    "colService": "Serviço",
+    "colProfessional": "Profissional",
+    "colStatus": "Estado",
+    "colValue": "Valor",
+    "manualClient": "Cliente Manual",
+    "noEmail": "Sem e-mail",
+    "customService": "Serviço Personalizado",
+    "statusCompleted": "Concluído",
+    "statusCancelled": "Cancelado",
+    "statusPending": "Pendente",
+    "statusConfirmed": "Confirmado",
+    "messagesTab": "Mensagens",
+    "disputesTab": "Disputas",
+    "websiteTitle": "Website & QR Code",
+    "websiteSubtitle": "A sua página pública e ferramentas de partilha.",
+    "storeLinkTitle": "Link da Loja",
+    "storeLinkDesc": "Partilhe este link no seu Instagram, Facebook ou WhatsApp.",
+    "copyLink": "Copiar Link",
+    "qrTitle": "QR Code Oficial",
+    "qrDesc": "Imprima ou exiba no balcão para marcações rápidas.",
+    "downloadQr": "Descarregar QR Code",
+    "qrScans": "QR Scans",
+    "pageViews": "Visualizações"
   }
 }

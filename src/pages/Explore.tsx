@@ -548,8 +548,8 @@ export default function Explore() {
     }
   ];
 
-  let seoTitle = t('explore.exploreTitle') + " | Glamzo - Agendamentos de Beleza";
-  let seoDesc = "Encontre e marque online nos melhores salões de beleza, cabeleireiros, barbeiros e spas perto de si. Marcação 24/7.";
+  let seoTitle = `${t('explore.exploreTitle')} | ${t('explore.seoTitleSuffix', 'Glamzo - Agendamentos de Beleza')}`;
+  let seoDesc = t('explore.seoDesc', 'Encontre e marque online nos melhores salões de beleza, cabeleireiros, barbeiros e spas perto de si. Marcação 24/7.');
   let seoH1 = t('explore.exploreTitle', 'Explorar Salões e Profissionais de Beleza');
 
   if (categorySlug && citySlug) {

@@ -19,6 +19,7 @@ import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
 import { useLocalizedNavigate } from './hooks/useLocalizedNavigate';
+import { NON_DEFAULT_LANGS, stripLangPrefix } from './utils/languages';
 
 const FinanceSettingsTab = lazyWithRetry(() => import('./pages/partner/tabs/FinanceSettingsTab'));
 const PayoutsHistoryTab = lazyWithRetry(() => import('./pages/partner/tabs/PayoutsHistoryTab'));
@@ -140,12 +141,7 @@ function SessionGuard() {
 
   useEffect(() => {
     if (loading || !user || !profile) return;
-    let path = location.pathname;
-    const pathParts = path.split('/');
-    if (pathParts[1] && ['pt', 'en', 'es', 'fr'].includes(pathParts[1])) {
-      path = '/' + pathParts.slice(2).join('/');
-    }
-    if (path === '//' || path === '') path = '/';
+    const path = stripLangPrefix(location.pathname);
     
     const isAuthPage = ['/login', '/partner/login', '/admin/login', '/partner/signup', '/signup'].includes(path);
     
@@ -208,12 +204,7 @@ function GlobalRoleEnforcer() {
 
   useEffect(() => {
     if (loading || !user || !profile) return;
-    let path = location.pathname;
-    const pathParts = path.split('/');
-    if (pathParts[1] && ['pt', 'en', 'es', 'fr'].includes(pathParts[1])) {
-      path = '/' + pathParts.slice(2).join('/');
-    }
-    if (path === '//' || path === '') path = '/';
+    const path = stripLangPrefix(location.pathname);
     
     const isPartnerRoute = path.startsWith('/partner') || path.startsWith('/setup') || path.startsWith('/dashboard');
     const isStaffRoute = path.startsWith('/staff');
@@ -271,7 +262,7 @@ export default function App() {
           <GlobalRoleEnforcer />
           <GlobalIntentHandler />
           <ProfileCompletionGuard />
-          <div id="glamzo-app-root" className="min-h-screen bg-[#fafbfc] text-slate-900 flex flex-col font-sans selection:bg-purple-200 selection:text-purple-900 relative overflow-hidden">
+          <div id="glamzo-app-root" className="min-h-screen bg-[#fafbfc] text-slate-900 flex flex-col font-sans selection:bg-purple-200 selection:text-purple-900 relative overflow-x-clip">
             <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-purple-600 to-rose-450 z-50" />
             <Navbar />
             <main className="flex-1 w-full">
@@ -351,14 +342,15 @@ export default function App() {
                     <Route path="/:slug" element={<BusinessDetail />} />
                     <Route path="*" element={<NotFoundScreen />} />
                   </Route>
-                  {['en', 'es', 'fr'].map(lang => (
+                  {NON_DEFAULT_LANGS.map(lang => (
                   <React.Fragment key={lang}>
                   <Route path={`/${lang}`} element={<LanguageUpdater />}>
                     <Route path="" element={<Home />} />
                     <Route path="explore" element={<Explore />} />
                     <Route path="explore/:citySlug" element={<Explore />} />
                     <Route path="categoria/:categorySlug" element={<Explore />} />
-                  <Route path="explore/:citySlug/:categorySlug" element={<Explore />} />
+                    <Route path="explore/:citySlug/:categorySlug" element={<Explore />} />
+                    <Route path="salon-booking-software" element={<SalonBookingSoftware />} />
                     <Route path="favorites" element={<Favorites />} />
                     <Route path="login" element={<Login />} />
                     <Route path="signup" element={<Signup />} />

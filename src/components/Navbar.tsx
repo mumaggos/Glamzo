@@ -7,6 +7,8 @@ import { useAuth } from '../hooks/useAuth';
 import { User, LogOut, Briefcase, Search, Heart, Home as HomeIcon } from 'lucide-react';
 import GlamzoLogo from './GlamzoLogo';
 import { useTranslation } from 'react-i18next';
+import { stripLangPrefix } from '../utils/languages';
+import LanguageSwitcher from './LanguageSwitcher';
 
 export default function Navbar() {
   const { user, profile, signOut } = useAuth();
@@ -14,8 +16,9 @@ export default function Navbar() {
   const location = useLocation();
   const { t } = useTranslation();
 
-  const isDashboardOrAdmin = location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/admin') || location.pathname.startsWith('/staff') || location.pathname.startsWith('/partner/dashboard') || location.pathname.startsWith('/chamadas');
-  const isPartnerPage = location.pathname.startsWith('/partner');
+  const cleanPath = stripLangPrefix(location.pathname);
+  const isDashboardOrAdmin = cleanPath.startsWith('/dashboard') || cleanPath.startsWith('/admin') || cleanPath.startsWith('/staff') || cleanPath.startsWith('/partner/dashboard') || cleanPath.startsWith('/chamadas');
+  const isPartnerPage = cleanPath.startsWith('/partner');
   const isDarkNavbar = false; // Force light navbar everywhere to match site's style
 
   const getProfileTargetRoute = (): string => {
@@ -49,10 +52,10 @@ export default function Navbar() {
               : 'bg-white/80 border-b border-slate-100 text-slate-800'
           } backdrop-blur-md transition-colors`}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-2">
             {/* Logo */}
-            <LocalizedLink to="/">
-              <GlamzoLogo size={32} withText={true} forceDark={!isDarkNavbar} />
+            <LocalizedLink to="/" className="shrink-0">
+              <GlamzoLogo size={28} withText={true} forceDark={!isDarkNavbar} />
             </LocalizedLink>
 
             {/* Middle Links - Desktop */}
@@ -89,7 +92,8 @@ export default function Navbar() {
             </div>
 
             {/* Auth section */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+              <LanguageSwitcher variant="header" />
               <PushNotificationManager />
               <InstallAppButton />
               {user ? (
@@ -141,16 +145,16 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <LocalizedLink
                     to={isPartnerPage ? "/partner/login" : "/login"}
-                    className={`text-xs sm:text-sm px-3.5 py-2 ${isDarkNavbar ? 'text-slate-300 hover:text-white' : 'text-slate-650 hover:text-slate-900'} transition-all font-medium`}
+                    className={`whitespace-nowrap text-[11px] sm:text-sm px-2 sm:px-3.5 py-1.5 sm:py-2 ${isDarkNavbar ? 'text-slate-300 hover:text-white' : 'text-slate-650 hover:text-slate-900'} transition-all font-medium`}
                   >
                     {t('navbar.signIn')}
                   </LocalizedLink>
                   <LocalizedLink
                     to={isPartnerPage ? "/partner/signup" : "/signup"}
-                    className="text-xs sm:text-sm bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl font-semibold shadow-md shadow-purple-950/20 transition-all hover:scale-[1.01]"
+                    className="whitespace-nowrap text-[11px] sm:text-sm bg-purple-600 hover:bg-purple-700 text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl font-semibold shadow-md shadow-purple-950/20 transition-all hover:scale-[1.01]"
                   >
                     {isPartnerPage ? t('navbar.register') : t('navbar.createAccount')}
                   </LocalizedLink>

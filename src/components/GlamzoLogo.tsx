@@ -40,7 +40,7 @@ export default function GlamzoLogo({
   );
 
   return (
-    <div className={`inline-flex items-center gap-3 ${className}`}>
+    <div className={`inline-flex items-center gap-2 sm:gap-3 shrink-0 ${className}`}>
       {customStyles}
       
       <div 
@@ -109,7 +109,7 @@ export default function GlamzoLogo({
       </div>
 
       {withText && (
-        <span className={`text-xl font-display font-black tracking-[0.2em] uppercase leading-none drop-shadow-sm ${forceDark ? 'text-slate-900' : 'text-slate-100'}`}>
+        <span className={`text-base sm:text-xl font-display font-black tracking-[0.12em] sm:tracking-[0.2em] uppercase leading-none drop-shadow-sm whitespace-nowrap ${forceDark ? 'text-slate-900' : 'text-slate-100'}`}>
           Glamzo<span className="text-purple-500 font-black">.</span>
         </span>
       )}

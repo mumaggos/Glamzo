@@ -3,12 +3,14 @@ import { useOutletContext } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, CheckCircle2, Globe, QrCode, Download } from "lucide-react";
 import { Business } from "../../../types";
+import { useTranslation } from "react-i18next";
 
 interface PartnerContextType {
   business: Business | null;
 }
 
 export default function StoreAssetsTab() {
+  const { t } = useTranslation();
   const { business } = useOutletContext<PartnerContextType>();
   const [copied, setCopied] = useState(false);
 
@@ -53,10 +55,10 @@ export default function StoreAssetsTab() {
       <div className="border-b border-slate-100 pb-5 text-left">
         <h3 className="text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
           <Globe className="w-6 h-6 text-purple-500" />
-          <span>Website & QR Code</span>
+          <span>{t('partnerTabs.websiteTitle', 'Website & QR Code')}</span>
         </h3>
         <p className="text-sm text-slate-500 mt-1">
-          A sua página pública e ferramentas de partilha.
+          {t('partnerTabs.websiteSubtitle', 'A sua página pública e ferramentas de partilha.')}
         </p>
       </div>
 
@@ -67,9 +69,9 @@ export default function StoreAssetsTab() {
           <div className="w-16 h-16 bg-purple-50 rounded-full flex items-center justify-center mb-2">
             <Globe className="w-8 h-8 text-purple-600" />
           </div>
-          <h4 className="font-extrabold text-lg text-slate-900">Link da Loja</h4>
+          <h4 className="font-extrabold text-lg text-slate-900">{t('partnerTabs.storeLinkTitle', 'Link da Loja')}</h4>
           <p className="text-sm text-slate-500 max-w-[250px]">
-            Partilhe este link no seu Instagram, Facebook ou WhatsApp.
+            {t('partnerTabs.storeLinkDesc', 'Partilhe este link no seu Instagram, Facebook ou WhatsApp.')}
           </p>
           
           <div className="flex items-center gap-2 mt-4 w-full max-w-sm">
@@ -79,7 +81,7 @@ export default function StoreAssetsTab() {
             <button
               onClick={copyToClipboard}
               className="bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-xl transition flex items-center justify-center shrink-0 shadow-sm"
-              title="Copiar Link"
+              title={t('partnerTabs.copyLink', 'Copiar Link')}
             >
               {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
             </button>
@@ -91,9 +93,9 @@ export default function StoreAssetsTab() {
           <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mb-2">
             <QrCode className="w-8 h-8 text-rose-600" />
           </div>
-          <h4 className="font-extrabold text-lg text-slate-900">QR Code Oficial</h4>
+          <h4 className="font-extrabold text-lg text-slate-900">{t('partnerTabs.qrTitle', 'QR Code Oficial')}</h4>
           <p className="text-sm text-slate-500 max-w-[250px]">
-            Imprima ou exiba no balcão para marcações rápidas.
+            {t('partnerTabs.qrDesc', 'Imprima ou exiba no balcão para marcações rápidas.')}
           </p>
 
           <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mt-2">
@@ -111,15 +113,15 @@ export default function StoreAssetsTab() {
             onClick={downloadQR}
             className="mt-2 text-sm font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-5 py-2.5 rounded-xl transition flex items-center gap-2"
           >
-            <Download className="w-4 h-4" /> Descarregar QR Code
+            <Download className="w-4 h-4" /> {t('partnerTabs.downloadQr', 'Descarregar QR Code')}
           </button>
           <div className="w-full bg-rose-50 border border-rose-100 rounded-xl p-4 mt-4 flex items-center justify-between">
             <div className="text-left">
-              <span className="block text-[10px] font-black uppercase tracking-widest text-rose-500">QR Scans</span>
+              <span className="block text-[10px] font-black uppercase tracking-widest text-rose-500">{t('partnerTabs.qrScans', 'QR Scans')}</span>
               <span className="text-xl font-black text-rose-700">{(business as any).qr_scans_count || 0}</span>
             </div>
             <div className="text-right flex flex-col items-end">
-              <span className="block text-[10px] font-black uppercase tracking-widest text-purple-500">Page Views</span>
+              <span className="block text-[10px] font-black uppercase tracking-widest text-purple-500">{t('partnerTabs.pageViews', 'Page Views')}</span>
               <span className="text-xl font-black text-purple-700">{(business as any).page_views || 0}</span>
             </div>
           </div>

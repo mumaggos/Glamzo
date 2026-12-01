@@ -135,7 +135,9 @@ function toSlug(str) {
   for (const r of baseRoutes) {
     routesSet.add(r);
     if (r === '/' || r === '/explore' || r === '/partner') {
-      routesSet.add(`/en${r === '/' ? '' : r}`);
+      for (const l of ['en', 'es', 'fr', 'de', 'nl', 'it']) {
+        routesSet.add(`/${l}${r === '/' ? '' : r}`);
+      }
     }
   }
   for (const slug of activeSlugs) {
@@ -180,8 +182,17 @@ function toSlug(str) {
           const context = await browser.createBrowserContext();
           const page = await context.newPage();
           try {
+            const acceptLangMap = {
+              '/en': 'en-US,en;q=0.9',
+              '/es': 'es-ES,es;q=0.9',
+              '/fr': 'fr-FR,fr;q=0.9',
+              '/de': 'de-DE,de;q=0.9',
+              '/nl': 'nl-NL,nl;q=0.9',
+              '/it': 'it-IT,it;q=0.9',
+            };
+            const matchedPrefix = Object.keys(acceptLangMap).find((p) => route === p || route.startsWith(`${p}/`));
             await page.setExtraHTTPHeaders({
-              'Accept-Language': route.startsWith('/en') ? 'en-US,en;q=0.9' : 'pt-PT,pt;q=0.9'
+              'Accept-Language': matchedPrefix ? acceptLangMap[matchedPrefix] : 'pt-PT,pt;q=0.9'
             });
             await page.setRequestInterception(true);
             page.on('request', (req) => {
@@ -206,7 +217,10 @@ function toSlug(str) {
             ).catch(() => {});
             await new Promise(resolve => setTimeout(resolve, 400));
 
-            const html = await page.content();
+            let html = await page.content();
+            html = html
+              .replace(/<script[^>]+src=["']https:\/\/maps\.googleapis\.com\/[^"']*["'][^>]*>\s*<\/script>/gi, '')
+              .replace(/<style id="_goober">[\s\S]*?<\/style>/gi, '');
             const hasTitle = /<title[^>]*>[^<]+<\/title>/i.test(html);
             if (!hasTitle) {
               console.warn(`Skipping incomplete prerender (missing <title>) for ${route}`);

@@ -3,6 +3,11 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpBackend from 'i18next-http-backend';
 
+import { SUPPORTED_LANGS } from './utils/languages';
+
+const BOT_UA_REGEX = /bot|crawl|spider|slurp|bing|google|yandex|duckduck|baidu|applebot|headless|lighthouse/i;
+const isBotUserAgent = typeof navigator !== 'undefined' && BOT_UA_REGEX.test(navigator.userAgent || '');
+
 i18n
   .use(HttpBackend)
   .use(LanguageDetector)
@@ -12,12 +17,13 @@ i18n
       loadPath: '/locales/{{lng}}/{{ns}}.json',
     },
     detection: {
-      order: ["path", "localStorage", "cookie"],
+      order: isBotUserAgent ? ["path"] : ["path", "localStorage", "cookie", "navigator"],
       lookupFromPathIndex: 0,
-      caches: ['localStorage', 'cookie']
+      caches: isBotUserAgent ? [] : ['localStorage', 'cookie']
     },
     fallbackLng: 'pt',
-    supportedLngs: ['pt', 'en', 'es', 'fr'],
+    supportedLngs: [...SUPPORTED_LANGS],
+    load: 'languageOnly',
     nonExplicitSupportedLngs: true,
     interpolation: {
       escapeValue: false

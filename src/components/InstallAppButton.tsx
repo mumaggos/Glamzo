@@ -66,11 +66,12 @@ export const InstallAppButton = () => {
     <>
       <button
         onClick={handleInstallClick}
-        className="flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs sm:text-sm font-medium rounded-full hover:shadow-lg hover:shadow-purple-500/30 transition-all active:scale-95"
+        aria-label="Instalar App"
+        title="Instalar App"
+        className="flex items-center gap-1.5 p-1.5 sm:px-4 sm:py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs sm:text-sm font-medium rounded-full hover:shadow-lg hover:shadow-purple-500/30 transition-all active:scale-95 shrink-0"
       >
         <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         <span className="hidden sm:inline">Instalar App</span>
-        <span className="sm:hidden">Instalar</span>
       </button>
 
       {showIosInstructions && createPortal(

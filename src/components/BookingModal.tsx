@@ -5,6 +5,8 @@ import {  } from 'react-router-dom';
 import SecurityBadge from './SecurityBadge';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
 import { formatCurrency } from '../utils/currency';
+import { useTranslation } from 'react-i18next';
+import { getLanguageMeta } from '../utils/languages';
 import {
   X, Calendar, Clock, User, CreditCard, Check, 
   ChevronRight, ArrowLeft, Loader2, Sparkles, Smile, ShieldCheck, AlertCircle 
@@ -23,6 +25,8 @@ interface BookingModalProps {
 const BookingModal = React.memo(function BookingModal({
   isOpen, onClose, business, services, user, profile, initialSelectedService
 }: BookingModalProps) {
+  const { t, i18n } = useTranslation();
+  const { htmlLang } = getLanguageMeta(i18n.language);
   const navigate = useLocalizedNavigate();
   const [promoCode, setPromoCode] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<any>(null);
@@ -98,8 +102,8 @@ const [step, setStep] = useState(1);
     const d = new Date(); d.setDate(d.getDate() + i); return d;
   }), []);
 
-  const getWeekdayName = (date: Date) => ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'][date.getDay()];
-  const getMonthName = (date: Date) => ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][date.getMonth()];
+  const getWeekdayName = (date: Date) => new Intl.DateTimeFormat(htmlLang, { weekday: 'short' }).format(date).replace('.', '').toUpperCase();
+  const getMonthName = (date: Date) => new Intl.DateTimeFormat(htmlLang, { month: 'short' }).format(date).replace('.', '');
   const timeToMinutes = (timeStr: string) => { const [h, m] = (timeStr || "").split(':').map(Number); return h * 60 + m; };
   const minutesToTime = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 
@@ -313,12 +317,12 @@ const handleConfirmReservation = async () => {
         }
       }
 
-      if (!isAvailableNow) throw new Error('Este horário acabou de ser reservado ou bloqueado. Por favor, escolha outra hora.');
+      if (!isAvailableNow) throw new Error(t('bookingModal.errSlotTaken', 'Este horário acabou de ser reservado ou bloqueado. Por favor, escolha outra hora.'));
       
       const currentAvailable = availableSlots;
       const matchedSlot = currentAvailable.find(s => s.start === selectedTime);
 
-      if (!matchedSlot) throw new Error('Este horário acabou de ser reservado por outro utilizador. Por favor escolha outra hora.');
+      if (!matchedSlot) throw new Error(t('bookingModal.errSlotTaken', 'Este horário acabou de ser reservado por outro utilizador. Por favor escolha outra hora.'));
 
       const finalStaffId = selectedStaff === 'any' ? (finalStaffIdForBooking || matchedSlot?.assignedStaffId) : selectedStaff.id;
       
@@ -376,7 +380,7 @@ const handleConfirmReservation = async () => {
       if (paymentMethod === 'stripe') {
         try {
           if (!business.stripe_account_id) {
-            throw new Error("A loja não tem pagamentos online configurados.");
+            throw new Error(t('bookingModal.errNoOnlinePay', "A loja não tem pagamentos online configurados."));
           }
           const { data: sessionData } = await supabase.auth.getSession();
           const token = sessionData?.session?.access_token;
@@ -426,7 +430,7 @@ const handleConfirmReservation = async () => {
       setSuccessBooking(data);
       setTimeout(() => { onClose(); navigate('/account'); }, 1500);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Falha ao processar agendamento. Tente novamente.');
+      setErrorMsg(err.message || t('bookingModal.errProcess', 'Falha ao processar agendamento. Tente novamente.'));
     } finally {
       setSubmitting(false);
     }
@@ -441,28 +445,28 @@ const handleConfirmReservation = async () => {
         <div className="bg-slate-900 text-white px-6 py-5 flex justify-between items-center shrink-0">
           <div>
             <span className="text-[10px] bg-purple-600 px-2 py-1 rounded-md uppercase tracking-widest font-black text-white/90 shadow-inner">
-              Sessão: {profile?.full_name?.split(' ')[0] || "Cliente"}
+              {t('bookingModal.sessionLabel', 'Sessão')}: {profile?.full_name?.split(' ')[0] || t('bookingModal.defaultClient', 'Cliente')}
             </span>
             <h3 className="text-xl font-black tracking-tight mt-2">
-              {step === 1 && 'Selecionar Serviços'}
-              {step === 2 && 'Escolher Profissional'}
-              {step === 3 && 'Data de Atendimento'}
-              {step === 4 && 'Horários Disponíveis'}
-              {step === 5 && 'Método de Pagamento'}
-              {step === 6 && 'Confirmar Reserva'}
+              {step === 1 && t('bookingModal.step1Title', 'Selecionar Serviços')}
+              {step === 2 && t('bookingModal.step2Title', 'Escolher Profissional')}
+              {step === 3 && t('bookingModal.step3Title', 'Data de Atendimento')}
+              {step === 4 && t('bookingModal.step4Title', 'Horários Disponíveis')}
+              {step === 5 && t('bookingModal.step5Title', 'Método de Pagamento')}
+              {step === 6 && t('bookingModal.step6Title', 'Confirmar Reserva')}
             </h3>
           </div>
           <button onClick={onClose} className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"><X className="w-5 h-5" /></button>
         </div>
 
         {loadingMetadata && (
-          <div className="flex-1 py-20 flex flex-col items-center justify-center gap-4 bg-white"><Loader2 className="w-10 h-10 text-purple-600 animate-spin" /><span className="font-bold text-slate-500">A carregar agenda...</span></div>
+          <div className="flex-1 py-20 flex flex-col items-center justify-center gap-4 bg-white"><Loader2 className="w-10 h-10 text-purple-600 animate-spin" /><span className="font-bold text-slate-500">{t('bookingModal.loadingAgenda', 'A carregar agenda...')}</span></div>
         )}
 
         {!loadingMetadata && successBooking && (
           <div className="flex-1 overflow-y-auto p-8 text-center space-y-6 bg-white flex flex-col items-center justify-center">
             <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center border border-emerald-100 shadow-lg"><ShieldCheck className="w-10 h-10" /></div>
-            <div className="space-y-2"><h4 className="text-2xl font-black text-slate-800">Marcação Confirmada!</h4><p className="text-sm text-slate-500 max-w-md mx-auto">O seu lugar em <strong>{business.name}</strong> está garantido.</p></div>
+            <div className="space-y-2"><h4 className="text-2xl font-black text-slate-800">{t('bookingModal.confirmedTitle', 'Marcação Confirmada!')}</h4><p className="text-sm text-slate-500 max-w-md mx-auto">{t('bookingModal.confirmedDesc', { shopName: business.name, defaultValue: `O seu lugar em ${business.name} está garantido.` })}</p></div>
           </div>
         )}
 
@@ -501,7 +505,7 @@ const handleConfirmReservation = async () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div onClick={() => { setSelectedStaff('any'); setSelectedTime(null); }} className={`p-4 rounded-2xl border cursor-pointer flex flex-col items-center justify-center text-center gap-2 h-32 bg-white shadow-sm ${selectedStaff === 'any' ? 'border-purple-500 ring-2 ring-purple-500/20' : 'border-slate-200 hover:border-purple-300'}`}>
                     <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center"><Sparkles className="w-6 h-6 text-purple-500" /></div>
-                    <span className="font-bold text-sm">Qualquer Profissional</span>
+                    <span className="font-bold text-sm">{t('bookingModal.anyProfessional', 'Qualquer Profissional')}</span>
                   </div>
                   {(staff || []).map(s => (
                     <div key={s.id} onClick={() => { setSelectedStaff(s); setSelectedTime(null); }} className={`p-4 rounded-2xl border cursor-pointer flex flex-col items-center justify-center text-center gap-2 h-32 bg-white shadow-sm ${selectedStaff?.id === s.id ? 'border-purple-500 ring-2 ring-purple-500/20' : 'border-slate-200 hover:border-purple-300'}`}>
@@ -531,7 +535,7 @@ const handleConfirmReservation = async () => {
               {step === 4 && (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                   {availableSlots.length === 0 ? (
-                    <div className="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200"><Clock className="w-8 h-8 text-slate-400 mx-auto mb-2"/><p className="font-bold text-slate-700">Sem horários disponíveis</p></div>
+                    <div className="col-span-full p-8 text-center bg-white rounded-2xl border border-slate-200"><Clock className="w-8 h-8 text-slate-400 mx-auto mb-2"/><p className="font-bold text-slate-700">{t('bookingModal.noSlots', 'Sem horários disponíveis')}</p></div>
                   ) : (
                     (availableSlots || []).map(slot => (
                       <div key={slot.start} onClick={() => setSelectedTime(slot.start)} className={`p-3 rounded-xl border text-center cursor-pointer font-bold transition-all ${selectedTime === slot.start ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-white border-slate-200 hover:border-purple-400 text-slate-700'}`}>
@@ -547,8 +551,8 @@ const handleConfirmReservation = async () => {
                   <div onClick={() => setPaymentMethod('local')} className={`p-5 rounded-2xl border cursor-pointer bg-white shadow-sm flex items-center gap-4 ${paymentMethod === 'local' ? 'border-purple-500 ring-2 ring-purple-500/20' : 'border-slate-200 hover:border-purple-300'}`}>
                     <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center shrink-0"><Smile className="w-6 h-6 text-slate-600" /></div>
                     <div className="flex-1">
-                      <div className="flex justify-between items-center"><h4 className="font-black text-slate-900 text-sm">Pagar no Local</h4></div>
-                      <p className="text-xs text-slate-500 mt-1">Dinheiro ou MBWay no balcão.</p>
+                      <div className="flex justify-between items-center"><h4 className="font-black text-slate-900 text-sm">{t('bookingModal.payLocal', 'Pagar no Local')}</h4></div>
+                      <p className="text-xs text-slate-500 mt-1">{t('bookingModal.payLocalDesc', 'Dinheiro ou cartão no balcão.')}</p>
 
                     </div>
                   </div>
@@ -556,8 +560,8 @@ const handleConfirmReservation = async () => {
                     <div onClick={() => setPaymentMethod('stripe')} className={`p-5 rounded-2xl border cursor-pointer bg-white shadow-sm flex items-center gap-4 ${paymentMethod === 'stripe' ? 'border-purple-500 ring-2 ring-purple-500/20' : 'border-slate-200 hover:border-purple-300'}`}>
                       <div className="w-12 h-12 bg-purple-50 rounded-full flex items-center justify-center shrink-0"><CreditCard className="w-6 h-6 text-purple-600" /></div>
                       <div className="flex-1">
-                        <div className="flex justify-between items-center"><h4 className="font-black text-slate-900 text-sm">Pagamento Online Seguro</h4><div className="inline-flex items-center gap-1 bg-gradient-to-r from-purple-500 to-emerald-500 text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm animate-pulse-soft"><Sparkles className="w-3 h-3" /> +50 PTS</div></div>
-                        <p className="text-xs text-slate-500 mt-1">Cartão, MBWay ou Apple Pay (Glamzo Pay).</p>
+                        <div className="flex justify-between items-center"><h4 className="font-black text-slate-900 text-sm">{t('bookingModal.payOnline', 'Pagamento Online Seguro')}</h4><div className="inline-flex items-center gap-1 bg-gradient-to-r from-purple-500 to-emerald-500 text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm animate-pulse-soft"><Sparkles className="w-3 h-3" /> +50 PTS</div></div>
+                        <p className="text-xs text-slate-500 mt-1">{t('bookingModal.payOnlineDesc', 'Cartão, MBWay ou Apple Pay (Glamzo Pay).')}</p>
 
                       </div>
                     </div>
@@ -571,10 +575,10 @@ const handleConfirmReservation = async () => {
                   <div className="flex justify-between items-center pb-4 border-b border-slate-100">
                     <div>
                       <h4 className="font-black text-slate-900 text-lg">{business.name}</h4>
-                      <p className="text-xs text-slate-500">{selectedDate?.toLocaleDateString()} às {selectedTime}</p>
+                      <p className="text-xs text-slate-500">{selectedDate?.toLocaleDateString(htmlLang)} {t('bookingModal.atTime', 'às')} {selectedTime}</p>
                     </div>
                     <div className="text-right">
-                      <span className="block text-xs font-bold text-slate-400 uppercase">Total a Pagar</span>
+                      <span className="block text-xs font-bold text-slate-400 uppercase">{t('bookingModal.totalToPay', 'Total a Pagar')}</span>
                       {appliedPromo ? (
                         <>
                           <span className="text-sm font-bold text-slate-400 line-through mr-2">{formatCurrency(totalServicesPrice, business?.currency)}</span>
@@ -586,31 +590,31 @@ const handleConfirmReservation = async () => {
                     </div>
                   </div>
                   <div className="pt-2 pb-4 border-b border-slate-100">
-                     <label className="text-xs font-bold text-slate-500 uppercase mb-2 block">Código Promocional</label>
+                     <label className="text-xs font-bold text-slate-500 uppercase mb-2 block">{t('bookingModal.promoCode', 'Código Promocional')}</label>
                      <div className="flex gap-2">
-                       <input value={promoCode} onChange={e => setPromoCode(e.target.value)} disabled={!!appliedPromo} placeholder="Insira o código" className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 text-sm font-bold uppercase outline-none focus:border-purple-500 disabled:opacity-50" />
+                       <input value={promoCode} onChange={e => setPromoCode(e.target.value)} disabled={!!appliedPromo} placeholder={t('bookingModal.promoPlaceholder', 'Insira o código')} className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 text-sm font-bold uppercase outline-none focus:border-purple-500 disabled:opacity-50" />
                        {!appliedPromo ? (
-                         <button onClick={handleApplyPromo} disabled={validatingPromo || !promoCode.trim()} className="bg-slate-900 hover:bg-black text-white px-4 rounded-xl font-bold text-sm transition-colors disabled:opacity-50">{validatingPromo ? 'A verificar...' : 'Aplicar'}</button>
+                         <button onClick={handleApplyPromo} disabled={validatingPromo || !promoCode.trim()} className="bg-slate-900 hover:bg-black text-white px-4 rounded-xl font-bold text-sm transition-colors disabled:opacity-50">{validatingPromo ? t('bookingModal.checking', 'A verificar...') : t('bookingModal.apply', 'Aplicar')}</button>
                        ) : (
-                         <button onClick={() => { setAppliedPromo(null); setPromoCode(''); }} className="bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 rounded-xl font-bold text-sm transition-colors border border-rose-200">Remover</button>
+                         <button onClick={() => { setAppliedPromo(null); setPromoCode(''); }} className="bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 rounded-xl font-bold text-sm transition-colors border border-rose-200">{t('bookingModal.remove', 'Remover')}</button>
                        )}
                      </div>
                      {appliedPromo && (
-                       <p className="text-xs font-bold text-emerald-600 mt-2 flex items-center gap-1"><Check className="w-3 h-3" /> Desconto de {appliedPromo.discount_percent ? `${appliedPromo.discount_percent}%` : `${formatCurrency(appliedPromo.discount_value, business?.currency)}`} aplicado com sucesso!</p>
+                       <p className="text-xs font-bold text-emerald-600 mt-2 flex items-center gap-1"><Check className="w-3 h-3" /> {t('bookingModal.discountApplied', { amount: appliedPromo.discount_percent ? `${appliedPromo.discount_percent}%` : `${formatCurrency(appliedPromo.discount_value, business?.currency)}` })}</p>
                      )}
                   </div>
                   <div className="space-y-2 pt-2">
 
-                    <label className="text-xs font-bold text-slate-500 uppercase">Observações para o salão</label>
-                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex: Preciso de sair rápido..." className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-purple-500" rows={2} />
+                    <label className="text-xs font-bold text-slate-500 uppercase">{t('bookingModal.notesLabel', 'Observações para o salão')}</label>
+                    <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('bookingModal.notesPlaceholder', 'Ex: Preciso de sair rápido...')} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-purple-500" rows={2} />
                   </div>
                 </div>
               )}
             </div>
 
             <div className="bg-white border-t border-slate-200 p-4 sm:p-6 flex gap-3 shrink-0">
-              {step > 1 ? <button onClick={() => setStep(step - 1)} className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">Voltar</button> : <button onClick={onClose} className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">Cancelar</button>}
-              {step < 6 ? <button onClick={() => { if (step === 1 && selectedServices.length === 0) return setErrorMsg('Selecione serviços'); if (step === 3 && !selectedDate) return setErrorMsg('Selecione uma data'); if (step === 4 && !selectedTime) return setErrorMsg('Selecione uma hora'); setStep(step + 1); setErrorMsg(null); }} className="flex-1 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2">Continuar <ChevronRight className="w-4 h-4" /></button> : <button onClick={handleConfirmReservation} disabled={submitting} className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl shadow-xl shadow-purple-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50">{submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />} Confirmar Reserva</button>}
+              {step > 1 ? <button onClick={() => setStep(step - 1)} className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">{t('bookingModal.back', 'Voltar')}</button> : <button onClick={onClose} className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">{t('bookingModal.cancel', 'Cancelar')}</button>}
+              {step < 6 ? <button onClick={() => { if (step === 1 && selectedServices.length === 0) return setErrorMsg(t('bookingModal.errSelectServices', 'Selecione pelo menos um serviço.')); if (step === 3 && !selectedDate) return setErrorMsg(t('bookingModal.errSelectDate', 'Selecione uma data.')); if (step === 4 && !selectedTime) return setErrorMsg(t('bookingModal.errSelectTime', 'Selecione uma hora.')); setStep(step + 1); setErrorMsg(null); }} className="flex-1 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2">{t('bookingModal.continue', 'Continuar')} <ChevronRight className="w-4 h-4" /></button> : <button onClick={handleConfirmReservation} disabled={submitting} className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl shadow-xl shadow-purple-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50">{submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />} {t('bookingModal.confirmBooking', 'Confirmar Reserva')}</button>}
             </div>
           </>
         )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
+import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, stripLangPrefix } from '../utils/languages';
 
 interface SeoHeadProps {
   title: string;
@@ -16,25 +17,15 @@ export default function SeoHead({ title, description, image, url, schema, noinde
   const ogDesc = description.length > 158 ? description.substring(0, 155) + '...' : description;
   const location = useLocation();
   const currentPath = location.pathname;
-  const supportedLangs = ['pt', 'en', 'es', 'fr'];
-  const pathParts = currentPath.split('/');
-  let basePath = currentPath;
-  
-  if (pathParts[1] && supportedLangs.includes(pathParts[1])) {
-    basePath = '/' + pathParts.slice(2).join('/');
-  }
-  
-  if (basePath === '//' || basePath === '') basePath = '/';
-  if (!basePath.startsWith('/')) basePath = '/' + basePath;
+  const basePath = stripLangPrefix(currentPath);
 
   const domain = 'https://www.glamzo.pt';
   const normalizedPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath;
   const ogUrl = url || `${domain}${normalizedPath}`;
   const ogImage = image || `${domain}/favicon-v2.svg`;
 
-  const currentLang = (pathParts[1] && supportedLangs.includes(pathParts[1])) ? pathParts[1] : 'pt';
-  const htmlLang = currentLang === 'pt' ? 'pt-PT' : currentLang === 'en' ? 'en-US' : currentLang === 'es' ? 'es-ES' : 'fr-FR';
-  const ogLocale = currentLang === 'pt' ? 'pt_PT' : currentLang === 'en' ? 'en_US' : currentLang === 'es' ? 'es_ES' : 'fr_FR';
+  const currentLang = getLangFromPath(currentPath);
+  const { htmlLang, ogLocale } = getLanguageMeta(currentLang);
 
   return (
     <Helmet>
@@ -60,12 +51,12 @@ export default function SeoHead({ title, description, image, url, schema, noinde
       <meta name="twitter:description" content={ogDesc} />
       <meta name="twitter:image" content={ogImage} />
 
-      {!noindex && supportedLangs.map((lang) => {
+      {!noindex && SUPPORTED_LANGS.map((lang) => {
         const langPrefix = lang === 'pt' ? '' : `/${lang}`;
         const href = `${domain}${langPrefix}${basePath === '/' ? '' : basePath}`;
-        
+
         const links = [];
-        
+
         if (lang === 'pt') {
           links.push(<link key="pt-PT" rel="alternate" hrefLang="pt-PT" href={href} />);
         } else if (lang === 'en') {
@@ -75,11 +66,11 @@ export default function SeoHead({ title, description, image, url, schema, noinde
         } else {
           links.push(<link key={lang} rel="alternate" hrefLang={lang} href={href} />);
         }
-        
+
         return links;
       })}
       {!noindex && <link rel="alternate" hrefLang="x-default" href={`${domain}${basePath}`} />}
-      
+
       {schema && (
         <script type="application/ld+json">
           {JSON.stringify(schema)}

@@ -1,15 +1,15 @@
 import { LocalizedLink } from '../components/LocalizedLink';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 export default function CookieBanner() {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     const hasConsented = localStorage.getItem('glamzo_cookie_consent');
     if (!hasConsented) {
-      // Delay showing the banner slightly for better UX
       const timer = setTimeout(() => setIsVisible(true), 1500);
       return () => clearTimeout(timer);
     }
@@ -39,26 +39,28 @@ export default function CookieBanner() {
             <div className="flex items-start gap-4 mb-4">
               <div className="text-2xl mt-1">🍪</div>
               <div>
-                <h3 className="font-bold text-slate-900 mb-1">Valorizamos a sua privacidade</h3>
+                <h3 className="font-bold text-slate-900 mb-1">{t('cookieBanner.title', 'Valorizamos a sua privacidade')}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Utilizamos cookies essenciais para o funcionamento seguro da plataforma. Poderemos usar também cookies analíticos para melhorar a sua experiência. 
-                  Consulte a nossa <LocalizedLink to="/politica-de-cookies" className="text-purple-600 font-medium hover:underline">Política de Cookies</LocalizedLink>.
+                  {t('cookieBanner.descPrefix', 'Utilizamos cookies essenciais para o funcionamento seguro da plataforma. Poderemos usar também cookies analíticos para melhorar a sua experiência. Consulte a nossa ')}{' '}
+                  <LocalizedLink to="/politica-de-cookies" className="text-purple-600 font-medium hover:underline">
+                    {t('cookieBanner.policyLink', 'Política de Cookies')}
+                  </LocalizedLink>.
                 </p>
               </div>
             </div>
-            
+
             <div className="flex flex-col gap-2 mt-4">
               <button
                 onClick={acceptAll}
                 className="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-xl transition-colors"
               >
-                Aceitar todos os cookies
+                {t('cookieBanner.acceptAll', 'Aceitar todos os cookies')}
               </button>
               <button
                 onClick={acceptEssential}
                 className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors"
               >
-                Apenas cookies essenciais
+                {t('cookieBanner.acceptEssential', 'Apenas cookies essenciais')}
               </button>
             </div>
           </div>

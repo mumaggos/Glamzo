@@ -377,7 +377,7 @@ export default function Partner() {
               </div>
               <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold shadow-sm">
                 <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.</span>
+                <span>{t('partnerPage.freeTrialBanner', '1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.')}</span>
               </div>
               <div className="mb-8 inline-block px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-lg text-purple-300 text-xs font-bold shadow-sm">
                 {t('partnerPage.lessThanCoffee', 'Apenas 0.16€ por dia — o software de gestão mais rentável de Portugal')}
@@ -468,7 +468,7 @@ export default function Partner() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">Software para Salões por Cidade</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">{t('partnerPage.citiesTitle', 'Software para Salões por Cidade')}</h2>
               <div className="flex flex-wrap gap-2">
                 {['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro', 'leiria', 'funchal'].map((city) => (
                   <LocalizedLink
@@ -482,7 +482,7 @@ export default function Partner() {
               </div>
             </div>
             <div>
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">Comparar & Recursos</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">{t('partnerPage.compareResourcesTitle', 'Comparar & Recursos')}</h2>
               <div className="flex flex-wrap gap-3 text-xs font-bold text-purple-700">
                 <LocalizedLink to="/alternativa-treatwell" className="hover:underline">Alternativa Treatwell</LocalizedLink>
                 <span className="text-slate-300">·</span>

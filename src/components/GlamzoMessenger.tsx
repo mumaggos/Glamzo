@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useLocation } from 'react-router-dom';
 import { MessageSquare, X, Send, Sparkles } from 'lucide-react';
+import { stripLangPrefix } from '../utils/languages';
 
 export default function GlamzoMessenger() {
   const location = useLocation();
@@ -58,20 +59,39 @@ export default function GlamzoMessenger() {
   }, []);
 
   useEffect(() => {
-    let slug = null;
-    if (location.pathname.startsWith('/business/')) slug = location.pathname.split('/business/')[1];
-    else if (location.pathname.startsWith('/store/')) slug = location.pathname.split('/store/')[1];
-    else if (location.pathname.split('/').length === 2 && location.pathname !== '/explore' && location.pathname !== '/favorites' && location.pathname !== '/login' && location.pathname !== '/signup') slug = location.pathname.split('/')[1];
+    const cleanPath = stripLangPrefix(location.pathname);
+    const reservedSegments = new Set([
+      'explore', 'explorar', 'favorites', 'login', 'signup', 'partner',
+      'account', 'admin', 'staff', 'dashboard', 'setup', 'sobre', 'sobre-nos',
+      'contactos', 'faq-cliente', 'faq-parceiro', 'termos', 'termos-e-condicoes',
+      'privacidade', 'politica-de-privacidade', 'politica-de-cookies',
+      'politica-de-cancelamentos', 'politica-de-pagamentos',
+      'seguranca-e-protecao-de-dados', 'calculadora-comissoes-salao',
+      'calculadora-lucro', 'salon-booking-software', 'update-password'
+    ]);
+
+    let slug: string | null = null;
+    if (cleanPath.startsWith('/business/')) slug = cleanPath.split('/business/')[1] || null;
+    else if (cleanPath.startsWith('/store/')) slug = cleanPath.split('/store/')[1] || null;
+    else {
+      const segs = cleanPath.split('/').filter(Boolean);
+      if (
+        segs.length === 1 &&
+        !reservedSegments.has(segs[0]) &&
+        !segs[0].startsWith('alternativa-') &&
+        !segs[0].startsWith('partner-local-')
+      ) {
+        slug = segs[0];
+      }
+    }
 
     if (slug) {
-       if (slug) {
-         supabase.from('businesses').select('id, owner_id').eq('slug', slug).single().then(({data}) => {
-            if (data) {
-               setBusinessId(data.id);
-               setOwnerId(data.owner_id);
-            }
-         });
-       }
+      supabase.from('businesses').select('id, owner_id').eq('slug', slug).maybeSingle().then(({ data }) => {
+        if (data) {
+          setBusinessId(data.id);
+          setOwnerId(data.owner_id);
+        }
+      });
     }
   }, [location.pathname]);
 
