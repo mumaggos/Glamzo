@@ -839,7 +839,17 @@
     "seoForSalonsDesc": "Ricevi prenotazioni online 24/7, riduci le assenze con i promemoria SMS e fatti trovare su Google senza commissioni.",
     "businessCtaPill": "Per Professionisti della Bellezza",
     "businessCtaTitle": "Fai crescere il tuo salone con Glamzo",
-    "businessCtaSubtitle": "Aumenta le prenotazioni e semplifica la gestione quotidiana."
+    "businessCtaSubtitle": "Aumenta le prenotazioni e semplifica la gestione quotidiana.",
+    "partnerHeroBadge": "Hai un salone o barbershop?",
+    "partnerHeroOffer": "1° mese gratis · 0% commissioni",
+    "partnerHeroCta": "Scopri Glamzo PRO",
+    "partnerBannerBadge": "Per Saloni, Barbieri e Centri Estetici",
+    "partnerBannerTitle": "Riempi l’agenda 24/7 con 0% di commissioni",
+    "partnerBannerDesc": "Gestisci il tuo salone con agenda online, promemoria automatici via SMS ed e-mail, pagamenti e visibilità su Google. 1° mese gratis, poi solo 4,99€/mese.",
+    "partnerBannerCtaPrimary": "Vai alla Pagina Partner",
+    "partnerBannerCtaSecondary": "Registra Salone Gratis",
+    "proBtnLabel": "Glamzo PRO (1° Mese Gratis)",
+    "registerSalonBtn": "Registra Salone"
   },
   "explore": {
     "wellness": "Wellness & Spa",
@@ -1021,5 +1031,36 @@
       "errFillAll": "Compila tutti i campi.",
       "pwdRecoverySent": "Istruzioni di recupero inviate alla tua email."
     }
+  },
+  "salonSoftware": {
+    "seoTitle": "Software Prenotazioni e Gestionale per Saloni | Glamzo",
+    "seoDesc": "Software gestionale e prenotazioni online per saloni di bellezza, parrucchieri e barbieri. 0% commissioni, 1° mese gratis.",
+    "badge": "Progettato per saloni e centri estetici",
+    "heroTitle": "Software Prenotazioni e Gestionale per Saloni",
+    "heroSubtitle": "Gestisci appuntamenti, clienti, servizi e il tuo salone in un’unica piattaforma semplice con 0% commissioni.",
+    "startFree": "Inizia Gratis",
+    "seePartnerDetails": "Vai alla Pagina Partner",
+    "noSetupFee": "Nessun costo di attivazione",
+    "easyToUse": "Facile da usare",
+    "webBased": "100% via web",
+    "problemTitle": "Stanco di gestionali complicati e commissioni alte?",
+    "problemDesc": "Cerchi un’alternativa più semplice alle piattaforme costose? Glamzo ti offre tutto ciò che serve per il tuo salone senza commissioni.",
+    "featuresTitle": "Gestione Semplice del Salone",
+    "featuresSubtitle": "Tutto il necessario per organizzare il lavoro quotidiano e attirare clienti.",
+    "f1Title": "Prenotazioni Online 24/7",
+    "f1Desc": "Accetta prenotazioni a qualsiasi ora tramite la pagina dedicata del tuo salone.",
+    "f2Title": "Gestisci gli Appuntamenti",
+    "f2Desc": "Un’agenda intuitiva per organizzare la giornata e i collaboratori senza stress.",
+    "f3Title": "Gestisci i Clienti",
+    "f3Desc": "Tieni traccia di storico, preferenze e promemoria automatici per ridurre le assenze.",
+    "f4Title": "Pagamenti Online Sicuri",
+    "f4Desc": "Incassa acconti in sicurezza e proteggi il tempo del tuo staff.",
+    "f5Title": "Fai Crescere il Salone",
+    "f5Desc": "Monitora le prestazioni, gestisci il team e aumenta il fatturato del salone.",
+    "f6Title": "Sistema Completo per il Beauty",
+    "f6Desc": "Dall’agenda ai pagamenti, una soluzione creata su misura per parrucchieri ed estetica.",
+    "bottomTitle": "Pronto a semplificare la gestione del tuo salone?",
+    "bottomDesc": "Unisciti ai professionisti che scelgono Glamzo PRO senza commissioni.",
+    "startFreeToday": "Inizia il 1° Mese Gratis"
   }
 }

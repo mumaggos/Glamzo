@@ -13,7 +13,7 @@ import {
   ArrowRight, Star, Zap, ChevronDown, CheckCircle2
 , Globe, MessageSquare, Users } from 'lucide-react';
 
-export default function Partner() {
+export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
   const { t } = useTranslation();
   const { user, profile } = useAuth();
   const navigate = useLocalizedNavigate();
@@ -21,7 +21,8 @@ export default function Partner() {
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const { seoRegion } = useParams<{ seoRegion: string }>();
+  const { seoRegion: paramRegion } = useParams<{ seoRegion: string }>();
+  const seoRegion = regionSlug || paramRegion;
   let dynamicPill = t("partnerPage.heroPill", "O Software N.º 1 para Beleza em Portugal");
   let dynamicTitle1 = t("partnerPage.partnerHeroTitle1", "Lote a sua agenda, ");
   let dynamicTitle2 = t("partnerPage.partnerHeroTitle2", "Multiplique o seu lucro.");
@@ -31,6 +32,9 @@ export default function Partner() {
     else if (seoRegion.includes("espana")) { dynamicPill = "El Software N.º 1 para Peluquerías en España"; dynamicTitle1 = "Llena tu agenda, "; dynamicTitle2 = "Multiplica tus beneficios."; }
     else if (seoRegion.includes("italia")) { dynamicPill = "Il Gestionale N.º 1 per Parrucchieri in Italia"; dynamicTitle1 = "Riempi la tua agenda, "; dynamicTitle2 = "Aumenta i tuoi guadagni."; }
     else if (seoRegion.includes("france")) { dynamicPill = "Le Logiciel N.º 1 pour Salons en France"; dynamicTitle1 = "Remplissez votre agenda, "; dynamicTitle2 = "Multipliez vos profits."; }
+    else if (seoRegion.includes("deutschland") || seoRegion.includes("germany")) { dynamicPill = "Die Nr. 1 Salon-Software in Deutschland"; dynamicTitle1 = "Voller Terminkalender, "; dynamicTitle2 = "mehr Gewinn."; }
+    else if (seoRegion.includes("nederland") || seoRegion.includes("netherlands")) { dynamicPill = "De Nr. 1 Salonsoftware in Nederland"; dynamicTitle1 = "Volle agenda, "; dynamicTitle2 = "meer winst."; }
+    else if (seoRegion.includes("belgie") || seoRegion.includes("belgique") || seoRegion.includes("belgium")) { dynamicPill = "De Nr. 1 Salonsoftware in België / Belgique"; dynamicTitle1 = "Volle agenda, "; dynamicTitle2 = "0% commissie."; }
     else if (seoRegion.includes("greece")) { dynamicPill = "The #1 Salon Software in Greece"; dynamicTitle1 = "Organize your salon, "; dynamicTitle2 = "Multiply your profit."; }
     else if (seoRegion.includes("brasil")) { dynamicPill = "O Software N.º 1 para Salões no Brasil"; dynamicTitle1 = "Lote a sua agenda, "; dynamicTitle2 = "Aumente o seu faturamento."; }
     else if (seoRegion.includes("angola")) { dynamicPill = "O Sistema N.º 1 para Salões em Angola"; dynamicTitle1 = "Lote a sua agenda, "; dynamicTitle2 = "Multiplique o seu lucro."; }
@@ -94,6 +98,12 @@ export default function Partner() {
       ? "Gestionale per Saloni di Bellezza e Parrucchieri in Italia | Glamzo PRO"
       : seoRegion.includes("france")
       ? "Logiciel de Réservation pour Salon de Coiffure en France | Glamzo PRO"
+      : (seoRegion.includes("deutschland") || seoRegion.includes("germany"))
+      ? "Friseur- & Salon-Software in Deutschland | Glamzo PRO"
+      : (seoRegion.includes("nederland") || seoRegion.includes("netherlands"))
+      ? "Salon- & Kapperssoftware in Nederland | Glamzo PRO"
+      : (seoRegion.includes("belgie") || seoRegion.includes("belgique") || seoRegion.includes("belgium"))
+      ? "Salonsoftware in België & Belgique | Glamzo PRO"
       : seoRegion.includes("greece")
       ? "Best Salon & Spa Booking Software in Greece | Glamzo PRO"
       : seoRegion.includes("brasil")

@@ -12,7 +12,7 @@ const SupabaseSetupHelper = lazyWithRetry(() => import('./components/SupabaseSet
 import GlobalImpersonationBanner from './components/GlobalImpersonationBanner';
 import { Toaster } from 'react-hot-toast';
 const LanguageUpdater = lazyWithRetry(() => import('./components/LanguageUpdater'));
-import { BrowserRouter, Routes, Route, useLocation, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, useParams, Navigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 
 import Navbar from './components/Navbar';
@@ -239,6 +239,17 @@ function GlobalRoleEnforcer() {
   return null;
 }
 
+function DynamicSingleSegmentRoute() {
+  const { slug = '' } = useParams<{ slug: string }>();
+  if (slug.startsWith('partner-local-')) {
+    return <Partner regionSlug={slug.slice('partner-local-'.length)} />;
+  }
+  if (slug.startsWith('alternativa-')) {
+    return <CompetitorComparison competitorParam={slug.slice('alternativa-'.length)} />;
+  }
+  return <BusinessDetail />;
+}
+
 export default function App() {
   const [loadMessenger, setLoadMessenger] = React.useState(false);
 
@@ -297,9 +308,7 @@ export default function App() {
                     <Route path="/recursos/blog/:slug" element={<Article />} />
                     <Route path="/contactos" element={<Contactos />} />
                     <Route path="/calculadora-comissoes-salao" element={<ProfitCalculator />} />
-                    <Route path="/alternativa-:competitorSlug" element={<CompetitorComparison />} />
                     <Route path="/calculadora-lucro" element={<ProfitCalculator />} />
-                    <Route path="/partner-local-:seoRegion" element={<Partner />} />
                     <Route path="/partner" element={<Partner />} />
                     <Route path="/software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="/software-para/:niche" element={<NicheSoftware />} />
@@ -339,7 +348,7 @@ export default function App() {
                     <Route path="/admin/logistica" element={<ProtectedRoute allowedRoles={['admin']}><SuperAdminLogistics /></ProtectedRoute>} />
                     <Route path="/business/:slug" element={<BusinessDetail />} />
                     <Route path="/store/:slug" element={<BusinessDetail />} />
-                    <Route path="/:slug" element={<BusinessDetail />} />
+                    <Route path="/:slug" element={<DynamicSingleSegmentRoute />} />
                     <Route path="*" element={<NotFoundScreen />} />
                   </Route>
                   {NON_DEFAULT_LANGS.map(lang => (
@@ -369,9 +378,7 @@ export default function App() {
                   <Route path="recursos/blog/:slug" element={<Article />} />
                     <Route path="contactos" element={<Contactos />} />
                   <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
-                  <Route path="alternativa-:competitorSlug" element={<CompetitorComparison />} />
                   <Route path="calculadora-lucro" element={<ProfitCalculator />} />
-                    <Route path="partner-local-:seoRegion" element={<Partner />} />
                     <Route path="partner" element={<Partner />} />
                     <Route path="software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="software-para/:niche" element={<NicheSoftware />} />
@@ -411,7 +418,7 @@ export default function App() {
                     <Route path="admin/logistica" element={<ProtectedRoute allowedRoles={['admin']}><SuperAdminLogistics /></ProtectedRoute>} />
                     <Route path="business/:slug" element={<BusinessDetail />} />
                     <Route path="store/:slug" element={<BusinessDetail />} />
-                    <Route path=":slug" element={<BusinessDetail />} />
+                    <Route path=":slug" element={<DynamicSingleSegmentRoute />} />
                     <Route path="*" element={<NotFoundScreen />} />
                                     </Route>
                   </React.Fragment>

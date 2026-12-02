@@ -839,7 +839,17 @@
     "seoForSalonsDesc": "Ontvang 24/7 online boekingen, voorkom no-shows met sms-herinneringen en word gevonden in Google zonder commissies.",
     "businessCtaPill": "Voor Beautyprofessionals",
     "businessCtaTitle": "Laat uw salon groeien met Glamzo",
-    "businessCtaSubtitle": "Krijg meer boekingen en vereenvoudig uw dagelijks beheer."
+    "businessCtaSubtitle": "Krijg meer boekingen en vereenvoudig uw dagelijks beheer.",
+    "partnerHeroBadge": "Heeft u een salon of barbershop?",
+    "partnerHeroOffer": "1e maand gratis · 0% commissie",
+    "partnerHeroCta": "Bekijk Glamzo PRO",
+    "partnerBannerBadge": "Voor Kapsalons, Barbershops & Schoonheidssalons",
+    "partnerBannerTitle": "Ontvang 24/7 boekingen met 0% commissie",
+    "partnerBannerDesc": "Beheer uw zaak met een online agenda, automatische sms- & e-mailherinneringen, aanbetalingen en een Google-geïndexeerde pagina. 1e maand gratis, daarna slechts €4,99/maand.",
+    "partnerBannerCtaPrimary": "Bekijk Partnerpagina",
+    "partnerBannerCtaSecondary": "Salon Gratis Registreren",
+    "proBtnLabel": "Glamzo PRO (1e Maand Gratis)",
+    "registerSalonBtn": "Salon Registreren"
   },
   "explore": {
     "wellness": "Wellness & Spa",
@@ -1021,5 +1031,36 @@
       "errFillAll": "Vul alle velden in.",
       "pwdRecoverySent": "Herstelinstructies verzonden naar uw e-mail."
     }
+  },
+  "salonSoftware": {
+    "seoTitle": "Salon Boekingssoftware & Beheerplatform | Glamzo",
+    "seoDesc": "Online afspraken- en beheersoftware voor kapsalons, barbershops en schoonheidssalons. 0% commissie, 1e maand gratis.",
+    "badge": "Gebouwd voor beauty- en wellnesszaken",
+    "heroTitle": "Salon Boekingssoftware & Beheerplatform",
+    "heroSubtitle": "Beheer afspraken, klanten, behandelingen en uw salon in één eenvoudig platform met 0% commissie.",
+    "startFree": "Gratis starten",
+    "seePartnerDetails": "Bekijk Partnerpagina",
+    "noSetupFee": "Geen opstartkosten",
+    "easyToUse": "Eenvoudig in gebruik",
+    "webBased": "100% online systeem",
+    "problemTitle": "Klaar met ingewikkelde salonsoftware en hoge commissies?",
+    "problemDesc": "Op zoek naar een eenvoudiger alternatief voor dure boekingsplatformen? Glamzo biedt alles voor uw salon zonder commissie.",
+    "featuresTitle": "Eenvoudig Salonbeheer",
+    "featuresSubtitle": "Alles wat u nodig heeft om uw dagelijkse planning te stroomlijnen.",
+    "f1Title": "Online Boeken 24/7",
+    "f1Desc": "Ontvang dag en nacht afspraken via de eigen boekingspagina van uw salon.",
+    "f2Title": "Afspraken Beheren",
+    "f2Desc": "Een overzichtelijke, intuïtieve salonagenda waarmee u moeiteloos uw planning beheert.",
+    "f3Title": "Klantbeheer",
+    "f3Desc": "Houd klantgeschiedenis, voorkeuren en automatische herinneringen bij en voorkom no-shows.",
+    "f4Title": "Veilige Online Betalingen",
+    "f4Desc": "Verwerk betalingen en aanbetalingen veilig en bescherm de tijd van uw team.",
+    "f5Title": "Laat Uw Salon Groeien",
+    "f5Desc": "Volg resultaten, beheer medewerkers en laat uw beautyzaak groeien.",
+    "f6Title": "Compleet Salonsysteem",
+    "f6Desc": "Van agenda tot facturatie: een compleet boekingssysteem speciaal voor beauty.",
+    "bottomTitle": "Klaar om uw salonbeheer te vereenvoudigen?",
+    "bottomDesc": "Sluit u aan bij professionals die Glamzo PRO gebruiken zonder commissie.",
+    "startFreeToday": "Start 1e Maand Gratis"
   }
 }

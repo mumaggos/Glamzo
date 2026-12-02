@@ -5,9 +5,10 @@ import { Check, X, ArrowRight, ShieldCheck, Zap, DollarSign } from 'lucide-react
 import { LocalizedLink } from '../components/LocalizedLink';
 import SeoHead from '../components/SeoHead';
 
-export default function CompetitorComparison() {
+export default function CompetitorComparison({ competitorParam }: { competitorParam?: string } = {}) {
   const { t } = useTranslation();
-  const { competitorSlug } = useParams<{ competitorSlug: string }>();
+  const { competitorSlug: routeCompetitorSlug } = useParams<{ competitorSlug: string }>();
+  const competitorSlug = competitorParam || routeCompetitorSlug;
   
   useEffect(() => {
     window.scrollTo(0, 0);

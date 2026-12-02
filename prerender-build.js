@@ -35,6 +35,9 @@ const baseRoutes = [
   '/partner',
   '/partner/signup',
   '/partner-local-software-saloes-portugal',
+  '/partner-local-salon-software-deutschland',
+  '/partner-local-salon-software-nederland',
+  '/partner-local-salon-software-belgie',
   '/partner-local-salon-software-uk',
   '/partner-local-salon-software-usa',
   '/partner-local-software-peluquerias-espana',
@@ -134,7 +137,7 @@ function toSlug(str) {
   const routesSet = new Set();
   for (const r of baseRoutes) {
     routesSet.add(r);
-    if (r === '/' || r === '/explore' || r === '/partner') {
+    if (r === '/' || r === '/explore' || r === '/partner' || r === '/partner/signup' || r === '/salon-booking-software') {
       for (const l of ['en', 'es', 'fr', 'de', 'nl', 'it']) {
         routesSet.add(`/${l}${r === '/' ? '' : r}`);
       }

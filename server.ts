@@ -3613,6 +3613,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           imageTitle?: string
         ) => {
           const cleanPath = urlPath === "/" ? "/" : urlPath.replace(/\/+$/, "");
+          const baseCanonicalPath = cleanPath.replace(/^\/(en|es|fr|de|nl|it)(?=\/|$)/, "") || "/";
           xml += `\n  <url>\n    <loc>${baseUrl}${cleanPath}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>`;
           if (lastmod) xml += `\n    <lastmod>${String(lastmod).split("T")[0]}</lastmod>`;
 
@@ -3625,7 +3626,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           }
 
           langs.forEach((l) => {
-            const lPath = l === "pt" ? cleanPath : `/${l}${cleanPath === "/" ? "" : cleanPath}`;
+            const lPath = l === "pt" ? baseCanonicalPath : `/${l}${baseCanonicalPath === "/" ? "" : baseCanonicalPath}`;
             if (l === "pt") {
               xml += `\n    <xhtml:link rel="alternate" hreflang="pt-PT" href="${baseUrl}${lPath}" />`;
             } else if (l === "en") {
@@ -3636,16 +3637,21 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
             }
           });
-          xml += `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}${cleanPath}" />`;
+          xml += `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}${baseCanonicalPath}" />`;
           xml += `\n  </url>`;
         };
 
-        // Core Static & SaaS Acquisition Routes
+        // Core Static & SaaS Acquisition Routes (B2B Partner First)
         addUrl("/", "1.0", "daily");
-        addUrl("/explore", "0.95", "hourly");
-        addUrl("/partner", "0.95", "daily");
-        addUrl("/partner/signup", "0.9", "weekly");
-        addUrl("/salon-booking-software", "0.9", "weekly");
+        addUrl("/partner", "1.0", "daily");
+        addUrl("/partner/signup", "0.95", "daily");
+        addUrl("/salon-booking-software", "0.95", "weekly");
+        ["en", "es", "fr", "de", "nl", "it"].forEach((l) => {
+          addUrl(`/${l}/partner`, "0.95", "daily");
+          addUrl(`/${l}/partner/signup`, "0.9", "weekly");
+          addUrl(`/${l}/salon-booking-software`, "0.9", "weekly");
+        });
+        addUrl("/explore", "0.9", "hourly");
         addUrl("/calculadora-lucro", "0.85", "weekly");
         addUrl("/calculadora-comissoes-salao", "0.85", "weekly");
         addUrl("/alternativa-treatwell", "0.85", "weekly");
@@ -3684,6 +3690,9 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         // Regional pSEO Partner Pages
         const pseoPartnerRoutes = [
           "/partner-local-software-saloes-portugal",
+          "/partner-local-salon-software-deutschland",
+          "/partner-local-salon-software-nederland",
+          "/partner-local-salon-software-belgie",
           "/partner-local-salon-software-uk",
           "/partner-local-salon-software-usa",
           "/partner-local-software-peluquerias-espana",
@@ -4596,9 +4605,47 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               ]
             };
           } else if (basePath === "/salon-booking-software") {
-            customTitle = "Salon Booking Software & Management Platform | Glamzo";
-            customDesc = "Salon booking and management software for beauty businesses. Online bookings 24/7, SMS reminders and 0% commission.";
-            customH1 = "Salon Booking Software & Management Platform";
+            const softwareSeoByLang: Record<string, { title: string; desc: string; h1: string }> = {
+              pt: {
+                title: "Software de Marcações e Gestão para Salões | Glamzo",
+                desc: "Software de gestão e reservas online para salões de beleza, cabeleireiros e barbearias. Agenda digital, clientes e pagamentos sem comissões.",
+                h1: "Software de Marcações e Gestão para Salões"
+              },
+              en: {
+                title: "Salon Booking Software & Management Platform | Glamzo",
+                desc: "Salon booking and management software for beauty businesses. Online bookings 24/7, SMS reminders and 0% commission.",
+                h1: "Salon Booking Software & Management Platform"
+              },
+              es: {
+                title: "Software de Reservas y Gestión para Salones | Glamzo",
+                desc: "Software de reservas y gestión para salones de belleza, peluquerías y barberías. Agenda online, clientes y pagos con 0% comisiones.",
+                h1: "Software de Reservas y Gestión para Salones"
+              },
+              fr: {
+                title: "Logiciel de Réservation et Gestion pour Salons | Glamzo",
+                desc: "Logiciel de réservation en ligne et de gestion pour salons de coiffure, barbiers et instituts de beauté. 0% de commission.",
+                h1: "Logiciel de Réservation et Gestion pour Salons"
+              },
+              de: {
+                title: "Salon-Buchungssoftware & Verwaltungsplattform | Glamzo",
+                desc: "Online-Terminbuchung und Verwaltungssoftware für Friseursalons, Barbershops und Kosmetikstudios. 0% Provision, 1. Monat gratis.",
+                h1: "Salon-Buchungssoftware & Verwaltungsplattform"
+              },
+              nl: {
+                title: "Salon Boekingssoftware & Beheerplatform | Glamzo",
+                desc: "Online afspraken- en beheersoftware voor kapsalons, barbershops en schoonheidssalons. 0% commissie, 1e maand gratis.",
+                h1: "Salon Boekingssoftware & Beheerplatform"
+              },
+              it: {
+                title: "Software Prenotazioni e Gestionale per Saloni | Glamzo",
+                desc: "Software gestionale e prenotazioni online per saloni di bellezza, parrucchieri e barbieri. 0% commissioni, 1° mese gratis.",
+                h1: "Software Prenotazioni e Gestionale per Saloni"
+              }
+            };
+            const sSeo = softwareSeoByLang[currentLang] || softwareSeoByLang.en;
+            customTitle = sSeo.title;
+            customDesc = sSeo.desc;
+            customH1 = sSeo.h1;
             const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
             customBodyHtml = b2b.html;
             customSchema = {
@@ -4620,6 +4667,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
             if (region.includes("uk") || region.includes("usa")) {
               customTitle = `Best Salon Booking Software in ${region.includes("uk") ? "UK" : "USA"} | Glamzo PRO`;
               customDesc = `Grow your salon with the best booking software in the ${region.includes("uk") ? "UK" : "USA"}. 0% Commissions, 1st Month Free (then ${region.includes("uk") ? "£4.99/mo" : "$4.99/mo"}). Book appointments online 24/7.`;
+            } else if (region.includes("deutschland") || region.includes("germany")) {
+              customTitle = "Friseur- & Salon-Software in Deutschland | Glamzo PRO";
+              customDesc = "Die beste Termin- und Verwaltungssoftware für Friseursalons, Barbershops und Kosmetikstudios in Deutschland. 0% Provision, 1. Monat gratis (danach 4,99€/Monat).";
+            } else if (region.includes("nederland") || region.includes("netherlands")) {
+              customTitle = "Salon- & Kapperssoftware in Nederland | Glamzo PRO";
+              customDesc = "De slimste boekings- en beheersoftware voor kapsalons, barbershops en schoonheidssalons in Nederland. 0% commissie, 1e maand gratis (daarna €4,99/maand).";
+            } else if (region.includes("belgie") || region.includes("belgique") || region.includes("belgium")) {
+              customTitle = "Salonsoftware in België & Belgique | Glamzo PRO";
+              customDesc = "Boekingssoftware voor kapsalons en schoonheidsinstituten in België / Belgique. 0% commissie, 1e maand gratis (daarna €4,99/maand).";
             } else if (region.includes("espana")) {
               customTitle = "Software para Peluquerías y Centros de Estética en España | Glamzo PRO";
               customDesc = "El mejor software de gestión y reservas online para peluquerías en España. Sin comisiones. 1.er mes gratis (después 4,99€/mes).";
@@ -4660,9 +4716,47 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               ]
             };
           } else if (basePath === "/partner/signup") {
-            customTitle = "Criar Conta de Parceiro (1º Mês Grátis) | Glamzo PRO";
-            customDesc = "Registe o seu salão, barbearia ou clínica na Glamzo PRO. Agenda online 24/7, lembretes SMS, pagamentos e 0% comissões.";
-            customH1 = "Registe o seu salão na Glamzo PRO";
+            const signupSeoByLang: Record<string, { title: string; desc: string; h1: string }> = {
+              pt: {
+                title: "Criar Conta de Parceiro (1º Mês Grátis) | Glamzo PRO",
+                desc: "Registe o seu salão, barbearia ou clínica na Glamzo PRO. Agenda online 24/7, lembretes SMS, pagamentos e 0% comissões.",
+                h1: "Registe o seu salão na Glamzo PRO"
+              },
+              en: {
+                title: "Create Partner Account (1st Month Free) | Glamzo PRO",
+                desc: "Register your salon, barbershop or clinic on Glamzo PRO. 24/7 online booking, SMS reminders, payments and 0% commission.",
+                h1: "Register your salon on Glamzo PRO"
+              },
+              es: {
+                title: "Crear Cuenta de Socio (1.er Mes Gratis) | Glamzo PRO",
+                desc: "Registra tu salón, barbería o clínica en Glamzo PRO. Agenda online 24/7, recordatorios SMS, pagos y 0% comisiones.",
+                h1: "Registra tu salón en Glamzo PRO"
+              },
+              fr: {
+                title: "Créer un Compte Partenaire (1er Mois Gratuit) | Glamzo PRO",
+                desc: "Inscrivez votre salon, barbier ou institut sur Glamzo PRO. Agenda en ligne 24/7, rappels SMS, paiements et 0% commission.",
+                h1: "Inscrivez votre salon sur Glamzo PRO"
+              },
+              de: {
+                title: "Partner-Konto erstellen (1. Monat Gratis) | Glamzo PRO",
+                desc: "Registrieren Sie Ihren Salon, Barbershop oder Ihr Kosmetikstudio bei Glamzo PRO. Online-Termine 24/7, SMS-Erinnerungen und 0% Provision.",
+                h1: "Registrieren Sie Ihren Salon bei Glamzo PRO"
+              },
+              nl: {
+                title: "Partneraccount Aanmaken (1e Maand Gratis) | Glamzo PRO",
+                desc: "Registreer uw kapsalon, barbershop of schoonheidssalon bij Glamzo PRO. 24/7 online boeken, sms-herinneringen en 0% commissie.",
+                h1: "Registreer uw salon bij Glamzo PRO"
+              },
+              it: {
+                title: "Crea Account Partner (1° Mese Gratis) | Glamzo PRO",
+                desc: "Registra il tuo salone, barbershop o centro estetico su Glamzo PRO. Agenda online 24/7, promemoria SMS e 0% commissioni.",
+                h1: "Registra il tuo salone su Glamzo PRO"
+              }
+            };
+            const sgSeo = signupSeoByLang[currentLang] || signupSeoByLang.pt;
+            customTitle = sgSeo.title;
+            customDesc = sgSeo.desc;
+            customH1 = sgSeo.h1;
             const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
             customBodyHtml = b2b.html;
           } else if (basePath.startsWith("/partner")) {

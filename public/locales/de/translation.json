@@ -839,7 +839,17 @@
     "seoForSalonsDesc": "Erhalten Sie 24/7 Online-Buchungen, reduzieren Sie Ausfälle mit SMS-Erinnerungen und werden Sie bei Google gefunden – ganz ohne Provisionen.",
     "businessCtaPill": "Für Beauty-Profis",
     "businessCtaTitle": "Lassen Sie Ihren Salon mit Glamzo wachsen",
-    "businessCtaSubtitle": "Gewinnen Sie mehr Buchungen und vereinfachen Sie Ihren Arbeitsalltag."
+    "businessCtaSubtitle": "Gewinnen Sie mehr Buchungen und vereinfachen Sie Ihren Arbeitsalltag.",
+    "partnerHeroBadge": "Sie führen einen Salon oder Barbershop?",
+    "partnerHeroOffer": "1. Monat gratis · 0% Provision",
+    "partnerHeroCta": "Glamzo PRO entdecken",
+    "partnerBannerBadge": "Für Friseure, Barbershops & Kosmetikstudios",
+    "partnerBannerTitle": "Mehr Buchungen rund um die Uhr mit 0% Provision",
+    "partnerBannerDesc": "Digitalisieren Sie Ihren Salon mit Online-Terminkalender, automatischen SMS- & E-Mail-Erinnerungen, Online-Zahlungen und Google-Sichtbarkeit. 1. Monat gratis, danach nur 4,99€/Monat.",
+    "partnerBannerCtaPrimary": "Zur Partner-Seite",
+    "partnerBannerCtaSecondary": "Salon kostenlos registrieren",
+    "proBtnLabel": "Glamzo PRO (1. Monat Gratis)",
+    "registerSalonBtn": "Salon registrieren"
   },
   "explore": {
     "wellness": "Wellness & Spa",
@@ -1021,5 +1031,36 @@
       "errFillAll": "Bitte füllen Sie alle Felder aus.",
       "pwdRecoverySent": "Anweisungen zur Passwortwiederherstellung wurden per E-Mail gesendet."
     }
+  },
+  "salonSoftware": {
+    "seoTitle": "Salon-Buchungssoftware & Verwaltungsplattform | Glamzo",
+    "seoDesc": "Online-Terminbuchung und Verwaltungssoftware für Friseursalons, Barbershops und Kosmetikstudios. 0% Provision, 1. Monat gratis.",
+    "badge": "Entwickelt für Beauty- & Wellness-Betriebe",
+    "heroTitle": "Salon-Buchungssoftware & Verwaltungsplattform",
+    "heroSubtitle": "Verwalten Sie Termine, Kunden, Leistungen und Ihren Salon in einer einfachen Plattform mit 0% Provision.",
+    "startFree": "Kostenlos starten",
+    "seePartnerDetails": "Partner-Seite ansehen",
+    "noSetupFee": "Keine Einrichtungsgebühr",
+    "easyToUse": "Einfach zu bedienen",
+    "webBased": "100% webbasiert",
+    "problemTitle": "Genug von komplizierter Salon-Software und hohen Provisionen?",
+    "problemDesc": "Suchen Sie eine einfache Alternative zu teuren Buchungsplattformen? Glamzo bietet alles für Ihren Salon ohne Provisionen.",
+    "featuresTitle": "Einfache Salonverwaltung",
+    "featuresSubtitle": "Alles, was Sie für einen reibungslosen Alltag und mehr Buchungen brauchen.",
+    "f1Title": "Online-Buchung 24/7",
+    "f1Desc": "Nehmen Sie rund um die Uhr Termine über Ihre eigene Salon-Buchungsseite an.",
+    "f2Title": "Termine verwalten",
+    "f2Desc": "Ein klarer, intuitiver Terminkalender, mit dem Sie Ihren Tagesablauf mühelos planen.",
+    "f3Title": "Kundenverwaltung",
+    "f3Desc": "Behalten Sie Historie, Vorlieben und automatische Erinnerungen im Blick und senken Sie Ausfälle.",
+    "f4Title": "Sichere Online-Zahlungen",
+    "f4Desc": "Zahlungen und Anzahlungen sicher abwickeln und die Zeit Ihres Teams schützen.",
+    "f5Title": "Umsatz & Team steigern",
+    "f5Desc": "Verfolgen Sie Kennzahlen, verwalten Sie Mitarbeiter und wachsen Sie nachhaltig.",
+    "f6Title": "Komplettsystem für Salons",
+    "f6Desc": "Vom Kalender bis zur Abrechnung – speziell für Beauty-Unternehmen entwickelt.",
+    "bottomTitle": "Bereit, Ihren Salon einfacher zu verwalten?",
+    "bottomDesc": "Starten Sie mit Glamzo PRO und gewinnen Sie Kunden ohne Vermittlungsprovision.",
+    "startFreeToday": "1. Monat kostenlos starten"
   }
 }
