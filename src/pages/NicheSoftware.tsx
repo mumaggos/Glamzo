@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import SeoHead from '../components/SeoHead';
+import { LocalizedLink } from '../components/LocalizedLink';
 import { 
-  CheckCircle2, Zap, ShieldCheck, ArrowRight, Smartphone, 
-  Calendar, TrendingUp, Sparkles, Scissors, Heart, Clock, Award, 
-  HelpCircle, ChevronRight, Check
+  CheckCircle2, Zap, ShieldCheck, ArrowRight,
+  Sparkles, HelpCircle, ChevronRight, Check
 } from 'lucide-react';
 
 interface NicheDetail {
@@ -288,24 +289,30 @@ const nicheData: Record<string, NicheDetail> = {
   }
 };
 
-const TOP_PT_B2B_CITIES = [
+const TOP_B2B_CITIES = [
   { slug: 'lisboa', name: 'Lisboa' },
   { slug: 'porto', name: 'Porto' },
   { slug: 'braga', name: 'Braga' },
   { slug: 'coimbra', name: 'Coimbra' },
   { slug: 'faro', name: 'Faro' },
+  { slug: 'madrid', name: 'Madrid' },
+  { slug: 'paris', name: 'Paris' },
+  { slug: 'berlin', name: 'Berlin' },
+  { slug: 'amsterdam', name: 'Amsterdam' },
+  { slug: 'bruxelles', name: 'Bruxelles' },
+  { slug: 'antwerpen', name: 'Antwerpen' },
+  { slug: 'milano', name: 'Milano' },
+  { slug: 'london', name: 'London' },
   { slug: 'setubal', name: 'Setúbal' },
   { slug: 'aveiro', name: 'Aveiro' },
   { slug: 'leiria', name: 'Leiria' },
   { slug: 'funchal', name: 'Funchal' },
-  { slug: 'almada', name: 'Almada' },
-  { slug: 'viseu', name: 'Viseu' },
   { slug: 'guimaraes', name: 'Guimarães' }
 ];
 
 function formatCityLabel(citySlug?: string): string | null {
   if (!citySlug) return null;
-  const known = TOP_PT_B2B_CITIES.find((c) => c.slug === citySlug.toLowerCase());
+  const known = TOP_B2B_CITIES.find((c) => c.slug === citySlug.toLowerCase());
   if (known) return known.name;
   return citySlug
     .split('-')
@@ -315,27 +322,49 @@ function formatCityLabel(citySlug?: string): string | null {
 
 export default function NicheSoftware() {
   const { niche, citySlug } = useParams<{ niche?: string; citySlug?: string }>();
+  const { t, i18n } = useTranslation();
+  const activeLang = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const langPrefix = activeLang === 'pt' ? '' : `/${activeLang}`;
+
   const activeNicheKey = niche && nicheData[niche] ? niche : 'barbearias';
-  const data = nicheData[activeNicheKey];
+  const fallbackData = nicheData[activeNicheKey];
+
+  const translatedBenefits = t(`nichePage.niches.${activeNicheKey}.benefits`, { returnObjects: true });
+  const translatedFeatures = t(`nichePage.niches.${activeNicheKey}.features`, { returnObjects: true });
+  const translatedFaq = t(`nichePage.niches.${activeNicheKey}.faq`, { returnObjects: true });
+
+  const data: NicheDetail = {
+    ...fallbackData,
+    title: t(`nichePage.niches.${activeNicheKey}.h1`, fallbackData.title),
+    type: t(`nichePage.niches.${activeNicheKey}.type`, fallbackData.type),
+    plural: t(`nichePage.niches.${activeNicheKey}.plural`, fallbackData.plural),
+    badge: t(`nichePage.niches.${activeNicheKey}.badge`, fallbackData.badge),
+    description: t(`nichePage.niches.${activeNicheKey}.description`, fallbackData.description),
+    metaDesc: t(`nichePage.niches.${activeNicheKey}.metaDesc`, fallbackData.metaDesc),
+    benefits: Array.isArray(translatedBenefits) ? (translatedBenefits as string[]) : fallbackData.benefits,
+    features: Array.isArray(translatedFeatures) ? (translatedFeatures as { title: string; desc: string }[]) : fallbackData.features,
+    faq: Array.isArray(translatedFaq) ? (translatedFaq as { q: string; a: string }[]) : fallbackData.faq,
+  };
+
   const cityLabel = formatCityLabel(citySlug);
   const isGenericSalonCity = !niche && !!citySlug;
 
   const pageH1 = isGenericSalonCity && cityLabel
-    ? `Software de Gestão e Marcações para Salões em ${cityLabel}`
+    ? t('nichePage.genericCityH1', { city: cityLabel })
     : cityLabel
-    ? `${data.title} em ${cityLabel}`
+    ? t('nichePage.titleWithCity', { h1: data.title, city: cityLabel })
     : data.title;
 
   const pageTitle = isGenericSalonCity && cityLabel
-    ? `Software para Salões de Beleza em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
+    ? t('nichePage.genericCityTitle', { city: cityLabel })
     : cityLabel
-    ? `${data.title} em ${cityLabel} | 1 Mês Grátis - Glamzo PRO`
-    : `${data.title} | 1 Mês Grátis - Glamzo PRO`;
+    ? t('nichePage.seoTitleWithCity', { h1: data.title, city: cityLabel })
+    : t(`nichePage.niches.${activeNicheKey}.title`, `${data.title} | Glamzo PRO`);
 
   const pageDesc = isGenericSalonCity && cityLabel
-    ? `Software de agendamento online 24/7, lembretes SMS e pagamentos para salões, cabeleireiros e barbearias em ${cityLabel}. 0% comissões e 1º mês grátis.`
+    ? t('nichePage.genericCityDesc', { city: cityLabel })
     : cityLabel
-    ? `${data.metaDesc} Ideal para profissionais e espaços em ${cityLabel}.`
+    ? t('nichePage.seoDescWithCity', { desc: data.metaDesc, city: cityLabel })
     : data.metaDesc;
 
   const canonicalPath = isGenericSalonCity && citySlug
@@ -354,19 +383,19 @@ export default function NicheSoftware() {
       {
         "@type": "SoftwareApplication",
         "name": isGenericSalonCity && cityLabel
-          ? `Glamzo PRO para Salões em ${cityLabel}`
+          ? `Glamzo PRO — ${t('nichePage.citySalonsLabel', { city: cityLabel })}`
           : cityLabel
-          ? `Glamzo PRO para ${data.plural} em ${cityLabel}`
-          : `Glamzo PRO para ${data.plural}`,
+          ? `Glamzo PRO — ${data.plural} (${cityLabel})`
+          : `Glamzo PRO — ${data.plural}`,
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web, iOS, Android",
-        "url": `https://www.glamzo.pt${canonicalPath}`,
+        "url": `https://www.glamzo.pt${langPrefix}${canonicalPath}`,
         "description": pageDesc,
         "offers": {
           "@type": "Offer",
           "price": "4.99",
           "priceCurrency": "EUR",
-          "description": "1 Mês 100% Grátis (30 dias de trial sem compromisso), depois apenas 4,99€/mês sem comissões."
+          "description": t('nichePage.pricingNote')
         }
       },
       {
@@ -387,19 +416,19 @@ export default function NicheSoftware() {
             "@type": "ListItem",
             "position": 1,
             "name": "Glamzo",
-            "item": "https://www.glamzo.pt"
+            "item": `https://www.glamzo.pt${langPrefix || '/'}`
           },
           {
             "@type": "ListItem",
             "position": 2,
-            "name": "Software para Salões",
-            "item": "https://www.glamzo.pt/partner"
+            "name": t('nichePage.breadcrumbSoftware'),
+            "item": `https://www.glamzo.pt${langPrefix}/partner`
           },
           {
             "@type": "ListItem",
             "position": 3,
-            "name": isGenericSalonCity && cityLabel ? `Salões em ${cityLabel}` : data.plural,
-            "item": `https://www.glamzo.pt${isGenericSalonCity && citySlug ? canonicalPath : `/software-para/${data.slug}`}`
+            "name": isGenericSalonCity && cityLabel ? t('nichePage.citySalonsLabel', { city: cityLabel }) : data.plural,
+            "item": `https://www.glamzo.pt${langPrefix}${isGenericSalonCity && citySlug ? canonicalPath : `/software-para/${data.slug}`}`
           },
           ...(!isGenericSalonCity && cityLabel && citySlug
             ? [
@@ -407,7 +436,7 @@ export default function NicheSoftware() {
                   "@type": "ListItem",
                   "position": 4,
                   "name": cityLabel,
-                  "item": `https://www.glamzo.pt${canonicalPath}`
+                  "item": `https://www.glamzo.pt${langPrefix}${canonicalPath}`
                 }
               ]
             : [])
@@ -421,7 +450,7 @@ export default function NicheSoftware() {
       <SeoHead 
         title={pageTitle}
         description={pageDesc}
-        url={`https://www.glamzo.pt${canonicalPath}`}
+        url={`https://www.glamzo.pt${langPrefix}${canonicalPath}`}
         schema={schema}
       />
 
@@ -429,24 +458,25 @@ export default function NicheSoftware() {
       <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-rose-600 text-white px-4 py-2.5 text-center text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md">
         <Sparkles className="w-4 h-4 shrink-0 animate-pulse text-amber-300" />
         <span>
-          <strong>Oferta Especial para {data.plural}:</strong> 1 Mês 100% Grátis, depois apenas 4,99€/mês (sem comissões nem fidelização)!
+          <strong>{t('nichePage.topOfferPrefix', { plural: data.plural })}</strong> {t('nichePage.topOfferSuffix')}
         </span>
-        <Link 
+        <LocalizedLink 
           to="/partner/signup" 
           className="ml-2 underline text-white hover:text-amber-200 transition-colors whitespace-nowrap inline-flex items-center gap-1 font-black"
         >
-          Ativar Oferta <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+          {t('nichePage.activateOffer')} <ArrowRight className="w-3.5 h-3.5" />
+        </LocalizedLink>
       </div>
 
       {/* Navegador Rápido de Nichos (SEO Cross-Linking) */}
       <div className="bg-white border-b border-slate-200/80 overflow-x-auto no-scrollbar py-3">
         <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-2">Especialidades:</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-2">{t('nichePage.specialtiesLabel')}</span>
           {Object.entries(nicheData).map(([key, item]) => {
             const isActive = key === activeNicheKey;
+            const localizedType = t(`nichePage.niches.${key}.type`, item.type);
             return (
-              <Link
+              <LocalizedLink
                 key={key}
                 to={`/software-para/${key}`}
                 className={`text-xs font-bold px-3.5 py-1.5 rounded-full transition-all shrink-0 whitespace-nowrap ${
@@ -455,8 +485,8 @@ export default function NicheSoftware() {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {item.type}
-              </Link>
+                {localizedType}
+              </LocalizedLink>
             );
           })}
         </div>
@@ -479,7 +509,7 @@ export default function NicheSoftware() {
 
               <p className="text-lg sm:text-xl text-slate-600 mb-8 leading-relaxed font-normal">
                 {cityLabel
-                  ? `${data.description} Comece hoje a receber marcações online em ${cityLabel} 24h por dia.`
+                  ? `${data.description} ${t('nichePage.cityDescSuffix', { city: cityLabel })}`
                   : data.description}
               </p>
 
@@ -488,17 +518,19 @@ export default function NicheSoftware() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="bg-emerald-600 text-white text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md">
-                      Campanha Especial
+                      {t('nichePage.campaignBadge')}
                     </span>
-                    <span className="text-emerald-700 font-black text-sm">30 Dias de Teste Grátis</span>
+                    <span className="text-emerald-700 font-black text-sm">{t('nichePage.trial30Days')}</span>
                   </div>
                   <p className="text-slate-700 text-sm mt-1">
-                    Cancele quando quiser. Depois do trial, apenas <strong className="text-slate-900 font-black">4,99€ / mês</strong> com <strong>0% de comissões</strong>.
+                    {t('nichePage.trialCardDescBefore')}
+                    <strong className="text-slate-900 font-black">4,99€{t('nichePage.perMonthShort')}</strong>
+                    {t('nichePage.trialCardDescAfter')}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-2xl font-black text-slate-900">4,99€<span className="text-xs text-slate-500 font-bold">/mês</span></div>
-                  <div className="text-[10px] text-emerald-600 font-extrabold uppercase">1º Mês: 0,00€</div>
+                  <div className="text-2xl font-black text-slate-900">4,99€<span className="text-xs text-slate-500 font-bold">{t('nichePage.perMonthShort')}</span></div>
+                  <div className="text-[10px] text-emerald-600 font-extrabold uppercase">{t('nichePage.firstMonthZero')}</div>
                 </div>
               </div>
 
@@ -516,25 +548,25 @@ export default function NicheSoftware() {
 
               {/* Botões CTA */}
               <div className="flex flex-col sm:flex-row gap-4">
-                <Link 
+                <LocalizedLink 
                   to="/partner/signup" 
                   className="inline-flex items-center justify-center h-14 px-8 text-base font-black text-white bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 rounded-2xl shadow-xl shadow-purple-900/20 hover:scale-[1.02] transition-all"
                 >
-                  Começar 1º Mês Grátis
+                  {t('nichePage.startFirstMonthFree')}
                   <ArrowRight className="w-5 h-5 ml-2" />
-                </Link>
-                <Link
+                </LocalizedLink>
+                <LocalizedLink
                   to="/partner"
                   className="inline-flex items-center justify-center h-14 px-6 text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-2xl transition-colors"
                 >
-                  Conhecer Todos os Recursos
-                </Link>
+                  {t('nichePage.learnAllFeatures')}
+                </LocalizedLink>
               </div>
 
-              <div className="mt-4 flex items-center gap-4 text-xs text-slate-500">
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Sem compromisso</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Sem comissões por cliente</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Suporte incluído</span>
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {t('nichePage.noCommitment')}</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {t('nichePage.noClientCommissions')}</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {t('nichePage.supportIncluded')}</span>
               </div>
             </div>
 
@@ -544,15 +576,15 @@ export default function NicheSoftware() {
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200 bg-white">
                 <img 
                   src={data.image}
-                  alt={`Software de agendamento para ${data.plural}`}
+                  alt={data.title}
                   className="w-full h-[480px] object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-6 text-white">
                   <div className="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">
-                    Agenda Online 24/7 · 0% Comissões
+                    {t('nichePage.imageBannerTop')}
                   </div>
-                  <h3 className="text-lg font-black leading-tight">Desenvolvido a pensar no dia a dia de {data.plural.toLowerCase()}</h3>
-                  <p className="text-xs text-slate-300 mt-1">Acabe com as mensagens manuais e com as horas perdidas ao telefone.</p>
+                  <h3 className="text-lg font-black leading-tight">{t('nichePage.imageBannerTitle', { plural: data.plural.toLowerCase() })}</h3>
+                  <p className="text-xs text-slate-300 mt-1">{t('nichePage.imageBannerDesc')}</p>
                 </div>
               </div>
             </div>
@@ -561,8 +593,8 @@ export default function NicheSoftware() {
           {/* 3 PILARES ESPECÍFICOS */}
           <div className="my-20">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2 className="text-3xl font-black text-slate-900 mb-3">Tudo o que precisa para gerir {data.plural.toLowerCase()}</h2>
-              <p className="text-slate-600 text-sm">Ferramentas focadas na retenção de clientes, rapidez de atendimento e máxima rentabilidade.</p>
+              <h2 className="text-3xl font-black text-slate-900 mb-3">{t('nichePage.allYouNeedTitle', { plural: data.plural.toLowerCase() })}</h2>
+              <p className="text-slate-600 text-sm">{t('nichePage.allYouNeedSub')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -583,50 +615,50 @@ export default function NicheSoftware() {
             <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/20 blur-[120px] rounded-full pointer-events-none" />
             <div className="relative z-10 max-w-3xl mx-auto text-center">
               <span className="inline-block text-xs font-black tracking-widest text-purple-400 uppercase mb-3 font-mono">
-                Preço Transparente Sem Letras Pequenas
+                {t('nichePage.priceEyebrow')}
               </span>
               <h2 className="text-3xl sm:text-5xl font-black mb-6">
-                1 Mês Grátis. Depois apenas 4,99€ por mês.
+                {t('nichePage.priceHeadline')}
               </h2>
               <p className="text-slate-300 text-base sm:text-lg mb-8 leading-relaxed">
-                Ao contrário de outras plataformas que cobram até 20% ou 35% de comissão sobre cada marcação que recebe, na Glamzo PRO o valor que cobra aos seus clientes é 100% seu.
+                {t('nichePage.priceDesc')}
               </p>
 
               <div className="bg-white/5 border border-white/10 p-6 rounded-2xl mb-8 flex flex-col sm:flex-row items-center justify-around gap-6">
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">1º Mês (Trial)</div>
+                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">{t('nichePage.trialMonthLabel')}</div>
                   <div className="text-4xl font-black text-emerald-400 mt-1">0,00€</div>
-                  <div className="text-[11px] text-slate-400">Acesso ilimitado a todas as ferramentas</div>
+                  <div className="text-[11px] text-slate-400">{t('nichePage.unlimitedTools')}</div>
                 </div>
                 <div className="hidden sm:block w-px h-12 bg-white/10"></div>
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">Mensalidade (Após 30 dias)</div>
-                  <div className="text-4xl font-black text-white mt-1">4,99€<span className="text-sm font-normal text-slate-400">/mês</span></div>
-                  <div className="text-[11px] text-slate-400">Sem contrato, cancele a qualquer momento</div>
+                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">{t('nichePage.monthlyAfter30')}</div>
+                  <div className="text-4xl font-black text-white mt-1">4,99€<span className="text-sm font-normal text-slate-400">{t('nichePage.perMonthShort')}</span></div>
+                  <div className="text-[11px] text-slate-400">{t('nichePage.cancelFreeNote')}</div>
                 </div>
                 <div className="hidden sm:block w-px h-12 bg-white/10"></div>
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">Comissões sobre serviços</div>
+                  <div className="text-xs uppercase tracking-wider text-slate-400 font-bold">{t('nichePage.commissionsOnServices')}</div>
                   <div className="text-4xl font-black text-purple-400 mt-1">0%</div>
-                  <div className="text-[11px] text-slate-400">Todo o lucro do seu trabalho fica consigo</div>
+                  <div className="text-[11px] text-slate-400">{t('nichePage.allProfitYours')}</div>
                 </div>
               </div>
 
-              <Link 
+              <LocalizedLink 
                 to="/partner/signup" 
                 className="inline-flex items-center justify-center h-14 px-10 text-base font-black text-slate-900 bg-white hover:bg-slate-100 rounded-2xl shadow-xl hover:scale-[1.02] transition-transform"
               >
-                Ativar o Meu Salão com 1 Mês Grátis
+                {t('nichePage.activateWithFree')}
                 <ArrowRight className="w-5 h-5 ml-2" />
-              </Link>
+              </LocalizedLink>
             </div>
           </div>
 
           {/* PERGUNTAS FREQUENTES (FAQ) */}
           <div id="faq" className="my-20 max-w-3xl mx-auto">
             <div className="text-center mb-10">
-              <h2 className="text-3xl font-black text-slate-900 mb-2">Dúvidas Frequentes</h2>
-              <p className="text-slate-600 text-sm">Respostas diretas sobre o funcionamento da Glamzo PRO para {data.plural.toLowerCase()}.</p>
+              <h2 className="text-3xl font-black text-slate-900 mb-2">{t('nichePage.faqTitle')}</h2>
+              <p className="text-slate-600 text-sm">{t('nichePage.faqSubtitle', { plural: data.plural.toLowerCase() })}</p>
             </div>
 
             <div className="space-y-4">
@@ -645,28 +677,30 @@ export default function NicheSoftware() {
           {/* EXPLORAR OUTROS NICHOS E CIDADES (SEO INTERNAL LINKS) */}
           <div className="my-16 border-t border-slate-200 pt-12 space-y-10">
             <div>
-              <h3 className="text-lg font-black text-slate-900 mb-5">Software de Gestão por Tipo de Salão e Atividade:</h3>
+              <h3 className="text-lg font-black text-slate-900 mb-5">{t('nichePage.softwareByType')}</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {Object.entries(nicheData).map(([key, item]) => (
-                  <Link
+                  <LocalizedLink
                     key={key}
                     to={`/software-para/${key}`}
                     className="p-3 bg-white border border-slate-200 hover:border-purple-300 rounded-xl text-xs font-bold text-slate-700 hover:text-purple-600 transition-colors flex items-center justify-between"
                   >
-                    <span>{item.type}</span>
+                    <span>{t(`nichePage.niches.${key}.type`, item.type)}</span>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                  </Link>
+                  </LocalizedLink>
                 ))}
               </div>
             </div>
 
             <div>
               <h3 className="text-lg font-black text-slate-900 mb-5">
-                {isGenericSalonCity ? 'Software para Salões por Cidade:' : `Software para ${data.plural} por Cidade:`}
+                {isGenericSalonCity
+                  ? t('nichePage.softwareSalonsByCity')
+                  : t('nichePage.softwareNicheByCity', { plural: data.plural })}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                {TOP_PT_B2B_CITIES.map((c) => (
-                  <Link
+                {TOP_B2B_CITIES.map((c) => (
+                  <LocalizedLink
                     key={c.slug}
                     to={isGenericSalonCity ? `/software-saloes/${c.slug}` : `/software-para/${activeNicheKey}/${c.slug}`}
                     className={`p-2.5 rounded-xl text-xs font-bold border transition-colors flex items-center justify-between ${
@@ -677,24 +711,24 @@ export default function NicheSoftware() {
                   >
                     <span>{c.name}</span>
                     <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-                  </Link>
+                  </LocalizedLink>
                 ))}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-2">Compare:</span>
-              <Link to="/alternativa-treatwell" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Treatwell</Link>
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-2">{t('nichePage.compareLabel')}</span>
+              <LocalizedLink to="/alternativa-treatwell" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.altTreatwell')}</LocalizedLink>
               <span className="text-slate-300">·</span>
-              <Link to="/alternativa-fresha" className="text-xs font-bold text-purple-700 hover:underline">Alternativa ao Fresha</Link>
+              <LocalizedLink to="/alternativa-fresha" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.altFresha')}</LocalizedLink>
               <span className="text-slate-300">·</span>
-              <Link to="/alternativa-booksy" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Booksy</Link>
+              <LocalizedLink to="/alternativa-booksy" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.altBooksy')}</LocalizedLink>
               <span className="text-slate-300">·</span>
-              <Link to="/alternativa-planity" className="text-xs font-bold text-purple-700 hover:underline">Alternativa à Planity</Link>
+              <LocalizedLink to="/alternativa-planity" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.altPlanity')}</LocalizedLink>
               <span className="text-slate-300">·</span>
-              <Link to="/calculadora-comissoes-salao" className="text-xs font-bold text-purple-700 hover:underline">Calculadora de Comissões</Link>
+              <LocalizedLink to="/calculadora-comissoes-salao" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.commCalc')}</LocalizedLink>
               <span className="text-slate-300">·</span>
-              <Link to="/recursos/blog" className="text-xs font-bold text-purple-700 hover:underline">Blog para Salões</Link>
+              <LocalizedLink to="/recursos/blog" className="text-xs font-bold text-purple-700 hover:underline">{t('nichePage.salonBlog')}</LocalizedLink>
             </div>
           </div>
 

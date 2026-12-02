@@ -68,6 +68,14 @@ const baseRoutes = [
   '/software-saloes/almada',
   '/software-saloes/viseu',
   '/software-saloes/guimaraes',
+  '/software-saloes/madrid',
+  '/software-saloes/paris',
+  '/software-saloes/berlin',
+  '/software-saloes/amsterdam',
+  '/software-saloes/bruxelles',
+  '/software-saloes/antwerpen',
+  '/software-saloes/milano',
+  '/software-saloes/london',
   '/software-para/barbearias/lisboa',
   '/software-para/barbearias/porto',
   '/software-para/cabeleireiros/lisboa',
@@ -123,8 +131,8 @@ function toSlug(str) {
     console.error('Failed to fetch cities/businesses:', e);
   }
 
-  const defaultTopCities = ['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro'];
-  const mergedCities = Array.from(new Set([...defaultTopCities, ...activeCities])).slice(0, 20);
+  const defaultTopCities = ['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'madrid', 'paris', 'berlin', 'amsterdam', 'bruxelles', 'antwerpen', 'milano', 'london'];
+  const mergedCities = Array.from(new Set([...defaultTopCities, ...activeCities])).slice(0, 26);
   const activeCategories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
 
   for (const city of mergedCities) {
@@ -134,10 +142,21 @@ function toSlug(str) {
     baseRoutes.push(`/categoria/${cat}`);
   }
 
+  const localizedBaseSet = new Set([
+    '/',
+    '/explore',
+    '/partner',
+    '/partner/signup',
+    '/salon-booking-software',
+    '/calculadora-comissoes-salao',
+    '/sobre-nos',
+    '/contactos',
+    '/faq-parceiro'
+  ]);
   const routesSet = new Set();
   for (const r of baseRoutes) {
     routesSet.add(r);
-    if (r === '/' || r === '/explore' || r === '/partner' || r === '/partner/signup' || r === '/salon-booking-software') {
+    if (localizedBaseSet.has(r)) {
       for (const l of ['en', 'es', 'fr', 'de', 'nl', 'it']) {
         routesSet.add(`/${l}${r === '/' ? '' : r}`);
       }
@@ -176,9 +195,15 @@ function toSlug(str) {
   let browser;
   try {
     browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
-    const CONCURRENCY = 4;
+    const CONCURRENCY = 6;
+    const deadline = Date.now() + 90000;
+    let processed = 0;
 
     for (let i = 0; i < routes.length; i += CONCURRENCY) {
+      if (Date.now() > deadline) {
+        console.log(`Prerender budget reached after ${processed}/${routes.length} routes; SSR will handle remaining dynamically.`);
+        break;
+      }
       const batch = routes.slice(i, i + CONCURRENCY);
       await Promise.all(
         batch.map(async (route) => {
@@ -207,7 +232,7 @@ function toSlug(str) {
               }
             });
 
-            await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle2', timeout: 25000 });
+            await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: 10000 });
             await page.waitForFunction(
               () => {
                 const t = (document.title || '').trim();
@@ -216,9 +241,9 @@ function toSlug(str) {
                 const stillSpinning = Boolean(root && root.querySelector('.animate-spin'));
                 return t.length > 0 && hasHeadingOrContent && !stillSpinning;
               },
-              { timeout: 10000 }
+              { timeout: 4000 }
             ).catch(() => {});
-            await new Promise(resolve => setTimeout(resolve, 400));
+            await new Promise(resolve => setTimeout(resolve, 150));
 
             let html = await page.content();
             html = html
@@ -226,11 +251,11 @@ function toSlug(str) {
               .replace(/<style id="_goober">[\s\S]*?<\/style>/gi, '');
             const hasTitle = /<title[^>]*>[^<]+<\/title>/i.test(html);
             if (!hasTitle) {
-              console.warn(`Skipping incomplete prerender (missing <title>) for ${route}`);
               return;
             }
             const filePath = route === '/' ? 'index.html' : `${route.substring(1).replace(/\//g, '_')}.html`;
             fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
+            processed++;
           } catch (e) {
             console.error(`Failed to prerender ${route}:`, e.message || e);
           } finally {
@@ -239,7 +264,7 @@ function toSlug(str) {
         })
       );
     }
-    console.log(`Prerendering complete (${routes.length} routes processed)!`);
+    console.log(`Prerendering complete (${processed}/${routes.length} routes saved)!`);
   } catch (err) {
     console.error('Prerender browser step skipped/failed safely:', err.message || err);
   } finally {

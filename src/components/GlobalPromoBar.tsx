@@ -1,26 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Sparkles, ArrowRight, X } from 'lucide-react';
+import { LocalizedLink } from './LocalizedLink';
+import { stripLangPrefix } from '../utils/languages';
 
 export function GlobalPromoBar() {
   const location = useLocation();
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(true);
+  const cleanPath = stripLangPrefix(location.pathname);
 
   // Exibir APENAS em páginas de parceiros e software B2B (SEO), nunca na homepage nem no fluxo de cliente
   const isPartnerOrB2bPage = 
-    location.pathname.startsWith('/partner') || 
-    location.pathname.startsWith('/software-para') || 
-    location.pathname.startsWith('/calculadora-') ||
-    location.pathname.startsWith('/alternativa-');
+    cleanPath.startsWith('/partner') || 
+    cleanPath.startsWith('/software-para') || 
+    cleanPath.startsWith('/software-saloes') ||
+    cleanPath.startsWith('/calculadora-') ||
+    cleanPath.startsWith('/alternativa-');
 
   // Ocultar em painéis administrativos e de parceiros logados, e em páginas de clientes/home
   const isDashboardOrAdmin = 
-    location.pathname.startsWith('/dashboard') || 
-    location.pathname.startsWith('/admin') || 
-    location.pathname.startsWith('/staff') || 
-    location.pathname.startsWith('/partner/dashboard') || 
-    location.pathname.startsWith('/chamadas') ||
-    location.pathname.startsWith('/partner/setup');
+    cleanPath.startsWith('/dashboard') || 
+    cleanPath.startsWith('/admin') || 
+    cleanPath.startsWith('/staff') || 
+    cleanPath.startsWith('/partner/dashboard') || 
+    cleanPath.startsWith('/chamadas') ||
+    cleanPath.startsWith('/partner/setup');
 
   useEffect(() => {
     const isDismissed = sessionStorage.getItem('glamzo_promo_bar_dismissed');
@@ -38,30 +44,32 @@ export function GlobalPromoBar() {
 
   return (
     <aside 
-      aria-label="Campanha para Salões e Barbearias"
+      aria-label={t('promoBar.ariaLabel')}
       className="relative z-50 bg-gradient-to-r from-purple-700 via-indigo-700 to-rose-600 text-white px-3 sm:px-4 py-2 text-xs sm:text-[13px] font-bold shadow-sm transition-all"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <div className="flex-1 flex items-center justify-center gap-2 text-center flex-wrap">
           <span className="inline-flex items-center gap-1 bg-white/20 text-white px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shrink-0">
             <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
-            Oferta Barbearias & Salões
+            {t('promoBar.badge')}
           </span>
           <span className="font-semibold text-white/95">
-            1 Mês 100% Grátis, depois apenas <strong className="text-white underline decoration-amber-300 decoration-2 underline-offset-2">4,99€ / $4.99 por mês</strong> sem comissões nem fidelização!
+            {t('promoBar.textBefore')}{' '}
+            <strong className="text-white underline decoration-amber-300 decoration-2 underline-offset-2">{t('promoBar.price')}</strong>{' '}
+            {t('promoBar.textAfter')}
           </span>
-          <Link 
+          <LocalizedLink 
             to="/partner/signup" 
             className="inline-flex items-center gap-1 bg-white text-slate-900 hover:bg-amber-300 hover:text-slate-950 px-3 py-1 rounded-full text-xs font-black transition-colors whitespace-nowrap shadow-sm ml-1"
           >
-            <span>Experimentar 30 Dias</span>
+            <span>{t('promoBar.cta')}</span>
             <ArrowRight className="w-3 h-3" />
-          </Link>
+          </LocalizedLink>
         </div>
 
         <button 
           onClick={handleDismiss} 
-          aria-label="Fechar aviso" 
+          aria-label={t('promoBar.closeAria')} 
           className="text-white/70 hover:text-white p-1 rounded-md transition-colors shrink-0"
         >
           <X className="w-3.5 h-3.5" />
@@ -72,3 +80,4 @@ export function GlobalPromoBar() {
 }
 
 export default GlobalPromoBar;
+

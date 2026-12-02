@@ -1,7 +1,6 @@
 import { BusinessCard } from './BusinessCard';
 import React, { Suspense, lazy, useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { useLocalizedNavigate } from "../hooks/useLocalizedNavigate";
 import { ChevronRight, ChevronLeft, CalendarCheck, Star, ShieldCheck, Loader2, ArrowRight, Briefcase } from "lucide-react";
 import { Image } from "./Image";
@@ -74,7 +73,7 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
             </LocalizedLink>
           </div>
           <div className="relative group">
-            <button onClick={() => scrollCategories('left')} aria-label="Ver categorias anteriores" className="absolute -left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
+            <button onClick={() => scrollCategories('left')} aria-label={t('home.catPrevAria', 'Ver categorias anteriores')} className="absolute -left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div id="categories-container" className="flex overflow-x-auto gap-4 sm:gap-6 pb-4 no-scrollbar snap-x scroll-smooth">
@@ -92,7 +91,7 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
                 </LocalizedLink>
               ))}
             </div>
-            <button onClick={() => scrollCategories('right')} aria-label="Ver próximas categorias" className="absolute -right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
+            <button onClick={() => scrollCategories('right')} aria-label={t('home.catNextAria', 'Ver próximas categorias')} className="absolute -right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-600 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-all">
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
@@ -246,9 +245,9 @@ export const HomeBelowFold = React.memo(function HomeBelowFold({
               </h2>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([
-                  'Lisboa', 'Porto', 'Braga', 'Coimbra', 'Faro', 'Aveiro', 'Setúbal', 'Funchal', 'Viseu', 'Leiria', 'Guimarães', 'Almada',
+                  'Lisboa', 'Porto', 'Madrid', 'Paris', 'Berlin', 'Amsterdam', 'Bruxelles', 'Antwerpen', 'Milano', 'London', 'Braga', 'Coimbra', 'Faro', 'Aveiro', 'Setúbal', 'Funchal',
                   ...((mapBusinesses || []).map((b: any) => b.city).filter(Boolean))
-                ])).slice(0, 16).map((city: string) => {
+                ])).slice(0, 18).map((city: string) => {
                   const citySlug = city.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
                   return (
                     <LocalizedLink

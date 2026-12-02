@@ -2,7 +2,6 @@ import { BusinessCard } from '../components/BusinessCard';
 import { lazyWithRetry } from '../utils/lazyImport';
 import SeoHead from '../components/SeoHead';
 import React, { useState, useEffect, useMemo, useRef } from "react"; 
-import { Link, useSearchParams } from "react-router-dom";
 import { LocalizedLink } from '../components/LocalizedLink';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate'; 
 import { supabase } from "../lib/supabase"; 
@@ -30,48 +29,7 @@ const HOME_CATEGORIES = [
   { name: "Noivas", image: "https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=400&q=60&fm=webp", url: "/explore?category=Noivas%20%26%20Eventos" } 
 ];
 
-const SUGGESTED_CITIES = ["Lisboa", "Porto", "Braga", "Coimbra", "Faro", "Funchal", "Ponta Delgada"]; 
-
-
-
-
-const baseHomeGraph = [
-  {
-    "@type": "WebSite",
-    "@id": "https://www.glamzo.pt/#website",
-    "url": "https://www.glamzo.pt/",
-    "name": "Glamzo",
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "https://www.glamzo.pt/explore?q={search_term_string}",
-      "query-input": "required name=search_term_string"
-    }
-  },
-  {
-    "@type": "Organization",
-    "@id": "https://www.glamzo.pt/#organization",
-    "name": "Glamzo",
-    "url": "https://www.glamzo.pt",
-    "logo": "https://www.glamzo.pt/favicon-v2.svg",
-    "sameAs": [
-      "https://www.instagram.com/glamzo.pt",
-      "https://www.facebook.com/glamzo.pt"
-    ]
-  },
-  {
-    "@type": "SoftwareApplication",
-    "name": "Glamzo PRO",
-    "operatingSystem": "Web, iOS, Android",
-    "applicationCategory": "BusinessApplication",
-    "description": "Plataforma de gestão e marcações online para salões de beleza, barbearias, clínicas de estética e spas.",
-    "url": "https://www.glamzo.pt/partner",
-    "offers": {
-      "@type": "Offer",
-      "price": "4.99",
-      "priceCurrency": "EUR"
-    }
-  }
-];
+const SUGGESTED_CITIES = ["Lisboa", "Porto", "Madrid", "Paris", "Berlin", "Amsterdam", "Bruxelles", "Milano", "London", "Braga", "Coimbra", "Faro"]; 
 
 
 
@@ -181,16 +139,55 @@ export default function Home() {
   };
 
   const homeSchema = useMemo(() => {
-    const graph: any[] = [...baseHomeGraph];
+    const langShort = currentLangCode.split('-')[0].toLowerCase();
+    const langPrefix = langShort === 'pt' ? '' : `/${langShort}`;
+    const graph: any[] = [
+      {
+        "@type": "WebSite",
+        "@id": "https://www.glamzo.pt/#website",
+        "url": `https://www.glamzo.pt${langPrefix || '/'}`,
+        "name": "Glamzo",
+        "inLanguage": langShort,
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": `https://www.glamzo.pt${langPrefix}/explore?q={search_term_string}`,
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://www.glamzo.pt/#organization",
+        "name": "Glamzo",
+        "url": "https://www.glamzo.pt",
+        "logo": "https://www.glamzo.pt/favicon-v2.svg",
+        "sameAs": [
+          "https://www.instagram.com/glamzo.pt",
+          "https://www.facebook.com/glamzo.pt"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Glamzo PRO",
+        "operatingSystem": "Web, iOS, Android",
+        "applicationCategory": "BusinessApplication",
+        "description": t('home.schemaSoftwareDesc'),
+        "url": `https://www.glamzo.pt${langPrefix}/partner`,
+        "offers": {
+          "@type": "Offer",
+          "price": "4.99",
+          "priceCurrency": "EUR"
+        }
+      }
+    ];
     if (mapBusinesses.length > 0) {
       graph.push({
         "@type": "ItemList",
-        "name": "Salões de Beleza e Barbearias em Destaque na Glamzo",
+        "name": t('home.schemaFeaturedListName'),
         "itemListElement": mapBusinesses.slice(0, 12).map((b: any, idx: number) => ({
           "@type": "ListItem",
           "position": idx + 1,
           "name": b.name,
-          "url": `https://www.glamzo.pt/${b.slug || `business/${b.id}`}`
+          "url": `https://www.glamzo.pt${langPrefix}/${b.slug || `business/${b.id}`}`
         }))
       });
     }
@@ -198,7 +195,7 @@ export default function Home() {
       "@context": "https://schema.org",
       "@graph": graph
     };
-  }, [mapBusinesses]);
+  }, [mapBusinesses, currentLangCode, t]);
 
 return (
      <div className="min-h-[100vh] bg-[#FDFDFD] font-sans flex flex-col selection:bg-purple-100 selection:text-purple-950">

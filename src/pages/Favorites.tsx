@@ -118,13 +118,13 @@ export default function Favorites() {
               <div className="flex-1 min-w-0 pt-1">
                 <span className="block text-[9px] font-bold text-rose-500 uppercase tracking-widest leading-none mb-1.5 flex items-center gap-1">
                   <MapPin className="w-2.5 h-2.5" />
-                  {biz.city || 'Portugal'}
+                  {biz.city || biz.country || 'Worldwide'}
                 </span>
                 <h4 className="text-sm font-black text-slate-900 group-hover:text-purple-600 truncate mb-1">
                   {biz.name}
                 </h4>
                 <p className="text-[11px] text-slate-500 truncate leading-snug font-medium">
-                  {biz.address || 'Serviços de Beleza Premium'}
+                  {biz.address || biz.category || t('favorites.subtitle')}
                 </p>
               </div>
             </div>

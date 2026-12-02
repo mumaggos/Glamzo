@@ -1,37 +1,55 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import SeoHead from '../components/SeoHead';
 import { blogPosts } from '../data/blogPosts';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { LocalizedLink } from '../components/LocalizedLink';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  nl: 'nl-NL',
+  it: 'it-IT',
+};
+
 export default function Blog() {
-  const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
+  const { t, i18n } = useTranslation();
+  const activeLang = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const langPrefix = activeLang === 'pt' ? '' : `/${activeLang}`;
+  const dateLocale = DATE_LOCALES[activeLang] || 'en-US';
+
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const categories = useMemo(
-    () => ['Todos', ...Array.from(new Set(blogPosts.map((p) => p.category)))],
+    () => ['ALL', ...Array.from(new Set(blogPosts.map((p) => p.category)))],
     []
   );
 
   const filteredPosts = useMemo(
     () =>
-      selectedCategory === 'Todos'
+      selectedCategory === 'ALL'
         ? blogPosts
         : blogPosts.filter((p) => p.category === selectedCategory),
     [selectedCategory]
   );
+
+  const blogUrl = `https://www.glamzo.pt${langPrefix}/recursos/blog`;
 
   const blogSchema = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Blog",
-        "name": "Blog Glamzo PRO - Recursos para Salões de Beleza",
-        "description": "Dicas, guias e estratégias para crescer o seu salão de beleza, barbearia ou clínica de estética.",
-        "url": "https://www.glamzo.pt/recursos/blog",
+        "name": t('blog.schemaName'),
+        "description": t('blog.schemaDesc'),
+        "url": blogUrl,
         "publisher": {
           "@type": "Organization",
           "name": "Glamzo",
@@ -44,14 +62,14 @@ export default function Blog() {
           "@type": "ListItem",
           "position": idx + 1,
           "name": post.title,
-          "url": `https://www.glamzo.pt/recursos/blog/${post.slug}`
+          "url": `https://www.glamzo.pt${langPrefix}/recursos/blog/${post.slug}`
         }))
       },
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
-          { "@type": "ListItem", "position": 2, "name": "Blog & Recursos", "item": "https://www.glamzo.pt/recursos/blog" }
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": `https://www.glamzo.pt${langPrefix || '/'}` },
+          { "@type": "ListItem", "position": 2, "name": t('blog.title'), "item": blogUrl }
         ]
       }
     ]
@@ -60,8 +78,9 @@ export default function Blog() {
   return (
     <div className="min-h-screen bg-neutral-50 flex flex-col">
       <SeoHead
-        title="Blog e Recursos para Salões de Beleza | Glamzo PRO"
-        description="Guias práticos de gestão, pagamentos, SEO local e marketing para salões de beleza, barbearias, manicures e clínicas de estética."
+        title={t('blog.seoTitle')}
+        description={t('blog.seoDesc')}
+        url={blogUrl}
         schema={blogSchema}
       />
 
@@ -70,18 +89,18 @@ export default function Blog() {
           <div className="text-center max-w-3xl mx-auto mb-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-purple-700 mb-4">
               <BookOpen className="w-4 h-4" />
-              <span>Centro de Recursos Glamzo PRO</span>
+              <span>{t('blog.heroBadge')}</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-black tracking-tight text-neutral-900 mb-5">
-              Guias Práticos para Donos de Salões, Barbearias e Estética
+              {t('blog.heroHeading')}
             </h1>
             <p className="text-lg text-neutral-600 leading-relaxed">
-              Estratégias diretas para reduzir faltas, captar marcações pelo Google e Instagram e manter 100% do lucro do seu trabalho.
+              {t('blog.heroDesc')}
             </p>
           </div>
 
           {/* Interactive Category Filter */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-12" role="tablist" aria-label="Filtrar artigos por tema">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-12" role="tablist" aria-label={t('blog.filterAria')}>
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -93,7 +112,7 @@ export default function Blog() {
                     : 'bg-white text-neutral-600 border border-neutral-200 hover:border-neutral-400 hover:text-neutral-900'
                 }`}
               >
-                {cat}
+                {cat === 'ALL' ? t('blog.allCategories') : cat}
               </button>
             ))}
           </div>
@@ -119,7 +138,7 @@ export default function Blog() {
                     <span className="text-purple-700 font-bold">{post.category}</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {new Date(post.date).toLocaleDateString('pt-PT', {
+                      {new Date(post.date).toLocaleDateString(dateLocale, {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric'
@@ -142,22 +161,22 @@ export default function Blog() {
           </div>
 
           <div className="mt-20 bg-slate-900 text-white rounded-3xl p-8 md:p-12 text-center">
-            <h2 className="text-3xl font-black mb-4">Cansado de gerir o salão no papel ou no WhatsApp?</h2>
+            <h2 className="text-3xl font-black mb-4">{t('blog.bottomTitle')}</h2>
             <p className="text-slate-300 max-w-2xl mx-auto mb-8 text-lg">
-              A Glamzo PRO oferece agenda online 24/7, página no Google, lembretes automáticos e pagamentos integrados sem comissões de marketplace.
+              {t('blog.bottomDesc')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <LocalizedLink
                 to="/partner/signup"
                 className="inline-flex h-14 items-center justify-center rounded-xl bg-white px-8 text-base font-bold text-slate-900 hover:bg-neutral-100 transition-colors"
               >
-                Aderir com 1º Mês Grátis (Depois 4,99€/mês)
+                {t('blog.bottomCta')}
               </LocalizedLink>
               <LocalizedLink
                 to="/calculadora-comissoes-salao"
                 className="inline-flex h-14 items-center justify-center rounded-xl border border-white/25 px-6 text-sm font-bold text-white hover:bg-white/10 transition-colors"
               >
-                Calcular Poupança vs Comissões
+                {t('blog.bottomCalcCta')}
               </LocalizedLink>
             </div>
           </div>
@@ -166,3 +185,4 @@ export default function Blog() {
     </div>
   );
 }
+

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CreditCard, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { Business } from '../../types';
 
 export const StripeActivationBanner = ({ business, user }: { business: Business | null, user: any }) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
   if (!business || business.charges_enabled || business.stripe_account_id) return null;
@@ -43,10 +45,10 @@ export const StripeActivationBanner = ({ business, user }: { business: Business 
       </div>
       <div className="relative z-10 max-w-2xl">
         <h3 className="font-bold text-xl mb-2 flex items-center gap-2">
-           Ative os pagamentos online e o seu Terminal Glamzo
+           {t('partnerUi.stripeBannerTitle')}
         </h3>
         <p className="text-slate-300 text-sm leading-relaxed">
-          Para poder processar pagamentos de clientes na sua plataforma e receber o seu equipamento físico, precisamos de validar a sua identidade financeira (KYC) em conformidade com as normas europeias.
+          {t('partnerUi.stripeBannerKycDesc')}
         </p>
       </div>
       <button 
@@ -54,7 +56,7 @@ export const StripeActivationBanner = ({ business, user }: { business: Business 
         disabled={loading}
         className="relative z-10 shrink-0 px-6 py-3.5 bg-white hover:bg-slate-50 text-indigo-900 rounded-xl font-bold uppercase tracking-wider text-sm transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
       >
-        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Configurar Recebimentos <ArrowRight className="w-4 h-4" /></>}
+        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>{t('partnerUi.stripeBannerBtn')} <ArrowRight className="w-4 h-4" /></>}
       </button>
     </div>
   );

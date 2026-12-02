@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../../../lib/supabase";
 import { SUBCATEGORIES_BY_MAIN } from "../../../utils/categoriesData";
 import { Scissors, Plus, Pencil, Trash2, X, GripVertical } from "lucide-react";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { Business, Service, ServiceCategory } from "../../../types";
+import { formatCurrency } from "../../../utils/currency";
 
 interface PartnerContextType {
   business: Business | null;
@@ -15,6 +17,7 @@ interface PartnerContextType {
 }
 
 export default function ServicesTab() {
+  const { t } = useTranslation();
   const { business, categories, services, loadLayoutData, isLoadingData } = useOutletContext<PartnerContextType>();
 
   const [showServiceModal, setShowServiceModal] = useState(false);
@@ -74,7 +77,7 @@ export default function ServicesTab() {
           })
           .eq("id", editingService.id);
         if (error) throw error;
-        setGlobalSuccess("Serviço editado com sucesso.");
+        setGlobalSuccess(t('partnerUi.serviceUpdatedMsg'));
       } else {
         const { error } = await supabase.from("services").insert({
           business_id: business.id,
@@ -87,7 +90,7 @@ export default function ServicesTab() {
           is_active: serviceForm.is_active
         });
         if (error) throw error;
-        setGlobalSuccess("Novo serviço adicionado com sucesso.");
+        setGlobalSuccess(t('partnerUi.serviceAddedMsg'));
       }
 
       setShowServiceModal(false);
@@ -96,21 +99,19 @@ export default function ServicesTab() {
       setCustomCategoryName("");
       await loadLayoutData();
     } catch (err: any) {
-      setGlobalError(err.message || "Erro ao guardar serviço.");
+      setGlobalError(err.message || t('partnerUi.serviceSaveErrMsg'));
     }
   };
 
   const handleDeleteService = async (id: string) => {
-    if (!window.confirm("Pretende realmente eliminar este serviço da plataforma?")) return;
+    if (!window.confirm(t('partnerUi.confirmDeleteService'))) return;
     try {
       const { error } = await supabase.from("services").delete().eq("id", id);
       if (error) throw error;
-      setGlobalSuccess("Serviço eliminado do registo real.");
+      setGlobalSuccess(t('partnerUi.serviceDeletedMsg'));
       await loadLayoutData();
     } catch (err: any) {
-      setGlobalError(
-        "Falha ao eliminar serviço. Certifique-se de que não existem marcações associadas a este serviço."
-      );
+      setGlobalError(t('partnerUi.serviceDeleteErrMsg'));
     }
   };
 
@@ -130,10 +131,10 @@ export default function ServicesTab() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-            Catálogo de Serviços
+            {t('partnerUi.servicesTitle')}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Configuração dos seus procedimentos estéticos com preços e durações reais.
+            {t('partnerUi.servicesSub')}
           </p>
         </div>
         <button
@@ -153,7 +154,7 @@ export default function ServicesTab() {
           className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-lg shadow-slate-900/20"
         >
           <Plus className="w-4 h-4" />
-          <span>Novo Serviço</span>
+          <span>{t('partnerUi.newServiceBtn')}</span>
         </button>
       </div>
 
@@ -187,10 +188,10 @@ export default function ServicesTab() {
           <div className="text-center py-10 bg-white rounded-2xl border border-slate-200 border-dashed">
             <Scissors className="w-8 h-8 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-500 text-sm font-bold">
-              Sem serviços configurados.
+              {t('partnerUi.noServices')}
             </p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Adicione os cortes, colorações ou tratamentos disponíveis no seu salão.
+              {t('partnerUi.noServicesSub')}
             </p>
           </div>
         ) : (
@@ -212,7 +213,7 @@ export default function ServicesTab() {
                       {svc.name}
                     </h5>
                     <p className="text-[10px] text-slate-500 font-mono mt-1">
-                      {svc.duration_minutes} min • {svc.price}€
+                      {svc.duration_minutes} {t('partnerUi.minutesShort')} • {formatCurrency(Number(svc.price), business?.currency)}
                     </p>
                   </div>
                 </div>
@@ -233,14 +234,14 @@ export default function ServicesTab() {
                       setShowServiceModal(true);
                     }}
                     className="p-2 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                    title="Editar Serviço"
+                    title={t('partnerUi.editService')}
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleDeleteService(svc.id)}
                     className="p-2 text-rose-400 hover:text-white hover:bg-rose-500 rounded-lg transition-colors cursor-pointer"
-                    title="Remover Serviço"
+                    title={t('partnerUi.removeServiceTitle')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -257,8 +258,8 @@ export default function ServicesTab() {
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
               <h4 className="font-extrabold text-base text-slate-900">
                 {editingService
-                  ? "Editar Serviço Profissional"
-                  : "Adicionar Novo Serviço Real"}
+                  ? t('partnerUi.editServiceModalTitle')
+                  : t('partnerUi.addServiceModalTitle')}
               </h4>
               <button
                 onClick={() => setShowServiceModal(false)}
@@ -273,11 +274,11 @@ export default function ServicesTab() {
               className="space-y-4 text-xs font-semibold"
             >
               <div className="space-y-1.5">
-                <label className="text-slate-500">Nome do Serviço</label>
+                <label className="text-slate-500">{t('partnerUi.serviceName')}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex: Corte Masculino Premium"
+                  placeholder={t('partnerUi.servicePlaceholder')}
                   className="w-full bg-white border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500"
                   value={serviceForm.name}
                   onChange={(e) =>
@@ -287,7 +288,7 @@ export default function ServicesTab() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-slate-500">Preço (€)</label>
+                  <label className="text-slate-500">{t('partnerUi.priceLabel')} ({business?.currency || 'EUR'})</label>
                   <input
                     type="number"
                     min="0"
@@ -304,7 +305,7 @@ export default function ServicesTab() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-slate-500">Duração (min)</label>
+                  <label className="text-slate-500">{t('partnerUi.durationLabel')}</label>
                   <select
                     className="w-full bg-white border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500 cursor-pointer appearance-none font-mono"
                     value={serviceForm.duration_minutes}
@@ -315,21 +316,21 @@ export default function ServicesTab() {
                       })
                     }
                   >
-                    <option value={15}>15 min</option>
-                    <option value={30}>30 min</option>
-                    <option value={45}>45 min</option>
-                    <option value={60}>1 hora</option>
+                    <option value={15}>15 {t('partnerUi.minutesShort')}</option>
+                    <option value={30}>30 {t('partnerUi.minutesShort')}</option>
+                    <option value={45}>45 {t('partnerUi.minutesShort')}</option>
+                    <option value={60}>{t('partnerUi.hour1Label')}</option>
                     <option value={75}>1h 15m</option>
                     <option value={90}>1h 30m</option>
                     <option value={105}>1h 45m</option>
-                    <option value={120}>2 horas</option>
+                    <option value={120}>2 {t('partnerUi.hoursLabel')}</option>
                     <option value={150}>2h 30m</option>
-                    <option value={180}>3 horas</option>
+                    <option value={180}>3 {t('partnerUi.hoursLabel')}</option>
                   </select>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-slate-500">Categoria (Opcional)</label>
+                <label className="text-slate-500">{t('partnerUi.categoryOpt')}</label>
                 {!isAddingCustomCategory ? (
                   <select
                     className="w-full bg-white border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500 cursor-pointer appearance-none"
@@ -343,7 +344,7 @@ export default function ServicesTab() {
                       }
                     }}
                   >
-                    <option value="">Sem Categoria Associada</option>
+                    <option value="">{t('partnerUi.noCategoryOpt')}</option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
@@ -351,18 +352,18 @@ export default function ServicesTab() {
                     ))}
                     {business?.category && SUBCATEGORIES_BY_MAIN[business.category]?.map((preDef) => {
                       if (!categories.find(c => c.name === preDef)) {
-                        return <option key={preDef} value={preDef}>{preDef} (Sugerida)</option>;
+                        return <option key={preDef} value={preDef}>{preDef} ({t('partnerUi.suggestedTag')})</option>;
                       }
                       return null;
                     })}
-                    <option value="ADD_NEW">+ Outra (Adicionar nova)</option>
+                    <option value="ADD_NEW">{t('partnerUi.addNewCat')}</option>
                   </select>
                 ) : (
                   <div className="flex gap-2">
                     <input
                       type="text"
                       className="flex-1 bg-white border border-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500"
-                      placeholder="Nome da Categoria"
+                      placeholder={t('partnerUi.catNamePlaceholder')}
                       value={customCategoryName}
                       onChange={(e) => setCustomCategoryName(e.target.value)}
                       autoFocus
@@ -375,7 +376,7 @@ export default function ServicesTab() {
                       }}
                       className="bg-slate-100 text-slate-500 px-4 rounded-xl font-bold hover:bg-slate-200 transition"
                     >
-                      Cancelar
+                      {t('partnerUi.cancel')}
                     </button>
                   </div>
                 )}
@@ -386,7 +387,7 @@ export default function ServicesTab() {
                   type="submit"
                   className="w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold p-3.5 rounded-xl transition shadow-lg shadow-purple-900/30 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>{editingService ? "Guardar Alterações" : "Criar Serviço"}</span>
+                  <span>{editingService ? t('partnerUi.saveChanges') : t('partnerUi.createServiceBtn')}</span>
                 </button>
               </div>
             </form>

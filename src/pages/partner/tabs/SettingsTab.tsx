@@ -55,7 +55,7 @@ export default function SettingsTab() {
     door_number: business?.door_number || "",
     postal_code: business?.postal_code || "",
     city: business?.city || "",
-    country: business?.country || "Portugal",
+    country: business?.country || "",
     phone: business?.phone || "",
     email: business?.email || "",
     currency: business?.currency || "EUR",
@@ -70,9 +70,11 @@ export default function SettingsTab() {
         door_number: business.door_number || "",
         postal_code: business.postal_code || "",
         city: business.city || "",
+        country: business.country || "",
         phone: business.phone || "",
         email: business.email || "",
-        currency: business.currency || "EUR"
+        currency: business.currency || "EUR",
+        timezone: business.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Lisbon"
       });
     }
   }, [business]);
@@ -114,7 +116,7 @@ export default function SettingsTab() {
   const triggerGeocoding = async () => {
     if (!formData.address || !formData.city) return;
     try {
-      const fullAddress = `${formData.address} ${formData.door_number ? formData.door_number + ',' : ''} ${formData.postal_code} ${formData.city}, Portugal`;
+      const fullAddress = `${formData.address} ${formData.door_number ? formData.door_number + ',' : ''} ${formData.postal_code} ${formData.city}${formData.country ? ', ' + formData.country : ''}`;
       let lat = null;
       let lng = null;
       
@@ -377,9 +379,9 @@ export default function SettingsTab() {
   onChange={v => setFormData({...formData, address: v})} 
   onPlaceSelect={handlePlaceSelect} 
   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" 
-/>) : (<input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" placeholder="Introduza a morada" />)}</div>
+/>) : (<input type="text" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" placeholder={t('settings.addressPlaceholder')} />)}</div>
                   <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.doorNumber')}</label><input type="text" value={formData.door_number} onChange={e => setFormData({...formData, door_number: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
-                  <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">País</label><input type="text" value={formData.country} onChange={e => setFormData({...formData, country: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
+                  <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.countryLabel')}</label><input type="text" value={formData.country} onChange={e => setFormData({...formData, country: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
                   <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.postalCode')}</label><input type="text" value={formData.postal_code} onChange={e => setFormData({...formData, postal_code: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
                   <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.city')}</label><input type="text" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
                   <div className="space-y-2"><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.phone')}</label><input type="text" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" /></div>
@@ -422,7 +424,7 @@ export default function SettingsTab() {
                     </div>
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.currencyLabel', 'Moeda (Currency)')}</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.timezoneLabel')}</label>
                     <TimezoneSelect value={formData.timezone} onChange={(val) => setFormData({ ...formData, timezone: val })} className="w-full bg-slate-50 border border-slate-200 outline-none rounded-xl p-3 text-sm font-medium focus:border-purple-500 focus:ring-2 focus:ring-purple-200" />
                   </div>
 
@@ -430,7 +432,7 @@ export default function SettingsTab() {
                 </div>
                 <div className="pt-4 flex justify-end">
                   <button type="submit" disabled={savingDados} className="bg-slate-900 hover:bg-black text-white px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-                    {savingDados ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingDados ? "A Guardar..." : "Guardar Dados"}
+                    {savingDados ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingDados ? t('settings.savingBtn') : t('settings.saveData')}
                   </button>
                 </div>
               </form>
@@ -454,7 +456,7 @@ export default function SettingsTab() {
                 </div>
                 <div className="pt-4 flex justify-end">
                   <button type="submit" disabled={savingSeguranca} className="bg-slate-900 hover:bg-black text-white px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-                    {savingSeguranca ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingSeguranca ? "A Guardar..." : "Atualizar Password"}
+                    {savingSeguranca ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingSeguranca ? t('settings.savingBtn') : t('settings.savePassword')}
                   </button>
                 </div>
               </form>
@@ -497,7 +499,7 @@ export default function SettingsTab() {
                 </div>
                 <div className="pt-4 flex justify-end">
                   <button type="submit" disabled={savingImagens} className="bg-slate-900 hover:bg-black text-white px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-                    {savingImagens ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingImagens ? "A Enviar para a Cloud..." : "Guardar Imagens"}
+                    {savingImagens ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingImagens ? t('settings.savingCloudBtn') : t('settings.saveImages')}
                   </button>
                 </div>
               </form>
@@ -540,32 +542,32 @@ export default function SettingsTab() {
                 </div>
 
                   <div className="pt-6 border-t border-slate-100 space-y-6 mt-6">
-                    <h5 className="font-bold text-slate-900 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-rose-500" /> Proteção contra No-Show</h5>
-                    <p className="text-sm text-slate-500">Configure penalizações automáticas para clientes que não comparecem ou cancelam tarde demais.</p>
+                    <h5 className="font-bold text-slate-900 flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-rose-500" /> {t('settings.noShowTitle')}</h5>
+                    <p className="text-sm text-slate-500">{t('settings.noShowDesc')}</p>
                     
                     <label className="flex items-center gap-3 p-4 border border-slate-200 rounded-xl bg-slate-50 cursor-pointer hover:border-purple-300 transition-all">
                       <div className="relative">
                         <input type="checkbox" className="sr-only peer" checked={rules.no_show_policy_enabled} onChange={e => setRules({...rules, no_show_policy_enabled: e.target.checked})} />
                         <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
                       </div>
-                      <span className="font-bold text-slate-700 text-sm">Ativar Proteção contra No-Show</span>
+                      <span className="font-bold text-slate-700 text-sm">{t('settings.noShowEnable')}</span>
                     </label>
 
                     {rules.no_show_policy_enabled && (
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 border border-purple-100 bg-purple-50/30 rounded-2xl animate-fade-in">
                         <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Tipo de Taxa</label>
+                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.noShowFeeType')}</label>
                           <select value={rules.no_show_fee_type} onChange={e => setRules({...rules, no_show_fee_type: e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none">
-                            <option value="percentage">Percentagem do Serviço (%)</option>
-                            <option value="fixed">Valor Fixo (€)</option>
+                            <option value="percentage">{t('settings.noShowFeePct')}</option>
+                            <option value="fixed">{t('settings.noShowFeeFixed')}</option>
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Valor da Taxa</label>
+                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.noShowFeeValue')}</label>
                           <input type="number" value={rules.no_show_fee_value} onChange={e => setRules({...rules, no_show_fee_value: e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Cancelamento Grátis (Horas antes)</label>
+                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settings.noShowFreeCancelHours')}</label>
                           <input type="number" value={rules.cancellation_window_hours} onChange={e => setRules({...rules, cancellation_window_hours: e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm focus:border-purple-500 focus:outline-none" />
                         </div>
                       </div>
@@ -574,7 +576,7 @@ export default function SettingsTab() {
 
                 <div className="pt-4 flex justify-end">
                   <button type="submit" disabled={savingRegras} className="bg-slate-900 hover:bg-black text-white px-6 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2">
-                    {savingRegras ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingRegras ? "A Guardar..." : "Guardar Regras"}
+                    {savingRegras ? <Check className="w-4 h-4 animate-pulse" /> : <Save className="w-4 h-4" />} {savingRegras ? t('settings.savingBtn') : t('settings.saveRules')}
                   </button>
                 </div>
               </form>

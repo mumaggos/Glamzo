@@ -213,15 +213,15 @@ export default function AgendaTab() {
       
       setToastNotification({
         visible: true,
-        title: "Pagamento Concluído",
-        desc: "O pagamento foi processado com sucesso no terminal físico."
+        title: t('partnerUi.agendaPaymentDoneTitle'),
+        desc: t('partnerUi.agendaPaymentDoneDesc')
       });
       
       setIsPaymentModalOpen(false);
       setTimeout(() => setSelectedBooking(null), 1500);
       loadLayoutData();
     } catch (e: any) {
-      alert("Falha: " + e.message);
+      toast.error(t('partnerUi.agendaTerminalFail', { msg: e.message }));
     } finally {
       setIsProcessingTerminal(false);
     }
@@ -316,8 +316,8 @@ export default function AgendaTab() {
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl flex flex-col text-slate-800 overflow-hidden animate-in zoom-in-95">
             <div className="p-5 border-b flex justify-between items-center bg-slate-50"><h3 className="font-extrabold text-lg">{t('agenda.bookingDetails')}</h3><button onClick={() => setSelectedBooking(null)} className="w-8 h-8 rounded-full bg-white shadow-sm border flex items-center justify-center"><X className="w-4 h-4" /></button></div>
             <div className="p-6 space-y-4">
-               <div><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.serviceAndNotes')}</p><p className="text-sm font-black text-slate-800">{selectedBooking.notes || 'Marcação'}</p></div>
-               <div className="flex justify-between"><div><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.time')}</p><p className="text-sm font-bold text-slate-800">{selectedBooking.start_time}</p></div><div className="text-right"><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.professional')}</p><p className="text-sm font-bold text-purple-600">{selectedBooking.staff?.full_name || 'Equipa'}</p></div></div>
+               <div><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.serviceAndNotes')}</p><p className="text-sm font-black text-slate-800">{selectedBooking.notes || t('partnerUi.agendaBookingFallback')}</p></div>
+               <div className="flex justify-between"><div><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.time')}</p><p className="text-sm font-bold text-slate-800">{selectedBooking.start_time}</p></div><div className="text-right"><p className="text-[10px] uppercase font-bold text-slate-400">{t('agenda.professional')}</p><p className="text-sm font-bold text-purple-600">{selectedBooking.staff?.full_name || t('partnerUi.generalFallback')}</p></div></div>
                
                {(() => {
                  const price = selectedBooking.original_service_price ?? selectedBooking.total_price;
@@ -414,7 +414,7 @@ export default function AgendaTab() {
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-900 text-lg">{t('agenda.tapToPayBtn')}</h4>
-                  <p className="text-sm text-slate-500 mt-1">{terminalStatus || 'Aproxime o cartão ou telemóvel do cliente do seu dispositivo.'}</p>
+                  <p className="text-sm text-slate-500 mt-1">{terminalStatus || t('partnerUi.agendaTapHint')}</p>
                 </div>
               </button>
 
@@ -423,7 +423,7 @@ export default function AgendaTab() {
                   <CreditCard className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900 text-lg">{isProcessingTerminal ? 'A processar no leitor...' : t('agenda.physicalTerminalBtn')}</h4>
+                  <h4 className="font-bold text-slate-900 text-lg">{isProcessingTerminal ? t('partnerUi.agendaProcessingReader') : t('agenda.physicalTerminalBtn')}</h4>
                   <p className="text-sm text-slate-500 mt-1">{t('agenda.terminalDesc')}</p>
                 </div>
               </button>
@@ -477,7 +477,7 @@ export default function AgendaTab() {
                 <div className="grid grid-cols-2 gap-4"><div className="space-y-1.5"><label className="text-[11px] font-black uppercase text-slate-400">{t('agenda.reasonLabel')}</label><input type="text" required value={manualReason} onChange={(e) => setManualReason(e.target.value)} className="w-full bg-slate-50 border outline-none rounded-2xl p-4 text-sm font-bold" /></div><div className="space-y-1.5"><label className="text-[11px] font-black uppercase text-slate-400">{t('agenda.durationLabel')}</label><select value={manualBlockDuration} onChange={(e) => setManualBlockDuration(Number(e.target.value))} className="w-full bg-slate-50 border outline-none rounded-2xl p-4 text-sm font-bold"><option value={15}>{t('agenda.min15')}</option><option value={30}>{t('agenda.min30')}</option><option value={45}>{t('agenda.min45')}</option><option value={60}>{t('agenda.h1')}</option><option value={90}>{t('agenda.h1m30')}</option><option value={120}>{t('agenda.h2')}</option><option value={180}>{t('agenda.h3')}</option><option value={240}>{t('agenda.h4')}</option><option value={300}>{t('agenda.h5')}</option><option value={480}>{t('agenda.h8')}</option></select></div></div>
               )}
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1.5"><label className="text-[11px] font-black uppercase text-slate-400">{t('agenda.dateLabel')}</label><input type="date" required value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full bg-slate-50 border outline-none rounded-2xl p-4 text-sm font-bold" /></div><div className="space-y-1.5"><label className="text-[11px] font-black uppercase text-slate-400">{t('agenda.time')}</label><input type="time" required value={manualStartTime} onChange={(e) => setManualStartTime(e.target.value)} className="w-full bg-slate-50 border outline-none rounded-2xl p-4 text-sm font-bold" /></div></div>
-              <div className="pt-4 flex gap-3"><button type="button" onClick={() => setIsManualBookingOpen(false)} className="flex-1 bg-white text-slate-700 border text-sm font-bold py-4 rounded-2xl">{t('agenda.cancelBtn')}</button><button type="submit" disabled={isSavingManual} className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-black py-4 rounded-2xl shadow-lg">{isSavingManual ? "A guardar..." : "Confirmar"}</button></div>
+              <div className="pt-4 flex gap-3"><button type="button" onClick={() => setIsManualBookingOpen(false)} className="flex-1 bg-white text-slate-700 border text-sm font-bold py-4 rounded-2xl">{t('agenda.cancelBtn')}</button><button type="submit" disabled={isSavingManual} className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-black py-4 rounded-2xl shadow-lg">{isSavingManual ? t('partnerUi.agendaSavingBtn') : t('partnerUi.agendaConfirmBtn')}</button></div>
             </form>
           </div>
         </div>

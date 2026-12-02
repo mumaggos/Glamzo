@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from "react";
-import {  } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
 import { supabase } from "../../lib/supabase";
 import { DashboardCalendar } from "../../components/DashboardCalendar";
-import { LogOut, Calendar, Clock, User, Scissors, Settings, Camera, Plus, X, Trash2 } from "lucide-react";
+import { LogOut, Calendar, Scissors, Settings, Camera, Plus, X, User } from "lucide-react";
 import { optimizeImageBeforeUpload } from "../../utils/imageOptimizer";
 import { Staff, Booking, Service } from "../../types";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
+
 export default function StaffDashboard() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const [staff, setStaff] = useState<Staff | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -94,7 +101,7 @@ export default function StaffDashboard() {
       setIsManualBookingOpen(false);
       setManualClientName(""); setManualReason(""); setManualNotes("");
       loadDashboardData(staff.id, staff.business_id);
-    } catch (err: any) { alert("Erro: " + err.message); } finally { setIsSavingManual(false); }
+    } catch (err: any) { toast.error(t('staffPortal.errPrefix', { msg: err.message })); } finally { setIsSavingManual(false); }
   };
 
 
@@ -110,7 +117,7 @@ export default function StaffDashboard() {
       
       setSelectedBooking(null);
       if (staff) loadDashboardData(staff.id, staff.business_id);
-    } catch (err: any) { alert("Erro ao atualizar o estado."); }
+    } catch (err: any) { toast.error(t('staffPortal.updateStatusErr', { msg: err?.message || '' })); }
   };
 
   const loadDashboardData = async (staffId: string, businessId: string) => {
@@ -195,9 +202,9 @@ export default function StaffDashboard() {
       const updatedStaff = { ...staff, avatar_url: data.publicUrl };
       localStorage.setItem('staff_session', JSON.stringify(updatedStaff));
       setStaff(updatedStaff);
-      setSettingsSuccess("Foto de perfil atualizada!");
+      setSettingsSuccess(t('staffPortal.photoSuccess'));
     } catch (err: any) {
-      setSettingsError(err.message || "Erro ao fazer upload da foto.");
+      setSettingsError(err.message || t('staffPortal.photoErr'));
     } finally {
       setUploadingAvatar(false);
     }
@@ -211,7 +218,7 @@ export default function StaffDashboard() {
     
     try {
       if (!newPassword || newPassword.length < 6) {
-        throw new Error("A password deve ter pelo menos 6 caracteres.");
+        throw new Error(t('staffPortal.passMinErr'));
       }
       
       const { error } = await supabase
@@ -221,7 +228,7 @@ export default function StaffDashboard() {
         
       if (error) throw error;
       
-      setSettingsSuccess("Password alterada com sucesso.");
+      setSettingsSuccess(t('staffPortal.passSuccess'));
       
       // Update local storage
       const updatedStaff = { ...staff, temp_password: newPassword };
@@ -230,7 +237,7 @@ export default function StaffDashboard() {
       setNewPassword("");
       
     } catch (err: any) {
-      setSettingsError(err.message || "Erro ao atualizar.");
+      setSettingsError(t('staffPortal.updatedErr', { msg: err.message || '' }));
     }
   };
 
@@ -252,15 +259,15 @@ export default function StaffDashboard() {
         <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mb-4 shadow-sm">
           <svg className="w-8 h-8 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
         </div>
-        <h2 className="text-xl font-black text-slate-900 mb-2">Sistema em Pausa</h2>
+        <h2 className="text-xl font-black text-slate-900 mb-2">{t('staffPortal.pausedTitle')}</h2>
         <p className="text-sm text-slate-500 max-w-sm mb-8 leading-relaxed">
-          O acesso à plataforma do seu espaço encontra-se temporariamente suspenso. Por favor, contacte a gerência para restabelecer a ligação.
+          {t('staffPortal.pausedDesc')}
         </p>
         <button 
           onClick={async () => { await supabase.auth.signOut(); navigate('/staff/login'); }} 
           className="px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-100 transition shadow-sm"
         >
-          Terminar Sessão
+          {t('staffPortal.logout')}
         </button>
       </div>
     );
@@ -282,7 +289,7 @@ export default function StaffDashboard() {
           </div>
           <div>
             <h1 className="font-extrabold text-sm text-slate-900">{staff.full_name.split(' ')[0]}</h1>
-            <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">{staff.role_title || 'Profissional'}</p>
+            <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">{staff.role_title || t('staffPortal.proFallback')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -290,6 +297,7 @@ export default function StaffDashboard() {
           <button 
             onClick={handleLogout}
             className="p-2 text-slate-400 hover:text-slate-600 transition bg-slate-50 rounded-lg"
+            title={t('staffPortal.logout')}
           >
             <LogOut className="w-5 h-5" />
           </button>
@@ -303,23 +311,24 @@ export default function StaffDashboard() {
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-purple-600" />
-                A Minha Agenda
+                {t('staffPortal.myAgenda')}
               </h2>
               <div className="flex gap-2">
-                 <button onClick={() => { setAgendaMode('day'); setSelectedAgendaDate(new Date().toISOString().split('T')[0]) }} className="text-xs px-3 py-1.5 rounded-full bg-slate-100 font-bold hover:bg-slate-200">Hoje</button>
+                 <button onClick={() => { setAgendaMode('day'); setSelectedAgendaDate(new Date().toISOString().split('T')[0]) }} className="text-xs px-3 py-1.5 rounded-full bg-slate-100 font-bold hover:bg-slate-200">{t('staffPortal.today')}</button>
                  <select value={agendaMode} onChange={(e: any) => setAgendaMode(e.target.value)} className="text-xs px-3 py-1.5 rounded-full bg-slate-100 font-bold hover:bg-slate-200 outline-none">
-                    <option value="day">1 Dia</option>
-                    <option value="3days">3 Dias</option>
-                    <option value="week">Semana</option>
+                    <option value="day">{t('staffPortal.day1')}</option>
+                    <option value="3days">{t('staffPortal.day3')}</option>
+                    <option value="week">{t('staffPortal.week')}</option>
                  </select>
                  <button onClick={() => setIsManualBookingOpen(true)} className="text-xs px-3 py-1.5 rounded-full bg-purple-600 text-white font-bold hover:bg-purple-700 flex items-center gap-1">
-                    <Plus className="w-3 h-3"/> Nova
+                    <Plus className="w-3 h-3"/> {t('staffPortal.newBtn')}
                  </button>
               </div>
             </div>
             
             <div className="flex-1 overflow-hidden">
                <DashboardCalendar 
+                  business={business}
                   bookings={bookings} 
                   staff={staff ? [staff] : []} 
                   businessHours={businessHours} 
@@ -339,7 +348,7 @@ export default function StaffDashboard() {
           <div className="space-y-4">
             <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
               <Settings className="w-5 h-5 text-purple-600" />
-              Configurações
+              {t('staffPortal.settings')}
             </h2>
             
             <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4">
@@ -362,10 +371,10 @@ export default function StaffDashboard() {
                     </div>
                   )}
                 </div>
-                <p className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-wider">Tocar para alterar foto</p>
+                <p className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-wider">{t('staffPortal.tapPhoto')}</p>
                 {/* Mobile tap helper */}
                 <label className="sm:hidden mt-2 px-3 py-1 bg-slate-100 text-slate-600 text-xs font-bold rounded-full">
-                  Alterar Foto
+                  {t('staffPortal.changePhoto')}
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
                 </label>
               </div>
@@ -381,13 +390,13 @@ export default function StaffDashboard() {
               )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Nova Password
+                  {t('staffPortal.newPassLabel')}
                 </label>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Nova password (min 6 caracteres)"
+                  placeholder={t('staffPortal.newPassPlaceholder')}
                   className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500"
                 />
               </div>
@@ -395,14 +404,12 @@ export default function StaffDashboard() {
                 type="submit"
                 className="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl transition"
               >
-                Atualizar Password
+                {t('staffPortal.updatePassBtn')}
               </button>
             </form>
           </div>
         )}
       </main>
-
-
 
       {/* Booking Details Modal */}
       {selectedBooking && (
@@ -410,26 +417,26 @@ export default function StaffDashboard() {
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-in zoom-in-95">
             <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-white relative">
                <button onClick={() => setSelectedBooking(null)} className="absolute top-4 right-4 bg-white/20 hover:bg-white/30 rounded-full p-2 transition"><X className="w-4 h-4"/></button>
-               <h3 className="font-extrabold text-lg mb-1">{selectedBooking.customer_profile?.full_name || "Cliente sem Nome"}</h3>
-               <p className="text-sm opacity-90">{selectedBooking.service?.name || "Serviço Removido"}</p>
+               <h3 className="font-extrabold text-lg mb-1">{selectedBooking.customer_profile?.full_name || t('staffPortal.clientNoName')}</h3>
+               <p className="text-sm opacity-90">{selectedBooking.service?.name || t('staffPortal.serviceRemoved')}</p>
             </div>
             <div className="p-6 space-y-4 text-slate-700">
                <div className="flex justify-between items-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                 <div><p className="text-[10px] font-bold text-slate-400 uppercase">Data</p><p className="font-bold">{new Date(selectedBooking.booking_date).toLocaleDateString('pt-PT')}</p></div>
-                 <div className="text-right"><p className="text-[10px] font-bold text-slate-400 uppercase">Horário</p><p className="font-bold">{selectedBooking.start_time.substring(0,5)} - {selectedBooking.end_time.substring(0,5)}</p></div>
+                 <div><p className="text-[10px] font-bold text-slate-400 uppercase">{t('staffPortal.dateLabel')}</p><p className="font-bold">{new Date(selectedBooking.booking_date).toLocaleDateString(dateLocale)}</p></div>
+                 <div className="text-right"><p className="text-[10px] font-bold text-slate-400 uppercase">{t('staffPortal.timeLabel')}</p><p className="font-bold">{selectedBooking.start_time.substring(0,5)} - {selectedBooking.end_time.substring(0,5)}</p></div>
                </div>
                {selectedBooking.notes && (
                  <div className="p-3 bg-slate-50 rounded-2xl text-xs font-mono">{selectedBooking.notes}</div>
                )}
                {selectedBooking.booking_status !== 'completed' && !selectedBooking.notes?.includes('🛑 BLOQUEIO') && (
                  <div className="pt-4 flex gap-2">
-                   <button onClick={() => handleUpdateBookingStatus('cancelled')} className="flex-1 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl py-3 text-sm font-bold transition">Cancelar</button>
-                   <button onClick={() => handleUpdateBookingStatus('completed')} className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl py-3 text-sm font-bold transition shadow-md">Concluir</button>
+                   <button onClick={() => handleUpdateBookingStatus('cancelled')} className="flex-1 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl py-3 text-sm font-bold transition">{t('staffPortal.cancelBtn')}</button>
+                   <button onClick={() => handleUpdateBookingStatus('completed')} className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl py-3 text-sm font-bold transition shadow-md">{t('staffPortal.completeBtn')}</button>
                  </div>
                )}
                {selectedBooking.notes?.includes('🛑 BLOQUEIO') && (
                  <div className="pt-4 flex gap-2">
-                   <button onClick={() => handleUpdateBookingStatus('cancelled')} className="w-full border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl py-3 text-sm font-bold transition">Remover Bloqueio</button>
+                   <button onClick={() => handleUpdateBookingStatus('cancelled')} className="w-full border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl py-3 text-sm font-bold transition">{t('staffPortal.removeBlockBtn')}</button>
                  </div>
                )}
             </div>
@@ -437,33 +444,48 @@ export default function StaffDashboard() {
         </div>
       )}
 
-
       {/* Manual Booking Modal */}
       {isManualBookingOpen && (
         <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl flex flex-col max-h-[85vh]">
-            <div className="p-5 border-b border-slate-100 flex justify-between items-center"><h3 className="font-extrabold text-xl">Nova Marcação</h3><button onClick={() => setIsManualBookingOpen(false)}><X className="w-5 h-5"/></button></div>
+            <div className="p-5 border-b border-slate-100 flex justify-between items-center"><h3 className="font-extrabold text-xl">{t('staffPortal.newBookingTitle')}</h3><button onClick={() => setIsManualBookingOpen(false)}><X className="w-5 h-5"/></button></div>
             <form onSubmit={handleSaveManualBooking} className="p-6 overflow-y-auto space-y-5">
                <div className="flex p-1 bg-slate-100 rounded-2xl">
-                 <button type="button" onClick={() => setManualBookingType("booking")} className={`flex-1 text-sm font-bold py-2.5 rounded-xl ${manualBookingType === "booking" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>Cliente</button>
-                 <button type="button" onClick={() => setManualBookingType("block")} className={`flex-1 text-sm font-bold py-2.5 rounded-xl ${manualBookingType === "block" ? "bg-white text-rose-600 shadow-sm" : "text-slate-500"}`}>Bloqueio</button>
+                 <button type="button" onClick={() => setManualBookingType("booking")} className={`flex-1 text-sm font-bold py-2.5 rounded-xl ${manualBookingType === "booking" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>{t('staffPortal.typeClient')}</button>
+                 <button type="button" onClick={() => setManualBookingType("block")} className={`flex-1 text-sm font-bold py-2.5 rounded-xl ${manualBookingType === "block" ? "bg-white text-rose-600 shadow-sm" : "text-slate-500"}`}>{t('staffPortal.typeBlock')}</button>
                </div>
                
                {manualBookingType === "booking" ? (
                  <>
-                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Nome do Cliente</label><input type="text" required value={manualClientName} onChange={(e) => setManualClientName(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
-                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Serviço</label><select value={manualServiceId} onChange={(e) => setManualServiceId(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl">{services.map((s:any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.clientNameLabel')}</label><input type="text" required value={manualClientName} onChange={(e) => setManualClientName(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
+                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.serviceLabel')}</label><select value={manualServiceId} onChange={(e) => setManualServiceId(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl">{services.map((s:any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
                  </>
                ) : (
-                 <div className="grid grid-cols-2 gap-4"><div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Motivo</label><input type="text" required value={manualReason} onChange={(e) => setManualReason(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl" /></div><div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Duração</label><select value={manualBlockDuration} onChange={(e) => setManualBlockDuration(Number(e.target.value))} className="w-full bg-slate-50 border p-3 rounded-xl"><option value={15}>15 min</option><option value={30}>30 min</option><option value={45}>45 min</option><option value={60}>1h</option><option value={90}>1h 30m</option><option value={120}>2h</option><option value={180}>3h</option><option value={240}>4h</option><option value={300}>5h</option><option value={480}>8h</option></select></div></div>
+                 <div className="grid grid-cols-2 gap-4">
+                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.reasonLabel')}</label><input type="text" required value={manualReason} onChange={(e) => setManualReason(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl" /></div>
+                   <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.durationLabel')}</label>
+                     <select value={manualBlockDuration} onChange={(e) => setManualBlockDuration(Number(e.target.value))} className="w-full bg-slate-50 border p-3 rounded-xl">
+                       <option value={15}>{t('staffPortal.durationOptions.d15')}</option>
+                       <option value={30}>{t('staffPortal.durationOptions.d30')}</option>
+                       <option value={45}>{t('staffPortal.durationOptions.d45')}</option>
+                       <option value={60}>{t('staffPortal.durationOptions.d60')}</option>
+                       <option value={90}>{t('staffPortal.durationOptions.d90')}</option>
+                       <option value={120}>{t('staffPortal.durationOptions.d120')}</option>
+                       <option value={180}>{t('staffPortal.durationOptions.d180')}</option>
+                       <option value={240}>{t('staffPortal.durationOptions.d240')}</option>
+                       <option value={300}>{t('staffPortal.durationOptions.d300')}</option>
+                       <option value={480}>{t('staffPortal.durationOptions.d480')}</option>
+                     </select>
+                   </div>
+                 </div>
                )}
 
                <div className="grid grid-cols-2 gap-4">
-                 <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Data</label><input type="date" required value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
-                 <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">Hora</label><input type="time" required value={manualStartTime} onChange={(e) => setManualStartTime(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
+                 <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.dateLabel')}</label><input type="date" required value={manualDate} onChange={(e) => setManualDate(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
+                 <div className="space-y-1.5"><label className="text-xs font-bold text-slate-500">{t('staffPortal.timeLabel')}</label><input type="time" required value={manualStartTime} onChange={(e) => setManualStartTime(e.target.value)} className="w-full bg-slate-50 border p-3 rounded-xl"/></div>
                </div>
                
-               <button type="submit" disabled={isSavingManual} className="w-full bg-purple-600 text-white font-bold p-4 rounded-xl">{isSavingManual ? "A Guardar..." : "Confirmar"}</button>
+               <button type="submit" disabled={isSavingManual} className="w-full bg-purple-600 text-white font-bold p-4 rounded-xl">{isSavingManual ? t('staffPortal.saving') : t('staffPortal.confirmBtn')}</button>
             </form>
           </div>
         </div>
@@ -473,17 +495,17 @@ export default function StaffDashboard() {
       <nav className="bg-white border-t border-slate-200 p-3 flex justify-around mt-auto sticky bottom-0 z-10 pb-safe">
         <button 
           onClick={() => setView("agenda")}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl transition w-20 \${view === "agenda" ? "text-purple-600" : "text-slate-400"}`}
+          className={`flex flex-col items-center gap-1 p-2 rounded-xl transition w-20 ${view === "agenda" ? "text-purple-600" : "text-slate-400"}`}
         >
           <Calendar className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Agenda</span>
+          <span className="text-[10px] font-bold">{t('staffPortal.navAgenda')}</span>
         </button>
         <button 
           onClick={() => setView("settings")}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl transition w-20 \${view === "settings" ? "text-purple-600" : "text-slate-400"}`}
+          className={`flex flex-col items-center gap-1 p-2 rounded-xl transition w-20 ${view === "settings" ? "text-purple-600" : "text-slate-400"}`}
         >
           <User className="w-5 h-5" />
-          <span className="text-[10px] font-bold">Perfil</span>
+          <span className="text-[10px] font-bold">{t('staffPortal.navProfile')}</span>
         </button>
       </nav>
     </div>

@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
 import { supabase } from "../../../lib/supabase";
 import { Users, Plus, Pencil, Trash2, X, AlertCircle, Mail, BarChart3, Download } from "lucide-react";
-import { Business, Staff, Booking } from "../../../types";
+import { Business, Staff } from "../../../types";
 
 import { optimizeImageBeforeUpload } from "../../../utils/imageOptimizer";
 import { formatCurrency } from '../../../utils/currency';
+
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
 
 interface PartnerContextType {
   business: Business | null;
@@ -15,9 +21,12 @@ interface PartnerContextType {
 }
 
 export default function StaffTab() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const { business, staff, bookings, loadLayoutData } = useOutletContext<PartnerContextType>();
   const [metricsStaff, setMetricsStaff] = useState<Staff | null>(null);
   const [metricsFilter, setMetricsFilter] = useState<"day" | "week" | "month" | "year">("day");
+  const [emailSentStatus, setEmailSentStatus] = useState<"idle" | "sending" | "sent">("idle");
 
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
@@ -112,7 +121,7 @@ export default function StaffTab() {
           error = retry.error;
         }
         if (error) throw error;
-        setGlobalSuccess("Ficha do profissional atualizada.");
+        setGlobalSuccess(t('partnerUi.teamUpdatedMsg'));
       } else {
         payload.business_id = business.id;
         const generatedPassword = payload.temp_password || Math.random().toString(36).slice(-8);
@@ -124,11 +133,11 @@ export default function StaffTab() {
           error = retry.error;
         }
         if (error) throw error;
-        setGlobalSuccess("Profissional contratado e registado com sucesso.");
+        setGlobalSuccess(t('partnerUi.teamCreatedMsg'));
         if (payload.email) {
           setCreatedStaffAuth({ email: payload.email, temp_password: generatedPassword });
+          setEmailSentStatus("idle");
           
-          // Envia email automaticamente
           try {
             await fetch("/api/emails/send", {
               method: "POST",
@@ -140,12 +149,12 @@ export default function StaffTab() {
                   shopName: business.name,
                   email: payload.email,
                   password: generatedPassword,
-                  loginUrl: `https://glamzo.pt/staff/login`
+                  loginUrl: `${window.location.origin}/staff/login`
                 }
               })
             });
           } catch (e) {
-            console.error("Falha ao enviar email automaticamente", e);
+            console.error("Failed to send credentials email automatically", e);
           }
         }
       }
@@ -155,35 +164,37 @@ export default function StaffTab() {
       await loadLayoutData();
     } catch (err: any) {
       console.error("STAFF_INSERT_ERROR", err);
-      setGlobalError(err.message || "Erro ao guardar ficha do profissional.");
+      setGlobalError(err.message || t('partnerUi.teamSaveErrMsg'));
     }
   };
 
   const handleDeleteStaff = async (id: string) => {
-    if (!window.confirm("Pretende apagar o registo deste profissional?")) return;
+    if (!window.confirm(t('partnerUi.confirmDeleteStaff'))) return;
     try {
       const { error } = await supabase.from("staff").update({ is_active: false }).eq("id", id);
       if (error) throw error;
-      setGlobalSuccess("Profissional removido das escalas.");
+      setGlobalSuccess(t('partnerUi.teamDeletedMsg'));
       await loadLayoutData();
     } catch (err: any) {
-      setGlobalError(
-        "Falha ao remover profissional. Pode haver restrições se existirem marcações no seu nome."
-      );
+      setGlobalError(t('partnerUi.teamDeleteErrMsg'));
     }
   };
 
-
-  
   const [asyncMetrics, setAsyncMetrics] = useState({ totalBookings: 0, totalRevenue: 0 });
-  const [loadingMetrics, setLoadingMetrics] = useState(false);
+  const [, setLoadingMetrics] = useState(false);
 
   const handleResendEmail = (staffMember: any) => {
-    alert("Credenciais enviadas com sucesso para " + (staffMember.email || "o profissional") + ".");
+    toast.success(`${t('partnerUi.emailSentBtn')} (${staffMember.email || t('partnerUi.generalPro')})`);
   };
 
-  const handleDownloadMetrics = (staff: any, metrics: any) => {
-    alert("Relatório transferido com sucesso.");
+  const handleDownloadMetrics = (staffMember: any, metrics: any) => {
+    const csv = `Name,Services,Revenue\n"${staffMember.full_name}",${metrics.totalBookings},${metrics.totalRevenue}`;
+    const link = document.createElement("a");
+    link.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+    link.download = `staff_metrics_${staffMember.id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   
@@ -246,16 +257,17 @@ export default function StaffTab() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-            Equipa e Escalas
+            {t('partnerUi.teamTitle')}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Gira os horários e disponibilidades dos seus barbeiros ou esteticistas.
+            {t('partnerUi.teamSub')}
           </p>
         </div>
         <button
             onClick={() => {
               setEditingStaff(null);
               setCreatedStaffAuth(null);
+              setEmailSentStatus("idle");
               setStaffForm({
                 full_name: "",
                 role_title: "",
@@ -271,7 +283,7 @@ export default function StaffTab() {
           className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-lg shadow-slate-900/20"
         >
           <Plus className="w-4 h-4" />
-          <span>Novo Colaborador</span>
+          <span>{t('partnerUi.newMemberBtn')}</span>
         </button>
       </div>
 
@@ -280,10 +292,10 @@ export default function StaffTab() {
           <div className="text-center py-10 bg-white rounded-2xl border border-slate-200 border-dashed">
             <Users className="w-8 h-8 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-500 text-sm font-bold">
-              A sua equipa está vazia.
+              {t('partnerUi.teamEmpty')}
             </p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Adicione os profissionais do seu salão para que os clientes possam escolher com quem se querem agendar.
+              {t('partnerUi.teamEmptySub')}
             </p>
           </div>
         ) : (
@@ -297,7 +309,7 @@ export default function StaffTab() {
               >
                 {!st.is_active && (
                   <div className="absolute top-3 right-3 text-[9px] font-black uppercase text-rose-500 bg-rose-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" /> Inativo
+                    <AlertCircle className="w-3 h-3" /> {t('partnerUi.inactive')}
                   </div>
                 )}
                 <div className="flex items-center gap-4">
@@ -317,7 +329,7 @@ export default function StaffTab() {
                       {st.full_name}
                     </h5>
                     <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mt-1">
-                      {st.role_title || "Profissional Geral"}
+                      {st.role_title || t('partnerUi.generalPro')}
                     </p>
                   </div>
                 </div>
@@ -326,14 +338,14 @@ export default function StaffTab() {
                   <button
                     onClick={() => setMetricsStaff(st)}
                     className="w-10 flex items-center justify-center bg-purple-50 hover:bg-purple-500 text-purple-500 hover:text-white rounded-xl transition border border-purple-100 cursor-pointer"
-                    title="Ver Métricas"
+                    title={t('partnerUi.viewMetricsTitle')}
                   >
                     <BarChart3 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleResendEmail(st)}
                     className="w-10 flex items-center justify-center bg-emerald-50 hover:bg-emerald-500 text-emerald-500 hover:text-white rounded-xl transition border border-emerald-100 cursor-pointer"
-                    title="Enviar Credenciais"
+                    title={t('partnerUi.sendCredsTitle')}
                   >
                     <Mail className="w-4 h-4" />
                   </button>
@@ -341,6 +353,7 @@ export default function StaffTab() {
                     onClick={() => {
                       setEditingStaff(st);
                       setCreatedStaffAuth(null);
+                      setEmailSentStatus("idle");
                       setStaffForm({
                         full_name: st.full_name,
                         role_title: st.role_title || "",
@@ -355,12 +368,12 @@ export default function StaffTab() {
                     }}
                     className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-600 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 border border-slate-200 cursor-pointer"
                   >
-                    <Pencil className="w-3 h-3" /> Editar
+                    <Pencil className="w-3 h-3" /> {t('partnerUi.edit')}
                   </button>
                   <button
                     onClick={() => handleDeleteStaff(st.id)}
                     className="w-10 flex items-center justify-center bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white rounded-xl transition border border-rose-100 cursor-pointer"
-                    title="Remover Profissional"
+                    title={t('partnerUi.removeStaffTitle')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -387,7 +400,7 @@ export default function StaffTab() {
                  )}
                  <div>
                    <h3 className="font-extrabold text-xl text-slate-900">{metricsStaff.full_name}</h3>
-                   <p className="text-sm text-slate-500">Métricas de Performance</p>
+                   <p className="text-sm text-slate-500">{t('partnerUi.perfMetricsSub')}</p>
                  </div>
               </div>
               <button
@@ -400,7 +413,12 @@ export default function StaffTab() {
             
             <div className="p-6 space-y-6">
               <div className="flex bg-slate-100 p-1 rounded-2xl">
-                {[{id:"day",label:"Dia"},{id:"week",label:"Semana"},{id:"month",label:"Mês"},{id:"year",label:"Ano"}].map(f => (
+                {[
+                  { id: "day" as const, label: t('partnerUi.dayWord') },
+                  { id: "week" as const, label: t('partnerUi.weekLabel') },
+                  { id: "month" as const, label: t('partnerUi.monthLabel') },
+                  { id: "year" as const, label: t('partnerUi.yearWord') }
+                ].map(f => (
                    <button
                      key={f.id}
                      onClick={() => setMetricsFilter(f.id)}
@@ -438,12 +456,12 @@ export default function StaffTab() {
                    <div className="space-y-6">
                      <div className="grid grid-cols-2 gap-4">
                        <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl text-center">
-                          <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Serviços Concluídos</p>
+                          <p className="text-[10px] font-black uppercase text-emerald-600 tracking-wider">{t('partnerUi.completedServicesCard')}</p>
                           <p className="text-3xl font-black text-emerald-700 mt-1">{totalServices}</p>
                        </div>
                        <div className="bg-purple-50 border border-purple-100 p-4 rounded-2xl text-center">
-                          <p className="text-[10px] font-black uppercase text-purple-600 tracking-wider">Receita Gerada</p>
-                          <p className="text-3xl font-black text-purple-700 mt-1">{metrics.totalRevenue}€</p>
+                          <p className="text-[10px] font-black uppercase text-purple-600 tracking-wider">{t('partnerUi.generatedRevenueCard')}</p>
+                          <p className="text-3xl font-black text-purple-700 mt-1">{formatCurrency(metrics.totalRevenue, business?.currency)}</p>
                        </div>
                      </div>
 
@@ -452,21 +470,21 @@ export default function StaffTab() {
                         <div className="overflow-x-auto w-full block sm:table"><table className="w-full text-left text-xs">
                           <thead className="bg-slate-50 sticky top-0 border-b border-slate-100 text-[9px] uppercase tracking-widest text-slate-500 font-bold">
                             <tr>
-                              <th className="py-2 px-3">Data</th>
-                              <th className="py-2 px-3">Cliente</th>
-                              <th className="py-2 px-3">Serviço</th>
-                              <th className="py-2 px-3 text-right">Valor</th>
+                              <th className="py-2 px-3">{t('partnerUi.dateCol')}</th>
+                              <th className="py-2 px-3">{t('partnerUi.clientCol')}</th>
+                              <th className="py-2 px-3">{t('partnerUi.serviceFallback')}</th>
+                              <th className="py-2 px-3 text-right">{t('partnerUi.amountCol')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-50">
                             {filteredBookings.length === 0 ? (
-                              <tr><td colSpan={4} className="py-4 text-center text-slate-400">Nenhum serviço encontrado.</td></tr>
+                              <tr><td colSpan={4} className="py-4 text-center text-slate-400">{t('partnerUi.noServicesFound')}</td></tr>
                             ) : (
                               filteredBookings.map((b: any) => (
                                 <tr key={b.id} className="hover:bg-slate-50 transition-colors">
-                                  <td className="py-2 px-3 font-mono text-slate-500">{new Date(b.booking_date).toLocaleDateString('pt-PT')}</td>
-                                  <td className="py-2 px-3 font-bold">{b.customer_profile?.full_name || 'Desconhecido'}</td>
-                                  <td className="py-2 px-3">{b.service?.name} {b.service?.target_gender === 'male' ? '(H)' : b.service?.target_gender === 'female' ? '(M)' : ''}</td>
+                                  <td className="py-2 px-3 font-mono text-slate-500">{new Date(b.booking_date).toLocaleDateString(dateLocale)}</td>
+                                  <td className="py-2 px-3 font-bold">{b.customer_profile?.full_name || t('partnerUi.unknownClient')}</td>
+                                  <td className="py-2 px-3">{b.service?.name}</td>
                                   <td className="py-2 px-3 text-right font-black text-slate-800">{formatCurrency(Number((b.original_service_price ?? b.total_price)), business?.currency)}</td>
                                 </tr>
                               ))
@@ -478,7 +496,7 @@ export default function StaffTab() {
                        onClick={() => handleDownloadMetrics(metricsStaff, metrics)}
                        className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition shadow-lg mt-4"
                      >
-                       <Download className="w-5 h-5"/> Baixar Documento (CSV)
+                       <Download className="w-5 h-5"/> {t('partnerUi.downloadCsvBtn')}
                      </button>
                    </div>
                  );
@@ -494,8 +512,8 @@ export default function StaffTab() {
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
               <h4 className="font-extrabold text-base text-slate-900">
                 {editingStaff
-                  ? "Editar Profissional"
-                  : "Registo de Profissional"}
+                  ? t('partnerUi.editStaffTitle')
+                  : t('partnerUi.newStaffTitle')}
               </h4>
               <button
                 onClick={() => setShowStaffModal(false)}
@@ -508,7 +526,7 @@ export default function StaffTab() {
             <form onSubmit={handleSaveStaff} className="space-y-4 text-xs font-semibold">
               <div>
                 <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                  Nome Completo
+                  {t('partnerUi.staffFullNameLabel')}
                 </label>
                 <input
                   type="text"
@@ -520,14 +538,14 @@ export default function StaffTab() {
                       full_name: e.target.value
                     }))
                   }
-                  placeholder="Ex: João Silva"
+                  placeholder="Alex Silva"
                   className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-slate-900 text-xs outline-none focus:border-rose-600 transition-all font-sans"
                 />
               </div>
 
               <div>
                 <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                  Cargo / Especialidade
+                  {t('partnerUi.staffRoleLabel')}
                 </label>
                 <input
                   type="text"
@@ -538,14 +556,14 @@ export default function StaffTab() {
                       role_title: e.target.value
                     }))
                   }
-                  placeholder="Ex: Barber Master, Colorista Senior..."
+                  placeholder="Senior Stylist"
                   className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-slate-900 text-xs outline-none focus:border-rose-600 transition-all font-sans"
                 />
               </div>
 
               <div>
                 <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                  Fotografia do Profissional
+                  {t('partnerUi.staffPhotoLabel')}
                 </label>
                 <div className="flex items-center gap-4">
                   {staffForm.avatar_url && (
@@ -571,7 +589,7 @@ export default function StaffTab() {
 
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                      Email de Acesso
+                      {t('partnerUi.staffAccessEmailLabel')}
                     </label>
                     <input
                       type="email"
@@ -582,13 +600,13 @@ export default function StaffTab() {
                           email: e.target.value
                         }))
                       }
-                      placeholder="Ex: funcionario@loja.pt"
+                      placeholder="staff@salon.com"
                       className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-slate-900 text-xs outline-none focus:border-rose-600 transition-all font-sans"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                      Password de Acesso
+                      {t('partnerUi.staffAccessPassLabel')}
                     </label>
                     <input
                       type="text"
@@ -599,7 +617,7 @@ export default function StaffTab() {
                           temp_password: e.target.value
                         }))
                       }
-                      placeholder="Deixe vazio para gerar auto"
+                      placeholder={t('partnerUi.staffPassAutoHint')}
                       className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-slate-900 text-xs outline-none focus:border-rose-600 transition-all font-sans"
                     />
                   </div>
@@ -607,13 +625,13 @@ export default function StaffTab() {
                 </div>
                 {!editingStaff && (
                   <div className="bg-purple-50/50 p-3 rounded-xl border border-purple-100 mb-4 text-[10px] text-purple-700 font-medium">
-                    Ao criar a conta, será enviado um link para o funcionário com o login e a senha para o email inserido.
+                    {t('partnerUi.staffEmailInfoBox')}
                   </div>
                 )}
                 <div className="grid grid-cols-1 mb-4">
                   <div>
                     <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                      Telemóvel
+                      {t('partnerUi.phoneLabel')}
                     </label>
                     <input
                       type="tel"
@@ -624,7 +642,7 @@ export default function StaffTab() {
                           phone: e.target.value
                         }))
                       }
-                      placeholder="Ex: 910 000 000"
+                      placeholder="+351 910 000 000"
                       className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-slate-900 text-xs outline-none focus:border-rose-600 transition-all font-sans"
                     />
                   </div>
@@ -632,56 +650,62 @@ export default function StaffTab() {
 
                 <div className="space-y-2">
                   <label className="block text-[10px] font-mono uppercase text-slate-500 mb-1.5">
-                    Dias de Folga (Múltiplos)
+                    {t('partnerUi.offDaysLabel')}
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((day, idx) => (
-                      <button
-                        type="button"
-                        key={idx}
-                        onClick={() => {
-                          setStaffForm((prev) => {
-                            const current = prev.off_days;
-                            const isSelected = current.includes(idx);
-                            const next = isSelected 
-                              ? current.filter(d => d !== idx)
-                              : [...current, idx];
-                            return { ...prev, off_days: next };
-                          });
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${staffForm.off_days.includes(idx) ? 'bg-rose-100 text-rose-700 border-rose-300 border shadow-sm' : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'}`}
-                      >
-                        {day}
-                      </button>
-                    ))}
+                    {(() => {
+                      const raw = t('businessDetail.weekdays', { returnObjects: true });
+                      const days = Array.isArray(raw) && raw.length === 7
+                        ? raw.map((d: string) => d.slice(0, 3))
+                        : ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+                      return days.map((day, idx) => (
+                        <button
+                          type="button"
+                          key={idx}
+                          onClick={() => {
+                            setStaffForm((prev) => {
+                              const current = prev.off_days;
+                              const isSelected = current.includes(idx);
+                              const next = isSelected 
+                                ? current.filter(d => d !== idx)
+                                : [...current, idx];
+                              return { ...prev, off_days: next };
+                            });
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${staffForm.off_days.includes(idx) ? 'bg-rose-100 text-rose-700 border-rose-300 border shadow-sm' : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'}`}
+                        >
+                          {day}
+                        </button>
+                      ));
+                    })()}
                   </div>
                 </div>
 
                 {createdStaffAuth && (
-                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
-                    <p className="text-xs text-emerald-800 font-bold">Credenciais de Acesso Geradas:</p>
+                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3 mt-4">
+                    <p className="text-xs text-emerald-800 font-bold">{t('partnerUi.generatedCredsTitle')}</p>
                     <div className="text-xs text-slate-600">
-                      <strong>Email:</strong> {createdStaffAuth.email}<br/>
-                      <strong>Password:</strong> {createdStaffAuth.temp_password}
+                      <strong>{t('partnerUi.staffAccessEmailLabel')}:</strong> {createdStaffAuth.email}<br/>
+                      <strong>{t('partnerUi.staffAccessPassLabel')}:</strong> {createdStaffAuth.temp_password}
                     </div>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => {
-                          const url = `https://glamzo.pt/staff/login`;
+                          const url = `${window.location.origin}/staff/login`;
                           navigator.clipboard.writeText(`Link: ${url}\nEmail: ${createdStaffAuth.email}\nPassword: ${createdStaffAuth.temp_password}`);
-                          alert("Link e credenciais copiados!");
+                          toast.success(t('partnerUi.copyDataBtn'));
                         }}
                         className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-3 py-2 rounded-lg transition"
                       >
-                        Copiar Dados
+                        {t('partnerUi.copyDataBtn')}
                       </button>
                       <button
                         type="button"
-                        onClick={async (e) => {
-                          const btn = e.currentTarget;
-                          btn.disabled = true;
-                          btn.innerText = "A Enviar...";
+                        disabled={emailSentStatus !== "idle"}
+                        onClick={async () => {
+                          if (!business) return;
+                          setEmailSentStatus("sending");
                           try {
                             const res = await fetch("/api/emails/send", {
                               method: "POST",
@@ -693,22 +717,24 @@ export default function StaffTab() {
                                   shopName: business.name,
                                   email: createdStaffAuth.email,
                                   password: createdStaffAuth.temp_password,
-                                  loginUrl: `https://glamzo.pt/staff/login`
+                                  loginUrl: `${window.location.origin}/staff/login`
                                 }
                               })
                             });
-                            if (!res.ok) throw new Error("Erro");
-                            btn.innerText = "Email Enviado!";
-                            btn.className = "flex-1 bg-emerald-700 text-white font-bold text-[10px] px-3 py-2 rounded-lg transition";
+                            if (!res.ok) throw new Error("Failed");
+                            setEmailSentStatus("sent");
                           } catch (err) {
-                            alert("Falha ao enviar email");
-                            btn.disabled = false;
-                            btn.innerText = "Enviar por Email";
+                            toast.error(t('partnerUi.teamSaveErrMsg'));
+                            setEmailSentStatus("idle");
                           }
                         }}
-                        className="flex-1 bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-[10px] px-3 py-2 rounded-lg transition"
+                        className={`flex-1 font-bold text-[10px] px-3 py-2 rounded-lg transition ${
+                          emailSentStatus === "sent"
+                            ? "bg-emerald-700 text-white"
+                            : "bg-white border border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+                        }`}
                       >
-                        Enviar por Email
+                        {emailSentStatus === "sent" ? t('partnerUi.emailSentBtn') : t('partnerUi.sendByEmailBtn')}
                       </button>
                     </div>
                   </div>
@@ -732,7 +758,7 @@ export default function StaffTab() {
                   htmlFor="isActiveToggle"
                   className="text-xs text-slate-700 cursor-pointer select-none"
                 >
-                  O profissional está ativo e a receber marcações?
+                  {t('partnerUi.staffActiveToggle')}
                 </label>
               </div>
 
@@ -740,7 +766,7 @@ export default function StaffTab() {
                 type="submit"
                 className="w-full bg-rose-600 hover:bg-rose-700 py-3 rounded-xl font-bold text-white tracking-wide transition-all uppercase cursor-pointer text-xs"
               >
-                Confirmar Registo Profissional
+                {t('partnerUi.confirmStaffSaveBtn')}
               </button>
             </form>
           </div>

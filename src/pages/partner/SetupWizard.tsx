@@ -123,23 +123,32 @@ export default function SetupWizard() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
-  const [country, setCountry] = useState('Portugal');
+  const defaultCountryByLang: Record<string, string> = {
+    pt: 'Portugal',
+    en: 'United Kingdom',
+    es: 'España',
+    fr: 'France',
+    de: 'Deutschland',
+    nl: 'Nederland',
+    it: 'Italia',
+  };
+  const [country, setCountry] = useState(defaultCountryByLang[currentLangCode] || '');
   const [doorNumber, setDoorNumber] = useState('');
   const [city, setCity] = useState('');
   const [currency, setCurrency] = useState('EUR');
   const getCurrencyWarning = () => {
     const c = country.toLowerCase().trim();
-    if (['portugal', 'espanha', 'frança', 'france', 'spain', 'italia', 'italy', 'alemanha', 'germany'].includes(c) && currency !== 'EUR') {
-      return 'Aviso: O Stripe normalmente exige liquidações em EUR para países da Zona Euro.';
+    if (['portugal', 'espanha', 'frança', 'france', 'spain', 'españa', 'italia', 'italy', 'alemanha', 'germany', 'deutschland', 'nederland', 'netherlands', 'belgie', 'belgië', 'belgique', 'belgium'].includes(c) && currency !== 'EUR') {
+      return t('setupWizard.warnEur');
     }
-    if (['reino unido', 'uk', 'united kingdom'].includes(c) && currency !== 'GBP') {
-      return 'Aviso: O Stripe normalmente exige liquidações em GBP para o Reino Unido.';
+    if (['reino unido', 'uk', 'united kingdom', 'gb'].includes(c) && currency !== 'GBP') {
+      return t('setupWizard.warnGbp');
     }
-    if (['brasil', 'brazil'].includes(c) && currency !== 'BRL') {
-      return 'Aviso: Contas Stripe no Brasil exigem liquidações em BRL.';
+    if (['brasil', 'brazil', 'br'].includes(c) && currency !== 'BRL') {
+      return t('setupWizard.warnBrl');
     }
     if (['estados unidos', 'usa', 'united states', 'us'].includes(c) && currency !== 'USD') {
-      return 'Aviso: Contas Stripe nos EUA exigem liquidações em USD.';
+      return t('setupWizard.warnUsd');
     }
     return null;
   };
@@ -152,7 +161,7 @@ export default function SetupWizard() {
     const groups: Record<string, string[]> = {};
     tzs.forEach((tz: string) => {
       const parts = tz.split('/');
-      const group = parts.length > 1 ? parts[0] : 'Outros';
+      const group = parts.length > 1 ? parts[0] : 'Other';
       if (!groups[group]) groups[group] = [];
       groups[group].push(tz);
     });
@@ -172,7 +181,10 @@ export default function SetupWizard() {
   ];
   const [businessHours, setBusinessHours] = useState(DEFAULT_HOURS);
   
-  const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const translatedWeekdays = t('businessDetail.weekdays', { returnObjects: true }) as string[];
+  const WEEKDAYS = Array.isArray(translatedWeekdays) && translatedWeekdays.length === 7
+    ? translatedWeekdays
+    : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   
   
   useEffect(() => {
@@ -243,7 +255,7 @@ export default function SetupWizard() {
   const triggerGeocoding = async () => {
     if (!address || !city) return;
     try {
-      const fullAddress = `${address} ${doorNumber ? doorNumber + ',' : ''} ${postalCode} ${city}, ${district ? district + ',' : ''} Portugal`;
+      const fullAddress = `${address} ${doorNumber ? doorNumber + ',' : ''} ${postalCode} ${city}${district ? `, ${district}` : ''}${country ? `, ${country}` : ''}`;
       let lat = null;
       let lng = null;
       
@@ -436,7 +448,7 @@ export default function SetupWizard() {
         setPhone(currentBiz.phone || draft?.phone || '');
         setEmail(currentBiz.email || draft?.email || '');
         setAddress(currentBiz.address || draft?.address || '');
-        setCountry(currentBiz.country || draft?.country || 'Portugal');
+        setCountry(currentBiz.country || draft?.country || defaultCountryByLang[currentLangCode] || '');
         setDoorNumber(currentBiz.door_number || draft?.doorNumber || '');
         setCity(currentBiz.city || draft?.city || '');
         setCurrency(currentBiz.currency || draft?.currency || (navigator.language.includes('US') ? 'USD' : navigator.language.includes('GB') ? 'GBP' : 'EUR'));
@@ -565,7 +577,7 @@ export default function SetupWizard() {
         // Garante que tentamos procurar a latitude novamente no momento exato de guardar caso esteja a null
         if (!lat && API_KEY) {
            try {
-             const fullAddress = `${address}, ${postalCode} ${city}, Portugal`;
+             const fullAddress = `${address}, ${postalCode} ${city}${country ? `, ${country}` : ''}`;
              const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(fullAddress)}&key=${API_KEY}`);
              const data = await res.json();
              if (data.results && data.results.length > 0) {
@@ -659,7 +671,7 @@ export default function SetupWizard() {
         }).eq('id', business.id);
         
         if (updateError) {
-          throw new Error('Falha ao atualizar o plano: ' + updateError.message);
+          throw new Error(t('setupWizard.updatePlanErr') + updateError.message);
         }
         
         // redirect to stripe checkout
@@ -716,7 +728,7 @@ export default function SetupWizard() {
       });
       setBusiness({ ...business, setup_step: 4 });
       setStep(4);
-      toast.success("Excelente escolha! As instruções foram enviadas para o email que configurou no início.", { duration: 5000 });
+      toast.success(t('setupWizard.magicSetupSuccessToast'), { duration: 5000 });
       
       fetch('/api/emails/send', {
         method: 'POST',
@@ -787,11 +799,11 @@ export default function SetupWizard() {
   }
 
   const steps = [
-    { num: 1, title: 'Loja', icon: <Building2 className="w-4 h-4" /> },
-    { num: 2, title: 'Horários', icon: <Clock className="w-4 h-4" /> },
-    { num: 3, title: 'Serviços', icon: <Scissors className="w-4 h-4" /> },
-    { num: 4, title: 'Plano', icon: <CreditCard className="w-4 h-4" /> },
-    { num: 5, title: 'Revisão', icon: <CheckCircle className="w-4 h-4" /> }
+    { num: 1, title: t('setupWizard.stepStore'), icon: <Building2 className="w-4 h-4" /> },
+    { num: 2, title: t('setupWizard.stepHours'), icon: <Clock className="w-4 h-4" /> },
+    { num: 3, title: t('setupWizard.stepServices'), icon: <Scissors className="w-4 h-4" /> },
+    { num: 4, title: t('setupWizard.stepPlan'), icon: <CreditCard className="w-4 h-4" /> },
+    { num: 5, title: t('setupWizard.stepReview'), icon: <CheckCircle className="w-4 h-4" /> }
   ];
 
   
@@ -806,10 +818,10 @@ export default function SetupWizard() {
   if (!business) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Erro de Inicialização</h2>
-        <p className="text-slate-500 mb-6">Não foi possível carregar ou criar o seu perfil de parceiro.</p>
+        <h2 className="text-xl font-bold text-slate-900 mb-2">{t('setupWizard.initErrorTitle')}</h2>
+        <p className="text-slate-500 mb-6">{t('setupWizard.initErrorDesc')}</p>
         {errorMsg && <p className="text-red-500 mb-6">{errorMsg}</p>}
-        <button onClick={() => window.location.reload()} className="px-6 py-2 bg-purple-600 text-white rounded-xl font-bold">Tentar Novamente</button>
+        <button onClick={() => window.location.reload()} className="px-6 py-2 bg-purple-600 text-white rounded-xl font-bold">{t('setupWizard.retryBtn')}</button>
       </div>
     );
   }
@@ -914,9 +926,9 @@ export default function SetupWizard() {
 
               
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Fuso Horário / Timezone</label>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">{t('setupWizard.timezoneLabel')}</label>
                 <TimezoneSelect value={timezone} onChange={setTimezone} className="block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 font-medium text-slate-800" />
-                <p className="text-[10px] text-slate-500 mt-1">Este será o fuso horário usado no calendário do salão.</p>
+                <p className="text-[10px] text-slate-500 mt-1">{t('setupWizard.timezoneHint')}</p>
               </div>
 
               <div>
@@ -927,7 +939,7 @@ export default function SetupWizard() {
                   className="block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 font-medium text-slate-800"
                 >
                   {MAIN_CATEGORIES.map(cat => (
-                    <option key={cat.name} value={cat.name}>{cat.name}</option>
+                    <option key={cat.name} value={cat.name}>{t(`categories.${cat.name}`, cat.name)}</option>
                   ))}
                 </select>
                 <p className="text-[10px] text-slate-500 mt-1">{t('setupWizard.storeCategoryHint')}</p>
@@ -962,8 +974,8 @@ export default function SetupWizard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">País</label>
-                  <input type="text" value={country} onChange={e => setCountry(e.target.value)} className="block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="País" />
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">{t('setupWizard.countryLabel')}</label>
+                  <input type="text" value={country} onChange={e => setCountry(e.target.value)} className="block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder={t('setupWizard.countryPlaceholder')} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">{t('setupWizard.postalCode')}</label>
@@ -1255,45 +1267,45 @@ export default function SetupWizard() {
 
         {step === 4 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm animate-fade-in">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6">Plano Glamzo PRO</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-6">{t('setupWizard.planCardTitle')}</h2>
             
             <div className="grid grid-cols-1 gap-6 mb-8">
               <div className="relative p-6 sm:p-8 rounded-2xl border-2 border-purple-600 bg-purple-50/50 shadow-md">
                 <div className="absolute top-0 right-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl rounded-tr-xl uppercase tracking-wider">
-                  1º Mês Grátis (0,00€ Hoje)
+                  {t('setupWizard.firstMonthFreeBadge')}
                 </div>
                 <div>
                   <h3 className="font-extrabold text-2xl text-slate-900 flex items-center gap-2">
                     <Sparkles className="w-6 h-6 text-purple-600" />
-                    Plano PRO — 1º Mês Grátis
+                    {t('setupWizard.planProSubtitle')}
                   </h3>
                   <div className="mt-3 flex items-baseline gap-2">
                     <span className="text-3xl font-black text-purple-700">4,99€</span>
-                    <span className="text-sm font-semibold text-slate-500">/ mês após o 1º mês gratuito</span>
+                    <span className="text-sm font-semibold text-slate-500">{t('setupWizard.perMonthAfter')}</span>
                   </div>
                   
                   <div className="mt-4 p-4 bg-white/90 rounded-xl border border-purple-200 text-xs text-purple-950 space-y-2">
                     <div className="flex items-center gap-2 font-bold text-purple-900">
                       <CreditCard className="w-4 h-4 text-purple-600 shrink-0" />
-                      <span>Dados de cartão necessários para ativar a adesão (Total hoje: 0,00€)</span>
+                      <span>{t('setupWizard.cardRequiredToday')}</span>
                     </div>
                     <p className="text-slate-600 leading-relaxed">
-                      Usufrua de 30 dias de acesso total e ilimitado sem qualquer cobrança hoje. Caso não cancele durante o período experimental de 30 dias, será cobrado 4,99€/mês a partir do 2º mês. Cancele com 1 clique a qualquer altura.
+                      {t('setupWizard.trialLegalDesc')}
                     </p>
                   </div>
 
                   <ul className="mt-5 space-y-2 text-xs font-medium text-slate-700">
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Agenda digital inteligente e lembretes por SMS e Email</span>
+                      <span>{t('setupWizard.proBullet1')}</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Página Web pública SEO e presença no marketplace Glamzo</span>
+                      <span>{t('setupWizard.proBullet2')}</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Sem comissões por marcação nem taxas por colaborador</span>
+                      <span>{t('setupWizard.proBullet3')}</span>
                     </li>
                   </ul>
                 </div>
@@ -1308,7 +1320,7 @@ export default function SetupWizard() {
                 className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl font-bold uppercase tracking-wider text-xs transition-colors flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Voltar</span>
+                <span>{t('setupWizard.backBtn')}</span>
               </button>
               <button
                 type="button"
@@ -1316,7 +1328,7 @@ export default function SetupWizard() {
                 onClick={handleNext}
                 className="w-full px-6 py-3.5 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-400 text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md flex items-center justify-center gap-2 flex-1"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>Ativar 1º Mês Grátis (Adicionar Cartão)</span><ArrowRight className="w-4 h-4" /></>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>{t('setupWizard.activateFreeMonthBtn')}</span><ArrowRight className="w-4 h-4" /></>}
               </button>
             </div>
           </div>

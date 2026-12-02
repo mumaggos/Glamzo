@@ -4,7 +4,19 @@ import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import { supabase } from "../../../lib/supabase";
 import { Sparkles, Check, CheckCircle, AlertCircle, XCircle, FileText, Download, Building2, Banknote, Star } from "lucide-react";
+import toast from "react-hot-toast";
 import { Business } from "../../../types";
+import { formatCurrency } from "../../../utils/currency";
+
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  nl: 'nl-NL',
+  it: 'it-IT',
+};
 
 interface PartnerContextType {
   business: Business | null;
@@ -12,7 +24,9 @@ interface PartnerContextType {
 }
 
 export default function SubscriptionTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const langCode = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const dateLocale = DATE_LOCALES[langCode] || 'en-US';
   const { business, staff } = useOutletContext<PartnerContextType>();
   const hasValidSubscription = business?.subscription_status === 'active' || (business?.subscription_status === 'trialing' && business?.trial_ends_at && new Date(business.trial_ends_at) > new Date());
   const isSuspended = business ? !hasValidSubscription : false;
@@ -76,7 +90,7 @@ export default function SubscriptionTab() {
         amount: (b.original_service_price ?? b.total_price),
         glamzo_fee: 0,
         business_amount: (b.original_service_price ?? b.total_price),
-        description: `Serviço de Loja (Ref: ${b.id.substring(0,6)})`
+        description: t('partnerUi.subStoreServiceRef', { ref: b.id.substring(0, 6) })
       }));
 
       // Add staff_id to stripe payments if they map to a booking
@@ -146,12 +160,15 @@ export default function SubscriptionTab() {
   const filteredLedgers = getFilteredLedgers();
 
   const handleDownloadCSV = () => {
-    const headers = ["ID", "Data", "Descricao", "Metodo", "Status", "Valor Total", "Valor Retido", "Valor Liquido"];
+    const csvHeaders = t('partnerUi.subCsvHeaders', { returnObjects: true }) as string[];
+    const headers = Array.isArray(csvHeaders) && csvHeaders.length > 0
+      ? csvHeaders
+      : ["ID", "Date", "Description", "Method", "Status", "Gross", "Fee", "Net"];
     const rows = filteredLedgers.map(item => [
       item.id,
-      new Date(item.created_at).toLocaleString('pt-PT'),
-      item.description || (item.booking_id ? `Reserva ${item.booking_id}` : "Venda Directa"),
-      item.payment_method === 'stripe' ? 'Online' : 'Local',
+      new Date(item.created_at).toLocaleString(dateLocale),
+      item.description || (item.booking_id ? `${t('partnerUi.bookingFallback')} ${item.booking_id}` : t('partnerUi.subDirectSale')),
+      item.payment_method === 'stripe' ? t('partnerUi.subOnlineMethod') : t('partnerUi.subLocalMethod'),
       item.payment_status,
       Number(item.amount_total || item.amount || 0).toFixed(2),
       Number(item.glamzo_fee || 0).toFixed(2),
@@ -213,15 +230,19 @@ export default function SubscriptionTab() {
     totalReceivedVolumeOnlineLifetime - totalPayoutTransferred
   );
 
-  const notifyTerminal = (title: string, msg: string) => {
-     alert(`${title}\n${msg}`);
+  const notifyTerminal = (title: string, msg: string, isError = false) => {
+     if (isError) {
+       toast.error(`${title}: ${msg}`);
+     } else {
+       toast.success(`${title}: ${msg}`);
+     }
   };
 
   const handleSubscribePro = async (planName: "PRO" | "TERMINAL" = "PRO") => {
     if (!business) return;
     try {
       setIsVerifyingSub(true);
-      setVerifyingText("A preparar ligação com o Stripe...");
+      setVerifyingText(t('partnerUi.subStripePreparing'));
       const res = await fetch("/api/stripe/create-subscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -240,8 +261,9 @@ export default function SubscriptionTab() {
     } catch (err: any) {
       console.error(err);
       notifyTerminal(
-        "❌ Erro Técnico",
-        err.message || "Falha na ligação ao servidor."
+        t('partnerUi.subTechError'),
+        err.message || t('partnerUi.subServerConnErr'),
+        true
       );
     } finally {
       setIsVerifyingSub(false);
@@ -251,17 +273,11 @@ export default function SubscriptionTab() {
   const handleCancelSubscription = async () => {
     if (!business) return;
     const confirmCancel = window.confirm(
-      `Tem a certeza absoluta de que deseja cancelar o seu plano ${
-        false ? "PRO Terminal" : "Glamzo PRO"
-      }?\r\n\r\nAo desativar o plano, o seu estabelecimento será imediatamente removido (ocultado) no Marketplace público e o seu painel de controlo será bloqueado até que associe um novo cartão.`
+      t('partnerUi.subConfirmCancel', { plan: "Glamzo PRO" })
     );
     if (!confirmCancel) return;
     try {
       setCancelingSubscription(true);
-      notifyTerminal(
-        "⚠️ A Desativar Plano",
-        "A comunicar com o servidor de pagamentos Stripe..."
-      );
       const res = await fetch("/api/stripe/cancel-subscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -272,13 +288,13 @@ export default function SubscriptionTab() {
         throw new Error(errData.error || "Failed to cancel subscription");
       }
       notifyTerminal(
-        "✔️ Assinatura Cancelada",
-        "A sua subscrição Glamzo foi cancelada. O marketplace foi desligado."
+        t('partnerUi.subCanceledTitle'),
+        t('partnerUi.subCanceledDesc')
       );
       window.location.reload();
     } catch (err: any) {
       console.error("Failed to cancel subscription:", err);
-      notifyTerminal("❌ Falha", err.message || "Tente novamente mais tarde.");
+      notifyTerminal(t('partnerUi.subTechError'), err.message || t('partnerUi.subTryLater'), true);
     } finally {
       setCancelingSubscription(false);
     }
@@ -307,7 +323,7 @@ export default function SubscriptionTab() {
       }
     } catch (err: any) {
       console.error("Portal Error", err);
-      notifyTerminal("❌ Falha", err.message || "Tente novamente.");
+      notifyTerminal(t('partnerUi.subTechError'), err.message || t('partnerUi.subTryAgain'), true);
     }
   };
 
@@ -343,7 +359,7 @@ export default function SubscriptionTab() {
       throw new Error("No URL returned from server");
     } catch (err: any) {
       console.error(err);
-      notifyTerminal("❌ Erro Técnico", "Falha na ligação à gateway Stripe.");
+      notifyTerminal(t('partnerUi.subTechError'), t('partnerUi.subStripeGatewayErr'), true);
     }
   };
 
@@ -356,14 +372,10 @@ export default function SubscriptionTab() {
         .update({ stripe_account_id: manualStripeId.trim() })
         .eq("id", business.id);
       if (error) throw error;
-      notifyTerminal(
-        "✔️ Conta Vinculada",
-        "Merchant Account ID associada. Atualize a página para refletir as alterações."
-      );
       window.location.reload();
     } catch (err: any) {
       console.error(err);
-      notifyTerminal("❌ Erro", "Falha ao guardar o Merchant ID na base de dados.");
+      notifyTerminal(t('partnerUi.subTechError'), t('partnerUi.subServerConnErr'), true);
     } finally {
       setSavingManualStripe(false);
     }
@@ -373,7 +385,7 @@ export default function SubscriptionTab() {
     e.preventDefault();
     if (!business) return;
     if (payoutAmount > availableBalanceToWithdraw) {
-      alert("Valor excede o saldo online disponível.");
+      toast.error(t('partnerUi.subExceedsBalance'));
       return;
     }
     try {
@@ -383,12 +395,15 @@ export default function SubscriptionTab() {
         status: "pending"
       });
       if (error) throw error;
-      setPayoutSuccess(`Pedido de levantamento de ${payoutAmount.toFixed(2)}€ submetido com sucesso.`);
+      const amtStr = formatCurrency(payoutAmount, business?.currency);
+      const msg = t('partnerUi.subPayoutSubmitted', { amount: amtStr });
+      setPayoutSuccess(msg);
+      toast.success(msg);
       setPayoutAmount(0);
       await loadFinanceData();
     } catch (err: any) {
       console.error("Payout error", err);
-      alert("Ocorreu um erro ao pedir o levantamento.");
+      toast.error(t('partnerUi.subPayoutErr'));
     }
   };
 

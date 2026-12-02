@@ -2,7 +2,7 @@ import { LocalizedLink } from '../components/LocalizedLink';
 import { Image } from "../components/Image";
 import SeoHead from '../components/SeoHead';
 import React, { useState, useEffect } from "react";
-import { Link, useSearchParams, useParams } from "react-router-dom";
+import { useSearchParams, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../lib/supabase";
 import { Business, Review } from "../types";
@@ -533,56 +533,58 @@ export default function Explore() {
 
 
 
+  const langPrefix = currentLangCode === 'pt' ? '' : `/${currentLangCode}`;
+
   const breadcrumbElements: any[] = [
     {
       "@type": "ListItem",
       "position": 1,
       "name": "Glamzo",
-      "item": "https://www.glamzo.pt/"
+      "item": `https://www.glamzo.pt${langPrefix || '/'}`
     },
     {
       "@type": "ListItem",
       "position": 2,
-      "name": "Explorar Salões e Serviços",
-      "item": "https://www.glamzo.pt/explore"
+      "name": t('explore.breadcrumbExplore', 'Explorar'),
+      "item": `https://www.glamzo.pt${langPrefix}/explore`
     }
   ];
 
-  let seoTitle = `${t('explore.exploreTitle')} | ${t('explore.seoTitleSuffix', 'Glamzo - Agendamentos de Beleza')}`;
-  let seoDesc = t('explore.seoDesc', 'Encontre e marque online nos melhores salões de beleza, cabeleireiros, barbeiros e spas perto de si. Marcação 24/7.');
-  let seoH1 = t('explore.exploreTitle', 'Explorar Salões e Profissionais de Beleza');
+  let seoTitle = `${t('explore.exploreTitle')} | ${t('explore.seoTitleSuffix')}`;
+  let seoDesc = t('explore.seoDesc');
+  let seoH1 = t('explore.exploreTitle');
 
   if (categorySlug && citySlug) {
-    const catName = mapSlugToCategory(categorySlug);
-    seoTitle = `${catName} em ${initialCity} | Glamzo`;
-    seoDesc = `Encontre e marque os melhores serviços de ${catName} em ${initialCity}. Reserve online 24/7 na Glamzo.`;
-    seoH1 = `${catName} em ${initialCity}`;
+    const catName = getCategoryDisplayName(mapSlugToCategory(categorySlug), t);
+    seoTitle = t('explore.catCitySeoTitle', { cat: catName, city: initialCity });
+    seoDesc = t('explore.catCitySeoDesc', { cat: catName, city: initialCity });
+    seoH1 = `${catName} — ${initialCity}`;
     breadcrumbElements.push({
       "@type": "ListItem",
       "position": 3,
       "name": seoH1,
-      "item": `https://www.glamzo.pt/explore/${citySlug}/${categorySlug}`
+      "item": `https://www.glamzo.pt${langPrefix}/explore/${citySlug}/${categorySlug}`
     });
   } else if (categorySlug) {
-    const catName = mapSlugToCategory(categorySlug);
-    seoTitle = `${catName} | Glamzo - Marcações Online`;
-    seoDesc = `Encontre e marque os melhores serviços de ${catName} perto de si. Reserve online 24/7 na Glamzo.`;
+    const catName = getCategoryDisplayName(mapSlugToCategory(categorySlug), t);
+    seoTitle = t('explore.catSeoTitle', { cat: catName });
+    seoDesc = t('explore.catSeoDesc', { cat: catName });
     seoH1 = `${catName}`;
     breadcrumbElements.push({
       "@type": "ListItem",
       "position": 3,
       "name": seoH1,
-      "item": `https://www.glamzo.pt/categoria/${categorySlug}`
+      "item": `https://www.glamzo.pt${langPrefix}/categoria/${categorySlug}`
     });
   } else if (citySlug) {
-    seoTitle = `Salões de Beleza e Cabeleireiros em ${initialCity} | Glamzo`;
-    seoDesc = `Descubra e marque online os melhores salões de beleza, cabeleireiros e barbearias em ${initialCity}. Reserve 24/7.`;
-    seoH1 = `Salões e Profissionais de Beleza em ${initialCity}`;
+    seoTitle = t('explore.citySeoTitle', { city: initialCity });
+    seoDesc = t('explore.citySeoDesc', { city: initialCity });
+    seoH1 = t('explore.citySeoH1', { city: initialCity });
     breadcrumbElements.push({
       "@type": "ListItem",
       "position": 3,
       "name": initialCity,
-      "item": `https://www.glamzo.pt/explore/${citySlug}`
+      "item": `https://www.glamzo.pt${langPrefix}/explore/${citySlug}`
     });
   }
 
@@ -602,7 +604,7 @@ export default function Explore() {
         "@type": "ListItem",
         "position": idx + 1,
         "name": b.name,
-        "url": `https://www.glamzo.pt/${b.slug}`
+        "url": `https://www.glamzo.pt${langPrefix}/${b.slug}`
       }))
     });
   }
@@ -691,15 +693,15 @@ export default function Explore() {
                  <Store className="w-4 h-4 text-purple-200" />
                </div>
                <div>
-                 <h3 className="text-xs sm:text-sm font-black tracking-tight text-white">Tem um salão, barbearia ou estética?</h3>
-                 <p className="text-[11px] sm:text-xs text-purple-200">Junte-se à Glamzo PRO: agenda online 24/7 sem comissões e lembretes por SMS.</p>
+                 <h3 className="text-xs sm:text-sm font-black tracking-tight text-white">{t('explore.partnerCalloutTitle')}</h3>
+                 <p className="text-[11px] sm:text-xs text-purple-200">{t('explore.partnerCalloutDesc')}</p>
                </div>
              </div>
              <LocalizedLink
                to="/partner"
                className="inline-flex items-center justify-center px-3.5 py-1.5 bg-white text-purple-900 hover:bg-purple-50 rounded-xl text-xs font-black tracking-wide shrink-0 transition-transform active:scale-95 shadow-sm"
              >
-               <span>1º Mês Grátis</span>
+               <span>{t('explore.partnerCalloutCta')}</span>
                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
              </LocalizedLink>
            </div>
@@ -733,10 +735,10 @@ export default function Explore() {
                 
                 <div className="mt-8 pt-6 border-t border-slate-100 w-full max-w-md">
                   <div className="bg-purple-50/80 border border-purple-100 rounded-2xl p-4 text-center">
-                    <p className="text-xs font-black text-purple-900">É dono de um salão ou cabeleireiro nesta zona?</p>
-                    <p className="text-[11px] text-purple-700 mt-1">Registe o seu negócio gratuitamente na Glamzo e comece a receber marcações dos clientes que pesquisam aqui.</p>
+                    <p className="text-xs font-black text-purple-900">{t('explore.noResultsPartnerTitle')}</p>
+                    <p className="text-[11px] text-purple-700 mt-1">{t('explore.noResultsPartnerDesc')}</p>
                     <LocalizedLink to="/partner/signup" className="mt-3 inline-flex items-center justify-center px-4 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors shadow-sm">
-                      <span>Registar Salão na Glamzo</span>
+                      <span>{t('explore.noResultsPartnerCta')}</span>
                       <ArrowRight className="w-3 h-3 ml-1.5" />
                     </LocalizedLink>
                   </div>
@@ -746,9 +748,9 @@ export default function Explore() {
 
             {/* SEO Local Discovery Links */}
             <div className="mt-8 pt-6 border-t border-slate-200/70">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Explorar por cidade em Portugal</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">{t('explore.exploreCitiesTitle', 'Explorar por Cidade')}</p>
               <div className="flex flex-wrap gap-1.5">
-                {['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro', 'leiria', 'funchal', 'viseu'].map((c) => (
+                {['lisboa', 'porto', 'madrid', 'paris', 'berlin', 'amsterdam', 'bruxelles', 'antwerpen', 'milano', 'london', 'braga', 'faro'].map((c) => (
                   <LocalizedLink
                     key={c}
                     to={`/explore/${c}`}
@@ -833,7 +835,7 @@ export default function Explore() {
           <div className="w-full max-w-sm bg-white h-full shadow-2xl relative flex flex-col animate-slide-in-right font-['Inter']">
             <div className="flex items-center justify-between p-5 border-b border-slate-100">
               <h2 className="font-bold text-slate-900 font-['Outfit']">{t('explore.filters')}</h2>
-              <button onClick={() => setIsDrawerOpen(false)} aria-label="Fechar" className="p-2 bg-slate-100 rounded-full"><X className="w-4 h-4" /></button>
+              <button onClick={() => setIsDrawerOpen(false)} aria-label={t('explore.closeAria', 'Fechar')} className="p-2 bg-slate-100 rounded-full"><X className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
                <div>

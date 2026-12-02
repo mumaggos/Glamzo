@@ -124,7 +124,7 @@ export default function AllCouponsTab() {
                       <td className="px-6 py-4 text-slate-500">{new Date(c.created_at).toLocaleDateString()}</td>
                       <td className="px-6 py-4 text-slate-500">{new Date(c.expires_at).toLocaleDateString()}</td>
                       <td className="px-6 py-4 text-right">
-                        <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider \${
+                        <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           c.used ? 'bg-slate-100 text-slate-600' :
                           isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
                         }`}>

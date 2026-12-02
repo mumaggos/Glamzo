@@ -3,9 +3,11 @@ import { useSearchParams  } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { useTranslation } from "react-i18next";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
 
 export default function PaymentSuccess() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const businessIdParam = searchParams.get("biz_id");
@@ -29,7 +31,7 @@ export default function PaymentSuccess() {
           if (data) bizId = data.id;
         }
 
-        if (!bizId) throw new Error("Negócio não encontrado.");
+        if (!bizId) throw new Error(t('paymentSuccess.notFoundBiz'));
 
         const res = await fetch("/api/stripe/verify-subscription", {
           method: "POST",
@@ -47,16 +49,16 @@ export default function PaymentSuccess() {
         } else {
            // Maybe still processing webhook or failed
            setStatus("error");
-           setErrorMsg(data.error || "O plano não pôde ser verificado neste momento.");
+           setErrorMsg(data.error || t('paymentSuccess.unverifiedErr'));
         }
       } catch (err: any) {
         setStatus("error");
-        setErrorMsg(err.message || "Falha na comunicação.");
+        setErrorMsg(err.message || t('paymentSuccess.commErr'));
       }
     };
 
     verify();
-  }, [user, sessionId, businessIdParam, navigate]);
+  }, [user, sessionId, businessIdParam, navigate, t]);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center animate-fade-in">
@@ -64,27 +66,27 @@ export default function PaymentSuccess() {
         {status === "loading" && (
           <div className="flex flex-col items-center animate-pulse">
             <Loader2 className="w-16 h-16 text-purple-600 animate-spin mb-6" />
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">A confirmar pagamento...</h1>
-            <p className="text-sm text-slate-500 font-medium">Por favor aguarde enquanto sincronizamos com segurança a sua conta através dos servidores Glamzo Pay. Isto pode demorar alguns segundos.</p>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">{t('paymentSuccess.verifyingTitle')}</h1>
+            <p className="text-sm text-slate-500 font-medium">{t('paymentSuccess.verifyingDesc')}</p>
           </div>
         )}
         
         {status === "success" && (
           <div className="flex flex-col items-center animate-fade-in">
             <CheckCircle className="w-16 h-16 text-emerald-500 mb-6" />
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Subscrição Ativada!</h1>
-            <p className="text-sm text-slate-500 font-medium mb-6">O seu pagamento foi processado com sucesso. Pode agora concluir a configuração da sua loja.</p>
-            <button onClick={() => navigate("/partner/setup?step=5", { replace: true })} className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase tracking-wider text-xs">Continuar Configuração</button>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">{t('paymentSuccess.successTitle')}</h1>
+            <p className="text-sm text-slate-500 font-medium mb-6">{t('paymentSuccess.successDesc')}</p>
+            <button onClick={() => navigate("/partner/setup?step=5", { replace: true })} className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold uppercase tracking-wider text-xs">{t('paymentSuccess.continueBtn')}</button>
           </div>
         )}
 
         {status === "error" && (
           <div className="flex flex-col items-center animate-fade-in">
             <XCircle className="w-16 h-16 text-rose-500 mb-6" />
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Aviso de Sincronização</h1>
-            <p className="text-sm text-rose-500 font-medium mb-6">{errorMsg}</p>
-            <p className="text-xs text-slate-500 mb-6">Pode demorar até um minuto para o webhook ser recebido. O sistema atualizará automaticamente assim que for confirmado pelo banco.</p>
-            <button onClick={() => navigate("/partner/setup")} className="px-6 py-3 bg-slate-900 hover:bg-slate-800 transition-colors text-white rounded-xl font-bold uppercase tracking-wider text-xs">Voltar à Configuração</button>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">{t('paymentSuccess.errorTitle')}</h1>
+            <p className="text-sm text-rose-500 font-medium mb-6">{t('paymentSuccess.syncWarnNote', { msg: errorMsg })}</p>
+            <p className="text-xs text-slate-500 mb-6">{t('paymentSuccess.errorNote')}</p>
+            <button onClick={() => navigate("/partner/setup")} className="px-6 py-3 bg-slate-900 hover:bg-slate-800 transition-colors text-white rounded-xl font-bold uppercase tracking-wider text-xs">{t('paymentSuccess.backBtn')}</button>
           </div>
         )}
       </div>

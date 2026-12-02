@@ -11,6 +11,11 @@
     <xhtml:link rel="alternate" hreflang="en-GB" href="https://www.glamzo.pt/en" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr" />
+    <xhtml:link rel="alternate" hreflang="fr-BE" href="https://www.glamzo.pt/fr" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.glamzo.pt/de" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.glamzo.pt/nl" />
+    <xhtml:link rel="alternate" hreflang="nl-BE" href="https://www.glamzo.pt/nl" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.glamzo.pt/it" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/" />
   </url>
 
@@ -23,6 +28,11 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en/explore" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es/explore" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr/explore" />
+    <xhtml:link rel="alternate" hreflang="fr-BE" href="https://www.glamzo.pt/fr/explore" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.glamzo.pt/de/explore" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.glamzo.pt/nl/explore" />
+    <xhtml:link rel="alternate" hreflang="nl-BE" href="https://www.glamzo.pt/nl/explore" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.glamzo.pt/it/explore" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/explore" />
   </url>
 
@@ -35,8 +45,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.glamzo.pt/en/partner" />
     <xhtml:link rel="alternate" hreflang="es" href="https://www.glamzo.pt/es/partner" />
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.glamzo.pt/fr/partner" />
+    <xhtml:link rel="alternate" hreflang="fr-BE" href="https://www.glamzo.pt/fr/partner" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.glamzo.pt/de/partner" />
+    <xhtml:link rel="alternate" hreflang="nl" href="https://www.glamzo.pt/nl/partner" />
+    <xhtml:link rel="alternate" hreflang="nl-BE" href="https://www.glamzo.pt/nl/partner" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.glamzo.pt/it/partner" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.glamzo.pt/partner" />
   </url>
+  <url><loc>https://www.glamzo.pt/en/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
+  <url><loc>https://www.glamzo.pt/es/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
+  <url><loc>https://www.glamzo.pt/fr/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
+  <url><loc>https://www.glamzo.pt/de/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
+  <url><loc>https://www.glamzo.pt/nl/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
+  <url><loc>https://www.glamzo.pt/it/partner</loc><changefreq>daily</changefreq><priority>0.92</priority></url>
 
   <url>
     <loc>https://www.glamzo.pt/partner/signup</loc>
@@ -130,6 +151,14 @@
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url><loc>https://www.glamzo.pt/software-saloes/madrid</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/paris</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/berlin</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/amsterdam</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/bruxelles</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/antwerpen</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/milano</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://www.glamzo.pt/software-saloes/london</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
 
   <!-- Software de Nicho para Salões e Barbearias -->
   <url>
@@ -189,6 +218,9 @@
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
+  <url><loc>https://www.glamzo.pt/partner-local-salon-software-deutschland</loc><changefreq>weekly</changefreq><priority>0.90</priority></url>
+  <url><loc>https://www.glamzo.pt/partner-local-salon-software-nederland</loc><changefreq>weekly</changefreq><priority>0.90</priority></url>
+  <url><loc>https://www.glamzo.pt/partner-local-salon-software-belgie</loc><changefreq>weekly</changefreq><priority>0.90</priority></url>
   <url>
     <loc>https://www.glamzo.pt/partner-local-salon-software-uk</loc>
     <changefreq>weekly</changefreq>

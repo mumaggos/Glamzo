@@ -1,6 +1,6 @@
 import { LocalizedLink } from '../components/LocalizedLink';
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
 import UniversalInbox from '../components/UniversalInbox';
@@ -17,7 +17,20 @@ import { User, KeyRound, MessageSquare, ShieldAlert, Search, Scissors, Mail, Cal
 import { toggleFavorite } from '../utils/marketingHelper';
 import { formatCurrency } from '../utils/currency';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  nl: 'nl-NL',
+  it: 'it-IT'
+};
+
 export default function Account() {
+  const { t, i18n } = useTranslation();
+  const langShort = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const dateLocale = DATE_LOCALES[langShort] || 'en-US';
   const { user, profile, updateProfile, refreshProfile, loading: authLoading } = useAuth();
 
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
@@ -60,10 +73,10 @@ export default function Account() {
                    await supabase.from('reward_coupons').update({ used: false, used_at: null }).eq('id', recentCoupon.id);
                  }
               }
-              toast.error("Pagamento cancelado. Reserva anulada e cupão devolvido.");
+              toast.error(t('account.paymentCancelledToast'));
             }
           } else if (statusParam === 'success') {
-             toast.success("Pagamento concluído com sucesso! A reserva está confirmada.");
+             toast.success(t('account.paymentSuccessToast'));
           }
         } catch (e) {
            console.error(e);
@@ -213,12 +226,12 @@ export default function Account() {
   // Dispute Filing
   const [disputeModalOpen, setDisputeModalOpen] = useState(false);
   const [disputeBooking, setDisputeBooking] = useState<any | null>(null);
-  const [disputeReason, setDisputeReason] = useState('Serviço não condizente com a descrição');
+  const [disputeReason, setDisputeReason] = useState(t('account.defaultDisputeReason1'));
   const [disputeDescription, setDisputeDescription] = useState('');
   const [submittingDispute, setSubmittingDispute] = useState(false);
 
   const handleOpenDispute = (bk: any) => {
-    setDisputeBooking(bk); setDisputeReason('Qualidade do serviço insatisfatória'); setDisputeDescription(''); setDisputeModalOpen(true);
+    setDisputeBooking(bk); setDisputeReason(t('account.defaultDisputeReason2')); setDisputeDescription(''); setDisputeModalOpen(true);
   };
 
     const handleSubmitDispute = async (e: React.FormEvent) => {
@@ -236,12 +249,12 @@ export default function Account() {
         status: 'open'
       });
       if (error) throw error;
-      toast.success('Queixa registada com sucesso. A equipa vai analisar.');
+      toast.success(t('account.disputeCreatedToast'));
       setDisputeReason('');
       setDisputeDescription('');
       setDisputeModalOpen(false);
     } catch (err: any) {
-      toast.error(err.message || 'Erro ao abrir disputa');
+      toast.error(t('account.disputeErrToast', { msg: err.message }));
     } finally {
       setSubmittingDispute(false);
     }
@@ -275,8 +288,8 @@ export default function Account() {
     if (!supportInput.trim() || !user) return;
     setSendingSupport(true);
     try {
-      const nameOfUser = profile?.full_name || user.email?.split('@')[0] || 'Cliente Glamzo';
-      await createSupportTicket(user.id, nameOfUser, null, null, `Dúvida enviada via Suporte Técnico: "${supportInput.trim()}"`);
+      const nameOfUser = profile?.full_name || user.email?.split('@')[0] || t('account.clientFallback');
+      await createSupportTicket(user.id, nameOfUser, null, null, `${t('account.ticketPrefix')}: "${supportInput.trim()}"`);
       // Opcional: continuar a usar a IA no background se quisermos
       // await submitSupportQuery(user.id, nameOfUser, supportInput.trim());
       setSupportInput(''); await loadTickets();
@@ -304,7 +317,7 @@ export default function Account() {
     if (!user || !profile) return;
     
     if (currentPointsBalance < pointsCost) {
-      setRedeemError("Pontos insuficientes para este voucher.");
+      setRedeemError(t('account.voucherInsufficientPts'));
       return;
     }
 
@@ -325,15 +338,14 @@ export default function Account() {
       const { error: updateErr } = await supabase.from('profiles').update({ glamzo_points: newPoints }).eq('id', user.id);
       if (updateErr) throw updateErr;
 
-      setRedeemSuccess(`Sucesso! Código ${code} gerado. Válido para desconto de -${voucherValue}.00€.`);
+      setRedeemSuccess(t('account.voucherSuccessToast', { euros: voucherValue, code }));
       
-      // Update local state to feel snappy
       setGlamzoPoints(newPoints);
       refreshProfile();
       loadUserRewards();
     } catch (err: any) {
       console.error("Erro ao gerar voucher:", err);
-      setRedeemError("Ocorreu um erro ao gerar o cupão. Tente novamente.");
+      setRedeemError(t('account.voucherErrToast', { msg: err?.message || '' }));
     }
   };
 
@@ -345,21 +357,21 @@ export default function Account() {
     setSubmittingReview(true);
     try {
       await submitReview({
-        booking_id: reviewBooking.id, business_id: reviewBooking.business_id, customer_id: user.id, customer_name: profile?.full_name || user.email?.split('@')[0] || 'Cliente Glamzo',
-        rating: reviewRating, comment: reviewComment, service_id: reviewBooking.service_id, service_name: reviewBooking.service?.name || 'Serviço'
+        booking_id: reviewBooking.id, business_id: reviewBooking.business_id, customer_id: user.id, customer_name: profile?.full_name || user.email?.split('@')[0] || t('account.clientFallback'),
+        rating: reviewRating, comment: reviewComment, service_id: reviewBooking.service_id, service_name: reviewBooking.service?.name || t('account.serviceFallback')
       });
-      setRedeemSuccess("Avaliação guardada com sucesso.");
+      setRedeemSuccess(t('account.reviewSuccess'));
       setReviewModalOpen(false); setReviewComment(''); setReviewRating(5); await loadUserReviews();
     } catch (err) { console.error(err); } finally { setSubmittingReview(false); }
   };
 
   const handleDeleteReview = async (reviewId: string) => {
-    if (!window.confirm('Eliminar esta avaliação permanentemente?')) return;
+    if (!window.confirm(t('account.deleteReviewConfirm'))) return;
     setLoadingReviews(true);
     try {
-      if (await deleteReview(reviewId)) { setRedeemSuccess('Avaliação eliminada.'); await loadUserReviews(); }
-      else setRedeemError('Não foi possível eliminar a avaliação.');
-    } catch (err) { setRedeemError('Erro ao eliminar a avaliação.'); } finally { setLoadingReviews(false); }
+      if (await deleteReview(reviewId)) { setRedeemSuccess(t('account.reviewDeletedToast')); await loadUserReviews(); }
+      else setRedeemError(t('account.reviewDeleteErr'));
+    } catch (err) { setRedeemError(t('account.reviewDeleteErr')); } finally { setLoadingReviews(false); }
   };
 
   const [submitting, setSubmitting] = useState(false);
@@ -374,10 +386,10 @@ export default function Account() {
   };
 
   const statusText: Record<string, string> = {
-    pending: 'Pendente',
-    confirmed: 'Confirmada',
-    completed: 'Concluída',
-    cancelled: 'Cancelada'
+    pending: t('account.statusPending'),
+    confirmed: t('account.statusConfirmed'),
+    completed: t('account.statusCompleted'),
+    cancelled: t('account.statusCancelled')
   };
 
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -397,7 +409,7 @@ export default function Account() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) {
-      setPasswordMsg({ type: "error", text: "A password deve ter pelo menos 6 caracteres." });
+      setPasswordMsg({ type: "error", text: t('account.minPassErr') });
       return;
     }
     setSavingPassword(true);
@@ -405,10 +417,10 @@ export default function Account() {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      setPasswordMsg({ type: "success", text: "Password atualizada com sucesso." });
+      setPasswordMsg({ type: "success", text: t('account.passUpdatedToast') });
       setNewPassword("");
     } catch (err: any) {
-      setPasswordMsg({ type: "error", text: err.message || "Erro ao atualizar password." });
+      setPasswordMsg({ type: "error", text: t('account.passUpdateErr', { msg: err.message }) });
     } finally {
       setSavingPassword(false);
     }
@@ -426,12 +438,8 @@ export default function Account() {
       if (data) {
         data.forEach(b => processBookingPoints(b));
       }
-    } catch (err: any) { setBookingError('Falha ao recuperar reservas.'); } finally { setLoadingBookings(false); }
+    } catch (err: any) { setBookingError(t('account.fetchBookingsErr')); } finally { setLoadingBookings(false); }
   };
-
-
-
-  
 
   const handleClientCompleteBooking = async (bookingId: string) => {
     try {
@@ -447,32 +455,31 @@ export default function Account() {
         return prev.map(b => b.id === bookingId ? { ...b, client_completed: true, business_completed: true, booking_status: 'completed' } : b);
       });
       
-      toast.success('Reserva concluída! Pontos creditados com sucesso (se aplicável).');
-      // Refresh user profile to get updated points
+      toast.success(t('account.bookingCompletedToast'));
       refreshProfile();
     } catch (err: any) {
-      toast.error('Erro ao concluir reserva: ' + err.message);
+      toast.error(t('account.completeErrToast', { msg: err.message }));
     }
   };
 
   const handleCancelBooking = async (bookingId: string) => {
-    if (!window.confirm('Deseja mesmo cancelar esta reserva?')) return;
+    if (!window.confirm(t('account.cancelBookingConfirm'))) return;
     try {
       const { error } = await supabase.from('bookings').update({ booking_status: 'cancelled' }).eq('id', bookingId).eq('customer_id', user!.id);
       if (error) throw error;
-      setBookingSuccess('Reserva cancelada. Horário libertado.');
+      setBookingSuccess(t('account.bookingCancelledSuccess'));
       await fetchUserBookings();
-    } catch (err: any) { setBookingError('Erro ao cancelar a sua reserva.'); }
+    } catch (err: any) { setBookingError(t('account.cancelErr', { msg: err?.message || '' })); }
   };
 
   const handleDeleteBooking = async (bookingId: string) => {
-    if (!window.confirm('Apagar do seu histórico?')) return;
+    if (!window.confirm(t('account.deleteBookingConfirm'))) return;
     try {
       const { error } = await supabase.from('bookings').delete().eq('id', bookingId).eq('customer_id', user!.id);
       if (error) throw error;
-      setBookingSuccess('Reserva eliminada do histórico!');
+      setBookingSuccess(t('account.bookingDeletedSuccess'));
       await fetchUserBookings();
-    } catch (err: any) { setBookingError('Erro ao eliminar a reserva.'); }
+    } catch (err: any) { setBookingError(t('account.deleteErr', { msg: err?.message || '' })); }
   };
 
   useEffect(() => {
@@ -492,8 +499,8 @@ export default function Account() {
     try {
       await updateProfile(fullName, avatarUrl || null, phone || null, email || null);
       if (user && email !== user.email) await supabase.auth.updateUser({ email });
-      setSuccessMsg('Perfil atualizado com sucesso!');
-    } catch (err: any) { setErrorMsg('Erro ao salvar alterações.'); } finally { setSubmitting(false); }
+      setSuccessMsg(t('account.profileUpdatedToast'));
+    } catch (err: any) { setErrorMsg(t('account.profileSaveErr', { msg: err?.message || '' })); } finally { setSubmitting(false); }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -504,15 +511,15 @@ export default function Account() {
       const optimized = await optimizeImageBeforeUpload(file);
       const filePath = `avatars/${user.id}-${Date.now()}.webp`;
       const { error: uploadErr } = await supabase.storage.from('avatars').upload(filePath, optimized.blob, { cacheControl: 'public, max-age=31536000, stale-while-revalidate=86400, immutable', contentType: 'image/webp', upsert: true });
-      if (uploadErr) throw new Error('Crie o bucket público "avatars" no Supabase.');
+      if (uploadErr) throw new Error(t('account.bucketErr', { msg: uploadErr.message }));
       const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(filePath);
       setAvatarUrl(publicUrl); await updateProfile(fullName, publicUrl);
-      setSuccessMsg('Foto de perfil atualizada!');
+      setSuccessMsg(t('account.photoUpdatedToast'));
     } catch (err: any) { setErrorMsg(err.message); } finally { setUploading(false); }
   };
 
   if (authLoading) return <div className="min-h-[50vh] flex items-center justify-center"><Loader2 className="w-8 h-8 text-purple-600 animate-spin" /></div>;
-  if (!user) return <div className="max-w-md mx-auto my-12 p-6 bg-white border border-slate-100 rounded-2xl text-center shadow-sm"><ShieldAlert className="w-12 h-12 text-purple-600 mx-auto mb-4" /><h3 className="text-lg font-bold text-slate-800">Acesso Restrito</h3><a href="/login" className="inline-block mt-4 px-4 py-2 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700">Fazer Login</a></div>;
+  if (!user) return <div className="max-w-md mx-auto my-12 p-6 bg-white border border-slate-100 rounded-2xl text-center shadow-sm"><ShieldAlert className="w-12 h-12 text-purple-600 mx-auto mb-4" /><h3 className="text-lg font-bold text-slate-800">{t('account.restrictedAccess')}</h3><LocalizedLink to="/login" className="inline-block mt-4 px-4 py-2 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700">{t('account.signInBtn')}</LocalizedLink></div>;
 
 
   const filteredBookings = bookings.filter(bk => {
@@ -566,7 +573,7 @@ export default function Account() {
               </label>
             </div>
             <div className="text-white text-center md:text-left">
-              <h1 className="text-3xl font-black tracking-tight">{fullName || 'O Meu Perfil'}</h1>
+              <h1 className="text-3xl font-black tracking-tight">{fullName || t('account.myProfileFallback')}</h1>
               <p className="text-purple-300 font-mono mt-1 text-sm">{email}</p>
             </div>
           </div>
@@ -574,7 +581,7 @@ export default function Account() {
              <div className="absolute inset-0 bg-gradient-to-r from-amber-500/0 via-amber-400/10 to-amber-500/0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
              <div className="flex items-center justify-center gap-2 text-amber-400 mb-1"><Sparkles className="w-4 h-4"/> <span className="text-xs font-bold uppercase tracking-widest">Glamzo Club</span></div>
              <span className="text-3xl font-black font-mono">{currentPointsBalance}</span>
-             <span className="text-xs text-slate-300 block">Gerir Pontos e Saldo <span className="inline-block transition-transform group-hover:translate-x-1">→</span></span>
+             <span className="text-xs text-slate-300 block">{t('account.managePointsBalance')} <span className="inline-block transition-transform group-hover:translate-x-1">→</span></span>
           </button>
         </div>
       </div>
@@ -585,11 +592,11 @@ export default function Account() {
         {/* Menu de Abas */}
         <div className="hidden lg:flex overflow-x-auto bg-white rounded-2xl shadow-lg border border-slate-100 p-2 gap-2 mb-8 no-scrollbar items-center">
           {[
-            { id: 'reservas', icon: Calendar, label: 'Minhas Reservas' },
-            { id: 'apoio', icon: MessageSquare, label: 'Centro de Apoio' },
-            { id: 'perfil', icon: UserCircle, label: 'Editar Dados' },
-            { id: 'recompensas', icon: Gift, label: 'Recompensas' },
-            { id: 'favoritos', icon: Heart, label: 'Favoritos' }
+            { id: 'reservas', icon: Calendar, label: t('account.tabBookings') },
+            { id: 'apoio', icon: MessageSquare, label: t('account.tabSupport') },
+            { id: 'perfil', icon: UserCircle, label: t('account.tabEditProfile') },
+            { id: 'recompensas', icon: Gift, label: t('account.tabRewards') },
+            { id: 'favoritos', icon: Heart, label: t('account.tabFavorites') }
           ].map(tab => {
             const hasNotification = tab.id === 'apoio' && (unreadMessages > 0 || pendingDisputes > 0);
             return (
@@ -617,8 +624,8 @@ export default function Account() {
             <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-purple-100 to-transparent opacity-50 blur-3xl pointer-events-none" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
               <div>
-                <h3 className="text-2xl font-black text-slate-900">Histórico de Reservas</h3>
-                <p className="text-sm text-slate-500 font-medium">As suas marcações ativas e passadas.</p>
+                <h3 className="text-2xl font-black text-slate-900">{t('account.bookingsHistoryTitle')}</h3>
+                <p className="text-sm text-slate-500 font-medium">{t('account.bookingsHistorySub')}</p>
               </div>
             </div>
 
@@ -629,32 +636,32 @@ export default function Account() {
                 onClick={() => setDateFilter('todos')} 
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${dateFilter === 'todos' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
               >
-                Todas
+                {t('account.filterAll')}
               </button>
               <button 
                 onClick={() => setDateFilter('hoje')} 
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${dateFilter === 'hoje' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
               >
-                Hoje
+                {t('account.filterToday')}
               </button>
               <button 
                 onClick={() => setDateFilter('semana')} 
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${dateFilter === 'semana' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
               >
-                Esta Semana
+                {t('account.filterWeek')}
               </button>
               <button 
                 onClick={() => setDateFilter('mes')} 
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${dateFilter === 'mes' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
               >
-                Este Mês
+                {t('account.filterMonth')}
               </button>
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => setDateFilter('intervalo')} 
                   className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${dateFilter === 'intervalo' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  Data Específica
+                  {t('account.filterCustomDate')}
                 </button>
                 {dateFilter === 'intervalo' && (
                   <div className="flex items-center gap-2">
@@ -664,7 +671,7 @@ export default function Account() {
                       onChange={(e) => setCustomStartDate(e.target.value)}
                       className="px-3 py-1.5 rounded-full border border-slate-200 text-xs text-slate-700 outline-none focus:border-purple-500 bg-white"
                     />
-                    <span className="text-slate-400 text-xs font-bold">até</span>
+                    <span className="text-slate-400 text-xs font-bold">{t('account.untilLabel')}</span>
                     <input 
                       type="date" 
                       value={customEndDate}
@@ -681,23 +688,19 @@ export default function Account() {
             ) : filteredBookings.length === 0 ? (
               <div className="text-center py-16 px-4 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
                 <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <h4 className="text-lg font-bold text-slate-800 mb-2">Nenhuma marcação</h4>
-                <p className="text-slate-500 mb-6 text-sm">Ainda não fez nenhuma reserva no Glamzo.</p>
-                <a href="/explore" className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold shadow-lg transition-all"><Search className="w-4 h-4" /> Explorar Salões</a>
+                <h4 className="text-lg font-bold text-slate-800 mb-2">{t('account.noBookingsTitle')}</h4>
+                <p className="text-slate-500 mb-6 text-sm">{t('account.noBookingsEmpty')}</p>
+                <LocalizedLink to="/explore" className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold shadow-lg transition-all"><Search className="w-4 h-4" /> {t('account.exploreSalonsBtn')}</LocalizedLink>
               </div>
             ) : (
               <div className="space-y-4 relative z-10">
                 {(showAllBookings ? filteredBookings : filteredBookings.slice(0, 5)).map(bk => {
-                  const bookingDate = new Date(bk.booking_date);
-                  const isPast = bookingDate < new Date();
-                  
-                  
                   return (
                     <div key={bk.id} className="group bg-white border border-slate-200 hover:border-purple-200 p-4 sm:p-5 rounded-2xl transition-all shadow-sm hover:shadow-md flex flex-col md:flex-row gap-5 items-start">
                       <div className="w-full md:w-auto flex items-center gap-4 flex-1">
                         <div className="w-16 h-16 bg-slate-100 rounded-2xl overflow-hidden shrink-0">
                           {bk.service?.image_url ? (
-                            <img loading="lazy" referrerPolicy="no-referrer" src={bk.service.image_url} alt="Serviço" className="w-full h-full object-cover" />
+                            <img loading="lazy" referrerPolicy="no-referrer" src={bk.service.image_url} alt={bk.service?.name || t('account.serviceFallback')} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-slate-300"><Scissors className="w-6 h-6" /></div>
                           )}
@@ -705,34 +708,34 @@ export default function Account() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${statusColors[bk.booking_status] || 'bg-slate-100'}`}>
-                              {statusText[bk.booking_status] || 'Pendente'}
+                              {statusText[bk.booking_status] || t('account.statusPending')}
                             </span>
-                            <h4 className="font-bold text-slate-900 truncate">{bk.service?.name || 'Serviço Personalizado'}</h4>
+                            <h4 className="font-bold text-slate-900 truncate">{bk.service?.name || t('account.customServiceFallback')}</h4>
                           </div>
-                          <p className="text-sm font-bold text-slate-700 truncate">{bk.business?.name || 'Salão Parceiro'}</p>
-                          <p className="text-xs text-slate-500 mt-1 font-mono">{new Date(bk.booking_date).toLocaleDateString('pt')} • {bk.start_time} às {bk.end_time}</p>
+                          <p className="text-sm font-bold text-slate-700 truncate">{bk.business?.name || t('account.partnerSalonFallback')}</p>
+                          <p className="text-xs text-slate-500 mt-1 font-mono">{new Date(bk.booking_date).toLocaleDateString(dateLocale)} • {bk.start_time} {t('account.atTimeWord')} {bk.end_time}</p>
                         </div>
                       </div>
                       
                       <div className="w-full md:w-auto flex flex-col md:items-end gap-3 shrink-0 border-t md:border-t-0 border-slate-100 pt-3 md:pt-0">
                         <div className="text-right">
-                          <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Total</p>
-                          <p className="text-lg font-black text-slate-900">{bk.service?.price ? `${formatCurrency(bk.service.price, bk.businesses?.currency)}` : '--'}</p>
+                          <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{t('account.totalWord')}</p>
+                          <p className="text-lg font-black text-slate-900">{bk.service?.price ? `${formatCurrency(bk.service.price, bk.business?.currency || bk.businesses?.currency)}` : '--'}</p>
                         </div>
                         <div className="flex flex-wrap md:flex-nowrap gap-2 w-full md:w-auto">
-                          <a href={`/${bk.business?.slug || ''}`} className="flex-1 md:flex-none px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition-colors text-center">Ver Loja</a>
+                          <LocalizedLink to={`/${bk.business?.slug || ''}`} className="flex-1 md:flex-none px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition-colors text-center">{t('account.viewShopBtn')}</LocalizedLink>
                           
                           
-                          {bk.booking_status === 'completed' &&  (
-                            <button onClick={() => handleOpenDispute(bk)} className="flex-1 md:flex-none px-4 py-2 border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl text-xs font-bold transition-all">Abrir Disputa</button>
+                          {bk.booking_status === 'completed' && (
+                            <button onClick={() => handleOpenDispute(bk)} className="flex-1 md:flex-none px-4 py-2 border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl text-xs font-bold transition-all">{t('account.openDisputeBtn')}</button>
                           )}
                           
                           {bk.booking_status === 'completed' && !userReviews.some(r => r.booking_id === bk.id) && (
-                            <button onClick={() => handleOpenReviewModal(bk)} className="flex-1 md:flex-none px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold rounded-xl text-xs transition-colors border border-purple-200">Avaliar</button>
+                            <button onClick={() => handleOpenReviewModal(bk)} className="flex-1 md:flex-none px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold rounded-xl text-xs transition-colors border border-purple-200">{t('account.rateBtn')}</button>
                           )}
                           
                           {(bk.booking_status === 'confirmed' || bk.booking_status === 'pending') && (
-                            <button onClick={() => handleCancelBooking(bk.id)} className="flex-1 md:flex-none px-4 py-2 border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold rounded-xl text-xs transition-colors">Cancelar</button>
+                            <button onClick={() => handleCancelBooking(bk.id)} className="flex-1 md:flex-none px-4 py-2 border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold rounded-xl text-xs transition-colors">{t('account.cancelWord')}</button>
                           )}
                           
                           {(bk.booking_status === 'completed' || bk.booking_status === 'cancelled') && (
@@ -749,17 +752,17 @@ export default function Account() {
         )}
 
         
-                {/* CENTRO DE APOIO */}
+        {/* CENTRO DE APOIO */}
         {activeTab === 'apoio' && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60 animate-fade-in flex flex-col h-[70vh]">
-            <h3 className="text-xl font-black text-slate-900 mb-6">Centro de Apoio</h3>
+            <h3 className="text-xl font-black text-slate-900 mb-6">{t('account.supportCenterTitle')}</h3>
             <div className="flex overflow-x-auto no-scrollbar gap-4 mb-4 pb-2">
               <button 
                 onClick={() => setMessageTab('mensagens')} 
                 className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${messageTab === 'mensagens' ? 'bg-purple-600 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
               >
                 <MessageSquare className="w-4 h-4" /> 
-                Mensagens
+                {t('account.messagesTab')}
                 {unreadMessages > 0 && (
                   <span className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{unreadMessages}</span>
                 )}
@@ -769,7 +772,7 @@ export default function Account() {
                 className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all whitespace-nowrap ${messageTab === 'disputas' ? 'bg-rose-500 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
               >
                 <ShieldAlert className="w-4 h-4" /> 
-                Disputas
+                {t('account.disputesTab')}
                 {pendingDisputes > 0 && (
                   <span className="bg-white text-rose-600 text-[10px] px-2 py-0.5 rounded-full">{pendingDisputes}</span>
                 )}
@@ -786,36 +789,36 @@ export default function Account() {
         {/* 2. ABA DE PERFIL */}
         {activeTab === 'perfil' && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60 animate-fade-in">
-            <h3 className="text-xl font-black text-slate-900 mb-6">Editar Dados Pessoais</h3>
+            <h3 className="text-xl font-black text-slate-900 mb-6">{t('account.editPersonalDataTitle')}</h3>
             {errorMsg && <div className="mb-4 p-4 bg-rose-50 text-rose-700 rounded-xl text-sm font-bold flex items-center gap-2"><AlertCircle className="w-5 h-5" /> {errorMsg}</div>}
             {successMsg && <div className="mb-4 p-4 bg-emerald-50 text-emerald-700 rounded-xl text-sm font-bold flex items-center gap-2"><CheckCircle className="w-5 h-5" /> {successMsg}</div>}
             
             <form className="space-y-5 max-w-2xl" onSubmit={handleSubmit}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Nome Completo</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{t('account.fullNameLabel')}</label>
                   <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-slate-50 focus:bg-white transition-all font-medium text-slate-900" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Telemóvel</label>
-                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-slate-50 focus:bg-white transition-all font-medium text-slate-900" placeholder="Ex: 912345678" />
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{t('account.phoneLabel')}</label>
+                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-slate-50 focus:bg-white transition-all font-medium text-slate-900" placeholder={t('account.phonePlaceholder')} />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">E-mail de Acesso</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{t('account.accessEmailLabel')}</label>
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-slate-50 focus:bg-white transition-all font-medium text-slate-900" />
               </div>
               <button type="submit" disabled={submitting} className="px-8 py-3.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-black transition-all shadow-md disabled:opacity-50 flex items-center gap-2">
-                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Salvar Alterações
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {t('account.saveChangesBtn')}
               </button>
             </form>
             
             <div className="mt-12 pt-8 border-t border-slate-200/60">
-              <h3 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2"><KeyRound className="w-5 h-5 text-purple-600" /> Segurança e Autenticação</h3>
+              <h3 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2"><KeyRound className="w-5 h-5 text-purple-600" /> {t('account.securityAuthTitle')}</h3>
               {providers.includes('google') ? (
                 <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl flex items-center gap-3">
                   <Shield className="w-5 h-5 text-purple-600" />
-                  <span className="text-sm font-bold text-purple-800">A sua conta é gerida de forma segura pelo Google.</span>
+                  <span className="text-sm font-bold text-purple-800">{t('account.googleManagedNote')}</span>
                 </div>
               ) : (
                 <form onSubmit={handleUpdatePassword} className="space-y-5 max-w-sm">
@@ -826,11 +829,11 @@ export default function Account() {
                     </div>
                   )}
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Nova Password</label>
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{t('account.newPassLabel')}</label>
                     <input type="password" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-slate-50 focus:bg-white transition-all font-medium text-slate-900" placeholder="••••••••" />
                   </div>
                   <button type="submit" disabled={savingPassword} className="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition-all flex items-center gap-2 shadow-md">
-                    {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Atualizar Password
+                    {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {t('account.updatePassBtn')}
                   </button>
                 </form>
               )}
@@ -847,31 +850,31 @@ export default function Account() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60">
                 <div className="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mb-4"><Gift className="w-6 h-6" /></div>
-                <h3 className="text-xl font-black text-slate-900 mb-2">Trocar Pontos por Vouchers</h3>
-                <p className="text-sm text-slate-500 leading-relaxed mb-6">Por cada 100 pontos acumula 1€ de desconto real para gastar em qualquer espaço Glamzo.</p>
+                <h3 className="text-xl font-black text-slate-900 mb-2">{t('account.redeemTitle')}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed mb-6">{t('account.redeemDesc')}</p>
                 <div className="space-y-3">
                   <button onClick={() => handleRedeemPoints(500, 5)} disabled={currentPointsBalance < 500} className="w-full py-4 bg-slate-900 hover:bg-black disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl font-black transition-colors flex justify-between px-6 items-center">
-                    <span>Resgatar 5.00€</span> <span className="font-mono text-xs opacity-70">500 PTS</span>
+                    <span>{t('account.redeem5')}</span> <span className="font-mono text-xs opacity-70">500 PTS</span>
                   </button>
                   <button onClick={() => handleRedeemPoints(1000, 10)} disabled={currentPointsBalance < 1000} className="w-full py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-90 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white rounded-xl font-black transition-colors flex justify-between px-6 items-center shadow-lg">
-                    <span>Resgatar 10.00€</span> <span className="font-mono text-xs opacity-70">1000 PTS</span>
+                    <span>{t('account.redeem10')}</span> <span className="font-mono text-xs opacity-70">1000 PTS</span>
                   </button>
                 </div>
               </div>
 
               <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-800 text-white">
-                <h3 className="text-lg font-black mb-4">Meus Códigos Ativos</h3>
+                <h3 className="text-lg font-black mb-4">{t('account.myActiveCodesTitle')}</h3>
                 {rewardsList.length === 0 ? (
-                  <p className="text-sm text-slate-400">Nenhum voucher disponível.</p>
+                  <p className="text-sm text-slate-400">{t('account.noVouchersAvailable')}</p>
                 ) : (
                   <div className="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
                     {rewardsList.map((rw, i) => (
                       <div key={i} className="bg-white/10 p-4 rounded-2xl border border-white/20">
                         <div className="flex justify-between items-center mb-2">
                           <span className="font-mono text-amber-400 font-black tracking-widest bg-black/40 px-2 py-1 rounded">{rw.code}</span>
-                          <span className={`text-[10px] font-bold uppercase ${rw.used ? 'text-slate-400' : 'text-emerald-400'}`}>{rw.used ? 'Utilizado' : 'Disponível'}</span>
+                          <span className={`text-[10px] font-bold uppercase ${rw.used ? 'text-slate-400' : 'text-emerald-400'}`}>{rw.used ? t('account.statusUsed') : t('account.statusAvailable')}</span>
                         </div>
-                        <p className="text-xs text-slate-300">Vale {rw.value}.00€ • Expira: {new Date(rw.expires_at).toLocaleDateString('pt')}</p>
+                        <p className="text-xs text-slate-300">{t('account.worthLabel')} {rw.value}.00€ • {t('account.expiresLabel')} {new Date(rw.expires_at).toLocaleDateString(dateLocale)}</p>
                       </div>
                     ))}
                   </div>
@@ -886,15 +889,15 @@ export default function Account() {
         {activeTab === 'favoritos' && (
           <div className="space-y-6 animate-fade-in">
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60">
-              <h3 className="text-xl font-black text-slate-900 mb-6">Salões Guardados</h3>
+              <h3 className="text-xl font-black text-slate-900 mb-6">{t('account.savedSalonsTitle')}</h3>
               {loadingFavorites ? (
                 <div className="py-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-purple-600" /></div>
               ) : favoriteBusinesses.length === 0 ? (
                 <div className="py-12 text-center bg-slate-50 rounded-2xl border border-slate-100">
                   <Heart className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <h4 className="text-base font-bold text-slate-800">Sem favoritos</h4>
-                  <p className="text-xs text-slate-500 mt-2 mb-4">Ainda não guardou nenhum salão.</p>
-                  <a href="/explore" className="px-6 py-2.5 bg-purple-600 text-white rounded-xl text-xs font-bold inline-block hover:bg-purple-700">Explorar Salões</a>
+                  <h4 className="text-base font-bold text-slate-800">{t('account.noFavoritesTitle')}</h4>
+                  <p className="text-xs text-slate-500 mt-2 mb-4">{t('account.noFavoritesEmpty')}</p>
+                  <LocalizedLink to="/explore" className="px-6 py-2.5 bg-purple-600 text-white rounded-xl text-xs font-bold inline-block hover:bg-purple-700">{t('account.exploreSalonsBtn')}</LocalizedLink>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -909,10 +912,10 @@ export default function Account() {
                       )}
                       <div className="flex-1">
                         <h4 className="font-bold text-slate-900 text-sm">{biz.name}</h4>
-                        <p className="text-xs text-slate-500">{biz.city || 'Portugal'}</p>
+                        <p className="text-xs text-slate-500">{[biz.city, biz.country].filter(Boolean).join(', ')}</p>
                         <div className="mt-2 flex gap-2">
-                          <a href={`/salao/${biz.id}`} className="text-[10px] font-bold bg-purple-50 hover:bg-purple-600 hover:text-white transition-colors text-purple-700 px-3 py-1.5 rounded-lg">Reservar</a>
-                          <button onClick={() => handleRemoveFavorite(biz.id)} className="text-[10px] font-bold bg-rose-50 hover:bg-rose-500 hover:text-white transition-colors text-rose-600 px-3 py-1.5 rounded-lg">Remover</button>
+                          <LocalizedLink to={`/${biz.slug || `business/${biz.id}`}`} className="text-[10px] font-bold bg-purple-50 hover:bg-purple-600 hover:text-white transition-colors text-purple-700 px-3 py-1.5 rounded-lg">{t('account.reserveWord')}</LocalizedLink>
+                          <button onClick={() => handleRemoveFavorite(biz.id)} className="text-[10px] font-bold bg-rose-50 hover:bg-rose-500 hover:text-white transition-colors text-rose-600 px-3 py-1.5 rounded-lg">{t('account.removeWord')}</button>
                         </div>
                       </div>
                     </div>
@@ -923,7 +926,6 @@ export default function Account() {
           </div>
         )}
 
-        {/* MODAL DE DISPUTAS E REVIEWS MANTIDOS AQUI NO FUNDO INTACTOS! */}
       </div>
 
             <GlamzoClubModal 
@@ -939,17 +941,17 @@ export default function Account() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative">
             <button onClick={() => setReviewModalOpen(false)} className="absolute top-5 right-5 p-2 bg-slate-100 rounded-full hover:bg-slate-200"><X className="w-4 h-4" /></button>
-            <h3 className="text-xl font-black text-slate-900 mb-2">Avaliar Serviço</h3>
-            <p className="text-sm text-slate-500 mb-6">Como correu com <strong className="text-purple-600">{reviewBooking?.business?.name}</strong>?</p>
+            <h3 className="text-xl font-black text-slate-900 mb-2">{t('account.rateServiceModalTitle')}</h3>
+            <p className="text-sm text-slate-500 mb-6">{t('account.howDidItGoWith')} <strong className="text-purple-600">{reviewBooking?.business?.name}</strong>?</p>
             <form onSubmit={handleSubmitReview} className="space-y-5">
               <div className="flex items-center gap-2 justify-center py-4 bg-slate-50 rounded-2xl border border-slate-100">
                 {[1, 2, 3, 4, 5].map((score) => (
                   <Star key={score} onClick={() => setReviewRating(score)} className={`w-10 h-10 cursor-pointer transition-transform hover:scale-110 ${score <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
                 ))}
               </div>
-              <textarea required rows={4} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Deixe um comentário detalhado para ajudar outros clientes..." className="w-full p-4 bg-slate-50 border border-slate-200 focus:border-purple-500 outline-none text-sm rounded-2xl resize-none" />
+              <textarea required rows={4} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder={t('account.reviewPlaceholder')} className="w-full p-4 bg-slate-50 border border-slate-200 focus:border-purple-500 outline-none text-sm rounded-2xl resize-none" />
               <button type="submit" disabled={submittingReview} className="w-full py-4 bg-purple-600 text-white rounded-xl font-black flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30">
-                {submittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />} Submeter Avaliação
+                {submittingReview ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />} {t('account.submitReviewModalBtn')}
               </button>
             </form>
           </div>
@@ -960,31 +962,28 @@ export default function Account() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative border-2 border-rose-100">
             <button onClick={() => setDisputeModalOpen(false)} className="absolute top-5 right-5 p-2 bg-slate-100 rounded-full hover:bg-rose-100 text-rose-500"><X className="w-4 h-4" /></button>
-            <h3 className="text-xl font-black text-slate-900 mb-2 flex items-center gap-2"><ShieldAlert className="text-rose-500 w-6 h-6"/> Abrir Disputa</h3>
-            <p className="text-sm text-slate-500 mb-6">Reportar problema com a reserva em <strong>{disputeBooking?.business?.name}</strong>.</p>
+            <h3 className="text-xl font-black text-slate-900 mb-2 flex items-center gap-2"><ShieldAlert className="text-rose-500 w-6 h-6"/> {t('account.openDispute')}</h3>
+            <p className="text-sm text-slate-500 mb-6">{t('account.reportProblemWith')} <strong>{disputeBooking?.business?.name}</strong>.</p>
             <form onSubmit={handleSubmitDispute} className="space-y-4">
               <select required value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} className="w-full p-4 bg-slate-50 border border-slate-200 text-sm rounded-xl outline-none focus:border-rose-500">
-                <option value="Qualidade do serviço insatisfatória">Serviço de má qualidade</option>
-                <option value="Profissional ausente (No-show do parceiro)">O profissional/salão não apareceu</option>
-                <option value="Preço cobrado diferente do anunciado">Fui cobrado a mais no local</option>
+                <option value={t('account.defaultDisputeReason2')}>{t('account.defaultDisputeReason2')}</option>
+                <option value={t('account.defaultDisputeReason1')}>{t('account.defaultDisputeReason1')}</option>
+                <option value={t('account.defaultDisputeReason3')}>{t('account.defaultDisputeReason3')}</option>
               </select>
-              <textarea required rows={4} value={disputeDescription} onChange={(e) => setDisputeDescription(e.target.value)} placeholder="Detalhe o que aconteceu..." className="w-full p-4 bg-slate-50 border border-slate-200 focus:border-rose-500 outline-none text-sm rounded-xl resize-none" />
+              <textarea required rows={4} value={disputeDescription} onChange={(e) => setDisputeDescription(e.target.value)} placeholder={t('account.disputeDetailPlaceholder')} className="w-full p-4 bg-slate-50 border border-slate-200 focus:border-rose-500 outline-none text-sm rounded-xl resize-none" />
               <button type="submit" disabled={submittingDispute} className="w-full py-4 bg-rose-600 text-white rounded-xl font-black flex items-center justify-center gap-2 shadow-lg shadow-rose-500/30">
-                {submittingDispute ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldAlert className="w-5 h-5" />} Formalizar Reclamação
+                {submittingDispute ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldAlert className="w-5 h-5" />} {t('account.submitDisputeModalBtn')}
               </button>
             </form>
           </div>
         </div>
       )}
 
-
-
-
       {/* Bottom Nav para Mobile */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t pb-safe pt-2 px-4 flex justify-between items-center z-[50] shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
         {[
-          { id: 'reservas', icon: Calendar, label: 'Reservas' },
-          { id: 'apoio', icon: MessageSquare, label: 'Centro de Apoio' }
+          { id: 'reservas', icon: Calendar, label: t('account.mobileNavBookings') },
+          { id: 'apoio', icon: MessageSquare, label: t('account.supportCenterTitle') }
           
         ].map(tab => {
           const hasNotification = tab.id === 'apoio' && (unreadMessages > 0 || pendingDisputes > 0);
@@ -1008,12 +1007,12 @@ export default function Account() {
           <div className="bg-gradient-to-r from-purple-600 to-rose-500 p-4 rounded-full shadow-lg shadow-purple-500/40 text-white mb-1">
             <Compass className="w-6 h-6" />
           </div>
-          <span className="text-[10px] font-black text-slate-800">Explorar</span>
+          <span className="text-[10px] font-black text-slate-800">{t('account.mobileNavExplore')}</span>
         </LocalizedLink>
 
         {[
-          { id: 'favoritos', icon: Heart, label: 'Favoritos' },
-          { id: 'perfil', icon: UserCircle, label: 'Perfil' }
+          { id: 'favoritos', icon: Heart, label: t('account.mobileNavFavorites') },
+          { id: 'perfil', icon: UserCircle, label: t('account.mobileNavProfile') }
         ].map(tab => (
           <button 
             key={tab.id}

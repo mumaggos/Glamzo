@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Users, Search, Star, Clock, X, Phone, Mail, User, CalendarDays, Banknote } from "lucide-react";
 import { Business, Booking } from "../../../types";
 import { formatCurrency } from '../../../utils/currency';
+
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
 
 interface PartnerContextType {
   business: Business | null;
@@ -10,7 +15,17 @@ interface PartnerContextType {
   loadLayoutData: () => Promise<void>;
 }
 
-const ClientRow = React.memo(({ client, onOpenProfile, currency }: { client: any, onOpenProfile: (c: any) => void, currency?: string }) => {
+const ClientRow = React.memo(({ client, onOpenProfile, currency, noEmailLabel, viewProfileLabel, dateLocale }: {
+  client: any,
+  onOpenProfile: (c: any) => void,
+  currency?: string,
+  noEmailLabel: string,
+  viewProfileLabel: string,
+  dateLocale: string
+}) => {
+  const formattedLastVisit = client.lastVisit && !isNaN(new Date(client.lastVisit).getTime())
+    ? new Date(client.lastVisit).toLocaleDateString(dateLocale)
+    : client.lastVisit;
   return (
     <tr className="hover:bg-slate-50/50 transition-colors">
       <td className="py-4 px-6 flex items-center gap-3">
@@ -22,7 +37,7 @@ const ClientRow = React.memo(({ client, onOpenProfile, currency }: { client: any
             {client.name}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-            {client.email || "Sem e-mail"}
+            {client.email || noEmailLabel}
           </div>
         </div>
       </td>
@@ -30,12 +45,12 @@ const ClientRow = React.memo(({ client, onOpenProfile, currency }: { client: any
       <td className="py-4 px-6 font-bold text-slate-700 text-right">{formatCurrency(client.spent, currency)}</td>
       <td className="py-4 px-6 text-right">
         <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded-md font-mono text-[10px] font-bold">
-          {client.lastVisit}
+          {formattedLastVisit}
         </span>
       </td>
       <td className="py-4 px-6 text-right">
          <button onClick={() => onOpenProfile(client)} className="text-[10px] font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition-colors">
-           Ver Perfil
+           {viewProfileLabel}
          </button>
       </td>
     </tr>
@@ -43,6 +58,8 @@ const ClientRow = React.memo(({ client, onOpenProfile, currency }: { client: any
 });
 
 const ClientsTab = React.memo(function ClientsTab() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const { bookings, business } = useOutletContext<PartnerContextType>();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
@@ -65,12 +82,12 @@ const ClientsTab = React.memo(function ClientsTab() {
       if (bk.booking_status !== "completed") return;
       const custId = bk.customer_id || "GUEST";
       const spentAmount = Number((bk.original_service_price ?? bk.total_price)) || 0;
-      let lastV = bk.booking_date;
+      const lastV = bk.booking_date;
 
       if (!map.has(custId)) {
-        const fullName = bk.customer?.full_name || bk.customer_profile?.full_name || bk.customer?.email || bk.customer_profile?.email || "Cliente Sem Nome";
+        const fullName = bk.customer?.full_name || bk.customer_profile?.full_name || bk.customer?.email || bk.customer_profile?.email || t('partnerUi.unnamedClientFallback');
         const email = bk.customer?.email || bk.customer_profile?.email || "";
-        const phone = bk.customer?.phone || bk.customer_profile?.phone || "Não fornecido";
+        const phone = bk.customer?.phone || bk.customer_profile?.phone || t('partnerUi.notProvidedLabel');
 
         map.set(custId, {
           id: custId,
@@ -92,7 +109,7 @@ const ClientsTab = React.memo(function ClientsTab() {
       }
     });
     return map;
-  }, [bookings]);
+  }, [bookings, t]);
 
   const clientsList = useMemo(() => {
     return Array.from(uniqueClientsMap.values())
@@ -121,10 +138,10 @@ const ClientsTab = React.memo(function ClientsTab() {
     <div className="space-y-6 max-w-[1600px] w-full mx-auto animate-fade-in text-slate-700">
       <div className="border-b border-slate-100 pb-5">
         <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-          Livro de Clientes Registados
+          {t('partnerUi.clientsTitle')}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Histórico automático de visitas e gastos individuais de cada pessoa atendida.
+          {t('partnerUi.clientsSub')}
         </p>
       </div>
 
@@ -132,7 +149,7 @@ const ClientsTab = React.memo(function ClientsTab() {
         <div className="bg-slate-50 border border-slate-100 rounded-3xl p-5 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
-              Total Clientes
+              {t('partnerUi.totalClients')}
             </span>
             <span className="text-2xl font-black text-slate-900 mt-1.5 block">
               {uniqueClientsMap.size}
@@ -146,7 +163,7 @@ const ClientsTab = React.memo(function ClientsTab() {
         <div className="bg-slate-50 border border-slate-100 rounded-3xl p-5 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
-              Ticket Médio Global
+              {t('partnerUi.avgTicket')}
             </span>
             <span className="text-2xl font-black text-slate-900 mt-1.5 block">
               {averageTicket}
@@ -161,7 +178,7 @@ const ClientsTab = React.memo(function ClientsTab() {
         <div className="bg-slate-50 border border-slate-100 rounded-3xl p-5 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
-              Atendimentos Realizados
+              {t('partnerUi.completedVisits')}
             </span>
             <span className="text-2xl font-black text-slate-900 mt-1.5 block">
               {bookings.filter((b) => b.booking_status === "completed").length}
@@ -179,7 +196,7 @@ const ClientsTab = React.memo(function ClientsTab() {
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Pesquisar por nome ou e-mail..."
+              placeholder={t('partnerUi.searchClients')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 text-sm pl-10 pr-4 py-2.5 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/25"
@@ -192,21 +209,29 @@ const ClientsTab = React.memo(function ClientsTab() {
             <table className="w-full text-left border-collapse">
               <thead className="bg-white border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-none">
                 <tr>
-                  <th className="py-4.5 px-6">Cliente</th>
-                  <th className="py-4.5 px-4 text-center">Nº Visitas</th>
-                  <th className="py-4.5 px-4 text-right">Faturação Total</th>
-                  <th className="py-4.5 px-6 text-right">Última Visita</th>
+                  <th className="py-4.5 px-6">{t('partnerUi.clientCol')}</th>
+                  <th className="py-4.5 px-4 text-center">{t('partnerUi.visitsCol')}</th>
+                  <th className="py-4.5 px-4 text-right">{t('partnerUi.revenueCol')}</th>
+                  <th className="py-4.5 px-6 text-right">{t('partnerUi.lastVisitCol')}</th>
                   <th className="py-4.5 px-6"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs bg-white">
                 {clientsList.map((client) => (
-                  <ClientRow key={client.id} client={client} onOpenProfile={setSelectedClient} currency={business?.currency} />
+                  <ClientRow
+                    key={client.id}
+                    client={client}
+                    onOpenProfile={setSelectedClient}
+                    currency={business?.currency}
+                    noEmailLabel={t('partnerUi.noEmailLabel')}
+                    viewProfileLabel={t('partnerUi.viewProfile')}
+                    dateLocale={dateLocale}
+                  />
                 ))}
                 {clientsList.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-slate-500">
-                      Nenhum cliente encontrado.
+                      {t('partnerUi.noClientsFound')}
                     </td>
                   </tr>
                 )}
@@ -222,7 +247,7 @@ const ClientsTab = React.memo(function ClientsTab() {
           <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/50 shrink-0">
               <h2 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
-                <User className="w-5 h-5 text-purple-600" /> Perfil do Cliente
+                <User className="w-5 h-5 text-purple-600" /> {t('partnerUi.clientProfileTitle')}
               </h2>
               <button onClick={() => setSelectedClient(null)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
                 <X className="w-5 h-5" />
@@ -236,7 +261,7 @@ const ClientsTab = React.memo(function ClientsTab() {
                 <div>
                   <h3 className="text-xl font-black text-slate-900">{selectedClient.name}</h3>
                   <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 mt-1">
-                    <Mail className="w-3.5 h-3.5" /> {selectedClient.email || "Sem e-mail"}
+                    <Mail className="w-3.5 h-3.5" /> {selectedClient.email || t('partnerUi.noEmailLabel')}
                   </div>
                 </div>
               </div>
@@ -247,7 +272,7 @@ const ClientsTab = React.memo(function ClientsTab() {
                     <Phone className="w-4 h-4 text-slate-500" />
                   </div>
                   <div>
-                    <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Telefone</span>
+                    <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t('partnerUi.phoneLabel')}</span>
                     <span className="block text-sm font-bold text-slate-700">{selectedClient.phone}</span>
                   </div>
                 </div>
@@ -256,7 +281,7 @@ const ClientsTab = React.memo(function ClientsTab() {
                   <div className="bg-purple-50 border border-purple-100 p-4 rounded-2xl">
                     <div className="flex items-center gap-2 text-purple-600 mb-2">
                       <CalendarDays className="w-4 h-4" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Reservas</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest">{t('partnerUi.bookingsWord')}</span>
                     </div>
                     <span className="block text-2xl font-black text-purple-900">{selectedClient.visits}</span>
                   </div>
@@ -264,7 +289,7 @@ const ClientsTab = React.memo(function ClientsTab() {
                   <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl">
                     <div className="flex items-center gap-2 text-emerald-600 mb-2">
                       <Banknote className="w-4 h-4" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Gasto Total</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest">{t('partnerUi.totalSpent')}</span>
                     </div>
                     <span className="block text-2xl font-black text-emerald-900">{formatCurrency(selectedClient.spent, business?.currency)}</span>
                   </div>

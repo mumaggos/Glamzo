@@ -57,8 +57,19 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/calculadora-comissoes-salao`,
   `${BASE_URL}/calculadora-lucro`,
 
+  // Páginas Principais Multi-idioma
+  `${BASE_URL}/de/partner`,
+  `${BASE_URL}/nl/partner`,
+  `${BASE_URL}/it/partner`,
+  `${BASE_URL}/fr/partner`,
+  `${BASE_URL}/es/partner`,
+  `${BASE_URL}/en/partner`,
+
   // pSEO Internacional por Mercado / Moeda
   `${BASE_URL}/partner-local-software-saloes-portugal`,
+  `${BASE_URL}/partner-local-salon-software-deutschland`,
+  `${BASE_URL}/partner-local-salon-software-nederland`,
+  `${BASE_URL}/partner-local-salon-software-belgie`,
   `${BASE_URL}/partner-local-salon-software-uk`,
   `${BASE_URL}/partner-local-salon-software-usa`,
   `${BASE_URL}/partner-local-software-peluquerias-espana`,

@@ -65,7 +65,7 @@ export const BusinessCard = ({ b, t, currentLangCode }: { b: any, t: any, curren
           <p className="text-[14px] text-gray-900 font-medium">
              {b.startPrice > 0
                ? `${t('business.from', { defaultValue: 'A partir de ' })} ${formatCurrency(b.startPrice, b.currency || 'EUR')}`
-               : t('categories.' + b.category, { defaultValue: b.category || 'Beleza & Bem-estar' })}
+               : t('categories.' + b.category, { defaultValue: b.category || t('categories.Beleza & Bem-estar', 'Beleza & Bem-estar') })}
           </p>
         </div>
       </div>

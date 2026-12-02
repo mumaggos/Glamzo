@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../../../lib/supabase";
 import { Clock, CheckCircle2, Copy } from "lucide-react";
 import { Business, BusinessHours } from "../../../types";
@@ -9,8 +10,8 @@ interface PartnerContextType {
 }
 
 export default function HoursTab() {
+  const { t } = useTranslation();
   const { business } = useOutletContext<PartnerContextType>();
-  const [hours, setHours] = useState<BusinessHours[]>([]);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [globalSuccess, setGlobalSuccess] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export default function HoursTab() {
       }
       return next;
     });
-    setGlobalSuccess("Horário copiado para todos os dias. Não se esqueça de guardar!");
+    setGlobalSuccess(t('partnerUi.hoursCopied'));
     setTimeout(() => setGlobalSuccess(null), 3000);
   };
 
@@ -100,11 +101,11 @@ export default function HoursTab() {
         }
       });
       await Promise.all(promises);
-      setGlobalSuccess("Horários de funcionamento guardados com sucesso!");
+      setGlobalSuccess(t('partnerUi.hoursSaved'));
       await loadHours();
     } catch (err) {
       console.error("Error saving hours:", err);
-      setGlobalError("Erro ao guardar horários.");
+      setGlobalError(t('partnerUi.hoursError'));
     } finally {
       setIsSaving(false);
     }
@@ -116,6 +117,10 @@ export default function HoursTab() {
     return `${String(h).padStart(2, "0")}:${m}`;
   });
 
+  const weekdaysRaw = t('businessDetail.weekdays', { returnObjects: true });
+  const weekdays = Array.isArray(weekdaysRaw) && weekdaysRaw.length === 7
+    ? weekdaysRaw
+    : ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
   return (
     <div className="space-y-6 max-w-[1600px] w-full mx-auto animate-fade-in text-slate-700">
@@ -133,25 +138,18 @@ export default function HoursTab() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-            Horários de Funcionamento
+            {t('partnerUi.hoursTitle')}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Defina em que horários a sua loja aceita marcações online.
+            {t('partnerUi.hoursSub')}
           </p>
         </div>
       </div>
 
       <div className="bg-slate-50 border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xl">
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100">
-          {[
-            { id: 1, label: "Segunda-feira" },
-            { id: 2, label: "Terça-feira" },
-            { id: 3, label: "Quarta-feira" },
-            { id: 4, label: "Quinta-feira" },
-            { id: 5, label: "Sexta-feira" },
-            { id: 6, label: "Sábado" },
-            { id: 0, label: "Domingo" },
-          ].map((day) => {
+          {[1, 2, 3, 4, 5, 6, 0].map((dayId) => {
+            const day = { id: dayId, label: weekdays[dayId] };
             const currentDay = localHours[day.id];
             const isClosed = currentDay ? currentDay.is_closed : false;
             const openTime = currentDay?.open_time ? currentDay.open_time.substring(0, 5) : "09:00";
@@ -218,7 +216,7 @@ export default function HoursTab() {
                       className="w-4 h-4 text-rose-600 rounded cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-600 select-none">
-                      Fechado
+                      {t('partnerUi.closed')}
                     </span>
                   </label>
                 </div>
@@ -228,7 +226,7 @@ export default function HoursTab() {
                     onClick={() => handleCopyHoursToAll(day.id)}
                     className="text-slate-400 hover:text-purple-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 transition-colors cursor-pointer p-2 hover:bg-purple-50 rounded-lg"
                   >
-                    <Copy className="w-3 h-3" /> Copiar para todos
+                    <Copy className="w-3 h-3" /> {t('partnerUi.copyAll')}
                   </button>
                 </div>
               </div>
@@ -243,8 +241,8 @@ export default function HoursTab() {
           disabled={isSaving}
           className="bg-slate-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold text-sm transition flex items-center gap-2"
         >
-          {isSaving ? <span className="animate-pulse">A Guardar...</span> : <CheckCircle2 className="w-5 h-5" />}
-          {!isSaving && "Guardar Alterações"}
+          {isSaving ? <span className="animate-pulse">{t('partnerUi.saving')}</span> : <CheckCircle2 className="w-5 h-5" />}
+          {!isSaving && t('partnerUi.saveChanges')}
         </button>
       </div>
     </div>

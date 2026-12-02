@@ -1,5 +1,20 @@
 import { supabase } from '../lib/supabase';
 import { ChatSession, ChatMessage, SupportTicket, GlamzoNotification } from '../types';
+import i18n from '../i18n';
+
+const getActiveLangName = () => {
+  const code = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const names: Record<string, string> = {
+    pt: 'Portuguese',
+    en: 'English',
+    es: 'Spanish',
+    fr: 'French',
+    de: 'German',
+    nl: 'Dutch',
+    it: 'Italian'
+  };
+  return { code, label: names[code] || 'Portuguese' };
+};
 
 // Storage keys
 const CHATS_KEY = 'glamzo_synced_chats_v1';
@@ -135,18 +150,17 @@ export async function submitMessage(
 // 2. IA PROMPTS & GENERATORS (SHOP ASSISTANT)
 // ==========================================
 
-async function getShopAIResponse(shopName: string, message: string, sessionId: string): Promise<string> {
-  const prompt = `Fale como o "Assistente IA Glamzo" oficial do salão "${shopName}" em Portugal.
-Utilizador pergunta: "${message}"
-Requisitos da resposta:
-- Seja extremamente simpático, acolhedor e focado na conversação real em português de Portugal.
-- Responda brevemente a dúvidas frequentes, sugira horários fictícios de hoje se solicitado (ex: 15:30 ou 17:00).
-- Sugira serviços populares do catálogo (cortes, tratamentos, manicura, depilação, etc.) para acelerar o agendamento de reservas.
-- Se o utilizador preferir falar por WhatsApp, indique que tem o suporte direto e simule o redirecionamento.
-Retorne apenas texto de resposta direta puro.`;
+async function getShopAIResponse(shopName: string, message: string, _sessionId: string): Promise<string> {
+  const { code, label } = getActiveLangName();
+  const prompt = `Respond as the official "Glamzo AI Assistant" for the salon "${shopName}".
+User asked: "${message}"
+Requirements:
+- Reply naturally in ${label}.
+- Be warm, helpful, and concise; suggest sample available slots if asked (e.g., 15:30 or 17:00).
+- Mention popular salon services to help complete their booking.
+Return plain text only.`;
 
   try {
-    // Call server API Route proxy for Gemini
     const res = await fetch('/api/gemini/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -157,28 +171,36 @@ Retorne apenas texto de resposta direta puro.`;
       if (data.text) return data.text;
     }
   } catch (err) {
-    console.warn("Backend Gemini route error. Using high-fidelity custom system AI agent matrix:", err);
+    console.warn("Backend Gemini route error. Using fallback assistant:", err);
   }
 
-  // Fallback AI responder representing real salon rules
   const lowercaseMsg = message.toLowerCase();
+  if (code !== 'pt') {
+    const greetings: Record<string, string> = {
+      en: `Hi! I'm the AI Assistant for ${shopName}. I can help you check services, availability, and book your visit online in seconds!`,
+      es: `¡Hola! Soy el asistente de ${shopName}. Puedo ayudarte a consultar servicios, horarios disponibles y reservar online al instante.`,
+      fr: `Bonjour ! Je suis l'assistant de ${shopName}. Je peux vous renseigner sur les prestations, les créneaux disponibles et la réservation en ligne.`,
+      de: `Hallo! Ich bin der Assistent von ${shopName}. Ich helfe Ihnen gerne bei Leistungen, freien Terminen und der Online-Buchung.`,
+      nl: `Hallo! Ik ben de assistent van ${shopName}. Ik help u graag met behandelingen, beschikbare tijden en direct online boeken.`,
+      it: `Ciao! Sono l'assistente di ${shopName}. Posso aiutarti con servizi, disponibilità e prenotazioni online in pochi secondi.`
+    };
+    return greetings[code] || greetings.en;
+  }
+
   if (lowercaseMsg.includes('horario') || lowercaseMsg.includes('hora') || lowercaseMsg.includes('tempo') || lowercaseMsg.includes('disponi')) {
-    return `Olá! Sou o Assistente de Inteligência Artificial do ${shopName}. Analisei a nossa agenda em tempo real e temos vagas para hoje às 14:30 ou 16:00, e também para amanhã às 10h. Qual destes horários lhe convém melhor para podermos agendar de imediato? ✨`;
+    return `Olá! Sou o Assistente do ${shopName}. Temos disponibilidade para hoje às 14:30 ou 16:00, e amanhã às 10h. Qual destes horários prefere agendar?`;
   }
   if (lowercaseMsg.includes('preço') || lowercaseMsg.includes('custo') || lowercaseMsg.includes('quanto') || lowercaseMsg.includes('valor')) {
-    return `Com todo o gosto! Os nossos serviços começam a partir de 15€ para manicure e cortes simples, chegando a 60€ para tratamentos premium avançados. Sugiro que clique na reserva para consultar o catálogo completo atualizado. Quer que o ajude a escolher o serviço ideal? 🌸`;
-  }
-  if (lowercaseMsg.includes('serviço') || lowercaseMsg.includes('tratamento') || lowercaseMsg.includes('cabelo') || lowercaseMsg.includes('barba')) {
-    return `No ${shopName}, somos especialistas no embelezamento e cuidado personalizado! Os nossos clientes adoram o "Corte de Cabelo Premium com Lavagem" e o "Tratamento de Hidratação Capilar Profunda". Que tipo de cuidado está a procurar hoje?`;
+    return `Pode consultar o preçário completo e atualizado diretamente no menu de serviços acima para escolher o tratamento ideal.`;
   }
   if (lowercaseMsg.includes('local') || lowercaseMsg.includes('onde') || lowercaseMsg.includes('morada') || lowercaseMsg.includes('endereço')) {
-    return `Estamos situados numa excelente zona de Portugal com fácil acesso e estacionamento disponível à porta. Pode consultar a nossa localização exata e mapa detalhado na página inicial do salão. Esperamos a sua visita! Cabeleireiros profissionais ao seu dispor. 🗺️`;
+    return `Pode consultar a nossa morada exata, direções e mapa detalhado diretamente na página deste salão na Glamzo.`;
   }
   if (lowercaseMsg.includes('whatsapp') || lowercaseMsg.includes('número') || lowercaseMsg.includes('falar')) {
-    return `Perfeito! Pode continuar a nossa conversa diretamente via WhatsApp pressionando o botão "Falar no WhatsApp". Estou aqui para garantir que tem o melhor agendamento com o salão!`;
+    return `Pode falar diretamente connosco pelo botão de WhatsApp ou enviar mensagem por aqui!`;
   }
 
-  return `Olá! Sou o Assistente IA Glamzo do salão ${shopName}. Estou aqui em direto para o ajudar a esclarecer quaisquer dúvidas sobre os nossos serviços de estética e beleza, sugerir horários disponíveis, ou ajudar com o seu agendamento em segundos. Como posso mimar o seu visual hoje? 💇✨`;
+  return `Olá! Sou o Assistente Glamzo do espaço ${shopName}. Como posso ajudar com os nossos serviços ou horários?`;
 }
 
 // ==========================================
@@ -187,18 +209,17 @@ Retorne apenas texto de resposta direta puro.`;
 
 export async function submitSupportQuery(customerId: string, customerName: string, queryText: string): Promise<ChatMessage[]> {
   const sessionId = `glamzo-support-${customerId}`;
-  
-  // Create messages list
+  const { code, label } = getActiveLangName();
   const userMsgResult = await submitMessage(sessionId, 'customer', customerName, queryText);
   const messages = [userMsgResult];
 
-  // System Prompt for Support Agent
-  const prompt = `Fale como o "Assistente de Suporte Glamzo" oficial da nossa plataforma de estética Glamzo em Portugal.
-Utilizador pergunta: "${queryText}"
-Requisitos da resposta:
-- Seja extremamente profissional, educador e focado em apoiar parceiros e marcas de beleza ou clientes finais com dúvidas sobre reservas, pagamentos no checkout Stripe, ativação de vouchers de fidelidade ou onboarding.
-- Se o utilizador reclamar amargamente, disser "não resolvido", solicitar expressamente "falar com humano" ou pedir assistência direta de administrador, diga de forma reconfortante que irá criar um bilhete de suporte oficial imediatamente para intervenção administrativa imediata.
-- Responda apenas com a resposta pura.`;
+  const prompt = `Respond as the official "Glamzo Support Assistant" for Glamzo, a global beauty & salon booking platform.
+User asked: "${queryText}"
+Requirements:
+- Reply clearly in ${label}.
+- Assist salon partners or customers with bookings, Stripe payments, loyalty vouchers, or onboarding.
+- If the user asks for a human agent or reports an urgent issue, confirm a support ticket has been created for immediate human follow-up.
+Return plain text only.`;
 
   let aiResponse = '';
   try {
@@ -214,23 +235,32 @@ Requisitos da resposta:
   } catch (_) {}
 
   if (!aiResponse) {
-    // Support agent fallback logic
     const req = queryText.toLowerCase();
-    if (req.includes('parceiro') || req.includes('loja') || req.includes('registo') || req.includes('vender')) {
-      aiResponse = `Olá! Sou o assistente oficial de Suporte Glamzo. Para parceiros, o nosso painel Glamzo Terminal oferece gestão completa da agenda, equipa, catálogos e faturação detalhada. Encontra o formulário de registo na homepage. Se precisar de ajuda para configurar, por favor confirme. 🌟`;
-    } else if (req.includes('fidelidade') || req.includes('ponto') || req.includes('desconto') || req.includes('voucher')) {
-      aiResponse = `Com certeza! Cada agendamento completo no Glamzo acumula 100 pontos de fidelidade. Na sua conta de cliente (área "Minha Conta"), pode resgatar esses pontos por vouchers de desconto (ex: 5€ ou 10€) para utilizar gratuitamente no checkout Stripe de qualquer salão parceiro!`;
-    } else if (req.includes('cancelar') || req.includes('reembolsar') || req.includes('pagamento')) {
-      aiResponse = `Com todo o gosto. Cancelamentos efetuados com até 24h de antecedência são totalmente gratuitos e o reembolso do valor pago com cartão de crédito via Stripe é processado de imediato de forma automática. Tem alguma reserva neste momento que deseje alterar?`;
-    } else if (req.includes('humano') || req.includes('não resol') || req.includes('atendente') || req.includes('ticket') || req.includes('reclamar')) {
-      aiResponse = `Compreendo perfeitamente o seu caso. Como sou um assistente automático de primeira linha e quero garantir a sua total satisfação, acabo de abrir um bilhete de suporte oficial urgente. Um administrador de suporte humano irá analisar o seu histórico de chat e entrará em contacto muito em breve (máximo de 15 minutos). Peço desculpa pelo incómodo! 🎟️`;
-      
-      // Auto-trigger Support Ticket creation immediately as requested!
+    if (req.includes('human') || req.includes('humano') || req.includes('atendente') || req.includes('ticket') || req.includes('support')) {
       setTimeout(async () => {
-        await createSupportTicket(customerId, customerName, null, null, `Suporte solicitado pelo cliente via Chat: "${queryText}"`, `Histórico do chat: ${queryText}`);
+        await createSupportTicket(customerId, customerName, null, null, `Support request via Chat: "${queryText}"`, queryText);
       }, 500);
+    }
+    if (code !== 'pt') {
+      const supportFallbacks: Record<string, string> = {
+        en: `Hi! I'm Glamzo Support. I can help with bookings, Stripe payments, loyalty vouchers, or partner setup. Say "human agent" if you'd like us to open an urgent ticket.`,
+        es: `¡Hola! Soy el Soporte de Glamzo. Puedo ayudarte con reservas, pagos, vales de fidelidad o cuentas de socios. Escribe "humano" para abrir un ticket urgente.`,
+        fr: `Bonjour ! Voici le Support Glamzo. Je peux vous aider pour vos réservations, paiements Stripe, bons de fidélité ou espace partenaire.`,
+        de: `Hallo! Hier ist der Glamzo-Support. Ich helfe gerne bei Buchungen, Stripe-Zahlungen, Treuepunkten oder Salon-Konten.`,
+        nl: `Hallo! Dit is Glamzo Support. Ik help u graag met boekingen, Stripe-betalingen, loyaliteitsvouchers of salonbeheer.`,
+        it: `Ciao! Sono il Supporto Glamzo. Posso aiutarti con prenotazioni, pagamenti Stripe, buoni fedeltà o account partner.`
+      };
+      aiResponse = supportFallbacks[code] || supportFallbacks.en;
+    } else if (req.includes('parceiro') || req.includes('loja') || req.includes('registo') || req.includes('vender')) {
+      aiResponse = `Olá! Para parceiros, o painel Glamzo PRO oferece agenda, gestão de equipa, serviços e faturação com 0% de comissões. Pode iniciar o teste grátis na página de Parceiros.`;
+    } else if (req.includes('fidelidade') || req.includes('ponto') || req.includes('desconto') || req.includes('voucher')) {
+      aiResponse = `Cada marcação concluída na Glamzo acumula pontos de fidelidade que pode trocar por vouchers de desconto na sua conta.`;
+    } else if (req.includes('cancelar') || req.includes('reembolsar') || req.includes('pagamento')) {
+      aiResponse = `Cancelamentos dentro da janela gratuita definida pelo salão são reembolsados automaticamente via Stripe.`;
+    } else if (req.includes('humano') || req.includes('não resol') || req.includes('atendente') || req.includes('ticket') || req.includes('reclamar')) {
+      aiResponse = `Acabo de abrir um bilhete de suporte prioritário para a nossa equipa humana analisar o seu pedido o mais breve possível.`;
     } else {
-      aiResponse = `Olá Glamzo Lover! Sou o Assistente de Suporte Glamzo automático. Posso responder a dúvidas frequentes, ajudar com dúvidas sobre as suas reservas de cabeleireiro/barbeiro, vouchers de fidelidade ou Onboarding comercial. Se a minha resposta não o ajudar, por favor diga "preciso de um humano" para eu gerar um bilhete de intervenção imediata para os nossos administradores! 📲`;
+      aiResponse = `Olá! Sou o Assistente de Suporte Glamzo. Posso ajudar com reservas, vouchers de fidelidade ou registo de salões. Se precisar de intervenção humana, diga "preciso de um humano".`;
     }
   }
 
@@ -409,15 +439,16 @@ export async function getAIAnalyticsSuggestions(shopName: string): Promise<{
   promotions: string[];
   popularServices: string[];
 }> {
-  const prompt = `Analise a performance de um salão de beleza de nome "${shopName}" em Portugal e retorne recomendações personalizadas em formato JSON estrito para apoiar as decisões do parceiro comercial.
-JSON Schema esperado:
+  const { label } = getActiveLangName();
+  const prompt = `Analyze performance for beauty salon "${shopName}" and return personalized recommendations in strict JSON in ${label}.
+JSON Schema:
 {
-  "bestSlots": ["Horário sugerido 1 com justificativa", "Horário sugerido 2"],
-  "campaigns": ["Campanha sugerida 1 (ex: Dia dos Pais) com estratégia", "Campanha 2"],
-  "promotions": ["Desconto cupão sugerido 1 (ex: Corte Quinta-feira -15%)", "Promoção 2"],
-  "popularServices": ["Serviço mais reservado 1", "Serviço 2"]
+  "bestSlots": ["Suggested slot 1", "Suggested slot 2"],
+  "campaigns": ["Suggested campaign 1", "Suggested campaign 2"],
+  "promotions": ["Suggested promo 1", "Suggested promo 2"],
+  "popularServices": ["Popular service 1", "Popular service 2"]
 }
-Retorne apenas o JSON limpo e sem formatação Markdown.`;
+Return pure JSON without Markdown formatting.`;
 
   try {
     const res = await fetch('/api/gemini/generate', {

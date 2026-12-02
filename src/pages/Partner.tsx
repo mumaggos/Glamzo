@@ -3,7 +3,7 @@ import { LocalizedLink } from '../components/LocalizedLink';
 import { NicheSoftwareShowcase } from '../components/NicheSoftwareShowcase';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams, useParams } from 'react-router-dom';
+import { useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
@@ -14,7 +14,9 @@ import {
 , Globe, MessageSquare, Users } from 'lucide-react';
 
 export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const langCode = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const langPrefix = langCode === 'pt' ? '' : `/${langCode}`;
   const { user, profile } = useAuth();
   const navigate = useLocalizedNavigate();
   const [searchParams] = useSearchParams();
@@ -23,7 +25,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
 
   const { seoRegion: paramRegion } = useParams<{ seoRegion: string }>();
   const seoRegion = regionSlug || paramRegion;
-  let dynamicPill = t("partnerPage.heroPill", "O Software N.º 1 para Beleza em Portugal");
+  let dynamicPill = t("partnerPage.heroPill", t("partnerPage.globalBadge", "Plataforma Global · 7 Idiomas · 0% Comissões"));
   let dynamicTitle1 = t("partnerPage.partnerHeroTitle1", "Lote a sua agenda, ");
   let dynamicTitle2 = t("partnerPage.partnerHeroTitle2", "Multiplique o seu lucro.");
   if (seoRegion) {
@@ -111,11 +113,11 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       : seoRegion.includes("angola")
       ? "Software para Salões de Beleza em Angola | Glamzo PRO"
       : "Software para Salões de Beleza e Cabeleireiros | Glamzo PRO"
-    : t("partnerPage.seoTitle", "Glamzo para Parceiros | Software de Gestão para Salões");
+    : t("partnerPage.seoTitle");
 
   const pageDesc = seoRegion
     ? `${dynamicPill} — ${dynamicTitle1}${dynamicTitle2}`
-    : t("partnerPage.seoDescription", "Software de gestão e reservas para salões, cabeleireiros e estética. Agenda, pagamentos e lembretes SMS. 1º mês grátis, depois apenas 4,99€/mês sem comissões.");
+    : t("partnerPage.seoDescription");
 
   const partnerSchema = {
     "@context": "https://schema.org",
@@ -125,13 +127,13 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
         "name": "Glamzo PRO",
         "operatingSystem": "Web, iOS, Android",
         "applicationCategory": "BusinessApplication",
-        "url": seoRegion ? `https://www.glamzo.pt/partner-local-${seoRegion}` : "https://www.glamzo.pt/partner",
+        "url": seoRegion ? `https://www.glamzo.pt${langPrefix}/partner-local-${seoRegion}` : `https://www.glamzo.pt${langPrefix}/partner`,
         "description": pageDesc,
         "offers": {
           "@type": "Offer",
           "price": "4.99",
           "priceCurrency": seoRegion?.includes("uk") ? "GBP" : seoRegion?.includes("usa") ? "USD" : "EUR",
-          "description": "1º mês grátis, depois 4,99€/mês sem comissões."
+          "description": t('partnerPage.freeTrialBanner')
         }
       },
       ...(Array.isArray(faqs) && faqs.length > 0
@@ -152,8 +154,8 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
-          { "@type": "ListItem", "position": 2, "name": "Parceiros", "item": "https://www.glamzo.pt/partner" }
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": `https://www.glamzo.pt${langPrefix || '/'}` },
+          { "@type": "ListItem", "position": 2, "name": t('comparison.breadcrumbPartners'), "item": `https://www.glamzo.pt${langPrefix}/partner` }
         ]
       }
     ]
@@ -390,7 +392,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
                 <span>{t('partnerPage.freeTrialBanner', '1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.')}</span>
               </div>
               <div className="mb-8 inline-block px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-lg text-purple-300 text-xs font-bold shadow-sm">
-                {t('partnerPage.lessThanCoffee', 'Apenas 0.16€ por dia — o software de gestão mais rentável de Portugal')}
+                {t('partnerPage.lessThanCoffee', 'Apenas 0,16€ por dia — o software de gestão mais rentável para o seu salão')}
               </div>
               
               <p className="text-base text-slate-300 font-medium mb-10">{t('partnerPage.planProDesc')}</p>
@@ -480,7 +482,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
             <div>
               <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">{t('partnerPage.citiesTitle', 'Software para Salões por Cidade')}</h2>
               <div className="flex flex-wrap gap-2">
-                {['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'setubal', 'aveiro', 'leiria', 'funchal'].map((city) => (
+                {['lisboa', 'porto', 'madrid', 'paris', 'berlin', 'amsterdam', 'bruxelles', 'milano', 'london', 'braga', 'coimbra', 'faro'].map((city) => (
                   <LocalizedLink
                     key={city}
                     to={`/software-saloes/${city}`}
@@ -492,19 +494,19 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
               </div>
             </div>
             <div>
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">{t('partnerPage.compareResourcesTitle', 'Comparar & Recursos')}</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-3">{t('partnerPage.compareResourcesTitle')}</h2>
               <div className="flex flex-wrap gap-3 text-xs font-bold text-purple-700">
-                <LocalizedLink to="/alternativa-treatwell" className="hover:underline">Alternativa Treatwell</LocalizedLink>
+                <LocalizedLink to="/alternativa-treatwell" className="hover:underline">{t('comparison.altPrefix', { name: 'Treatwell' })}</LocalizedLink>
                 <span className="text-slate-300">·</span>
-                <LocalizedLink to="/alternativa-fresha" className="hover:underline">Alternativa Fresha</LocalizedLink>
+                <LocalizedLink to="/alternativa-fresha" className="hover:underline">{t('comparison.altPrefix', { name: 'Fresha' })}</LocalizedLink>
                 <span className="text-slate-300">·</span>
-                <LocalizedLink to="/alternativa-booksy" className="hover:underline">Alternativa Booksy</LocalizedLink>
+                <LocalizedLink to="/alternativa-booksy" className="hover:underline">{t('comparison.altPrefix', { name: 'Booksy' })}</LocalizedLink>
                 <span className="text-slate-300">·</span>
-                <LocalizedLink to="/alternativa-planity" className="hover:underline">Alternativa Planity</LocalizedLink>
+                <LocalizedLink to="/alternativa-planity" className="hover:underline">{t('comparison.altPrefix', { name: 'Planity' })}</LocalizedLink>
                 <span className="text-slate-300">·</span>
-                <LocalizedLink to="/calculadora-comissoes-salao" className="hover:underline">Calculadora de Comissões</LocalizedLink>
+                <LocalizedLink to="/calculadora-comissoes-salao" className="hover:underline">{t('partnerPage.calcLink')}</LocalizedLink>
                 <span className="text-slate-300">·</span>
-                <LocalizedLink to="/recursos/blog" className="hover:underline">Blog para Salões</LocalizedLink>
+                <LocalizedLink to="/recursos/blog" className="hover:underline">{t('partnerPage.blogLink')}</LocalizedLink>
               </div>
             </div>
           </div>

@@ -1,21 +1,22 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../../../lib/supabase";
-import { Sparkles, Check, CheckCircle, AlertCircle, XCircle, FileText, Download, Building2, Banknote, Star } from "lucide-react";
+import { XCircle, FileText, Download, Star } from "lucide-react";
 import { Business } from "../../../types";
-import FinanceSettingsTab from "./FinanceSettingsTab";
-import PayoutsHistoryTab from "./PayoutsHistoryTab";
-import HardwareManagerTab from "./HardwareManagerTab";
-import { Landmark } from "lucide-react";
 import { formatCurrency } from '../../../utils/currency';
+
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
 
 interface PartnerContextType {
   business: Business | null;
   staff: any[];
 }
 
-
-const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSelectedInvoice: any, currency?: string }> = ({ staffMember, staffLedgers, setSelectedInvoice, currency }) => {
+const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSelectedInvoice: any, currency?: string, dateLocale: string }> = ({ staffMember, staffLedgers, setSelectedInvoice, currency, dateLocale }) => {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = React.useState(false);
   const staffRevenue = staffLedgers.reduce((sum, item) => sum + Number(item.amount_total || item.amount || 0), 0);
   
@@ -25,11 +26,11 @@ const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSel
         <h5 className="font-black text-lg text-slate-900">{staffMember.full_name}</h5>
         <div className="flex gap-4">
            <div className="text-center">
-              <p className="text-[10px] font-black uppercase text-slate-400">Serviços</p>
+              <p className="text-[10px] font-black uppercase text-slate-400">{t('partnerUi.servicesCountCol')}</p>
               <p className="text-xl font-black text-slate-700">{staffLedgers.length}</p>
            </div>
            <div className="text-center">
-              <p className="text-[10px] font-black uppercase text-purple-600">Faturação</p>
+              <p className="text-[10px] font-black uppercase text-purple-600">{t('partnerUi.revenueColShort')}</p>
               <p className="text-xl font-black text-purple-700">{formatCurrency(staffRevenue, currency)}</p>
            </div>
         </div>
@@ -37,7 +38,7 @@ const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSel
       
       <div className="mt-4 border-t border-slate-100 pt-3 flex justify-center">
         <button onClick={() => setIsExpanded(!isExpanded)} className="text-xs font-bold text-slate-500 hover:text-purple-600 transition-colors">
-          {isExpanded ? 'Ocultar Serviços' : 'Expandir/Ver Serviços'}
+          {isExpanded ? t('partnerUi.hideServicesBtn') : t('partnerUi.expandServicesBtn')}
         </button>
       </div>
 
@@ -46,28 +47,28 @@ const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSel
           <div className="overflow-x-auto w-full block sm:table"><table className="w-full text-left text-xs min-w-max">
             <thead className="bg-slate-50 border-b border-slate-100 text-[10px] uppercase tracking-widest text-slate-500 font-bold">
               <tr>
-                <th className="py-2 px-3">Data</th>
-                <th className="py-2 px-3">Cliente</th>
-                <th className="py-2 px-3">Serviço</th>
-                <th className="py-2 px-3">Método</th>
-                <th className="py-2 px-3 text-right">Valor</th>
-                <th className="py-2 px-3 text-center">Detalhes</th>
+                <th className="py-2 px-3">{t('partnerUi.dateCol')}</th>
+                <th className="py-2 px-3">{t('partnerUi.clientCol')}</th>
+                <th className="py-2 px-3">{t('partnerUi.serviceFallback')}</th>
+                <th className="py-2 px-3">{t('partnerUi.methodCol')}</th>
+                <th className="py-2 px-3 text-right">{t('partnerUi.amountCol')}</th>
+                <th className="py-2 px-3 text-center">{t('partnerUi.actionsCol')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
               {staffLedgers.map(item => (
                 <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-2 px-3 font-mono text-slate-500">{new Date(item.created_at).toLocaleDateString('pt-PT')}</td>
-                  <td className="py-2 px-3 font-bold">{item.booking?.profiles?.full_name || 'Desconhecido'}</td>
+                  <td className="py-2 px-3 font-mono text-slate-500">{new Date(item.created_at).toLocaleDateString(dateLocale)}</td>
+                  <td className="py-2 px-3 font-bold">{item.booking?.profiles?.full_name || t('partnerUi.unknownClient')}</td>
                   <td className="py-2 px-3">{item.booking?.service?.name}</td>
                   <td className="py-2 px-3">
                     <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${item.payment_method === "stripe" ? "bg-purple-100 text-purple-700" : "bg-emerald-100 text-emerald-700"}`}>
-                      {item.payment_method === "stripe" ? "Online" : "Loja"}
+                      {item.payment_method === "stripe" ? t('partnerUi.onlineCol') : t('partnerUi.methodLocalBadge')}
                     </span>
                   </td>
                   <td className="py-2 px-3 text-right font-black text-slate-700">{formatCurrency(Number(item.amount_total || item.amount || 0), currency)}</td>
                   <td className="py-2 px-3 text-center">
-                    <button onClick={() => setSelectedInvoice({ ...item, booking: item.booking })} className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-[10px] transition">Recibo</button>
+                    <button onClick={() => setSelectedInvoice({ ...item, booking: item.booking })} className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-[10px] transition">{t('partnerUi.receiptBtn')}</button>
                   </td>
                 </tr>
               ))}
@@ -80,12 +81,13 @@ const StaffFinanceCard: React.FC<{ staffMember: any, staffLedgers: any[], setSel
 }
 
 export default function FinanceTab() {
-  const [activeFinanceTab, setActiveFinanceTab] = useState<"overview" | "connect" | "payouts" | "terminal">("overview");
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const { business, staff } = useOutletContext<PartnerContextType>();
   const [ledgers, setLedgers] = useState<any[]>([]);
   const [payouts, setPayouts] = useState<any[]>([]);
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
-  const [stripeStatus, setStripeStatus] = useState<any>(null);
+  const [, setSubscriptions] = useState<any[]>([]);
+  const [, setStripeStatus] = useState<any>(null);
   const [isVerifyingSub, setIsVerifyingSub] = useState(false);
   const [verifyingText, setVerifyingText] = useState("");
   const [cancelingSubscription, setCancelingSubscription] = useState(false);
@@ -289,12 +291,12 @@ export default function FinanceTab() {
   const filteredLedgers = getFilteredLedgers();
 
   const handleDownloadCSV = () => {
-    const headers = ["ID", "Data", "Descricao", "Metodo", "Status", "Valor Total", "Valor Retido", "Valor Liquido"];
+    const headers = ["ID", t('partnerUi.dateCol'), t('partnerUi.descCol'), t('partnerUi.methodCol'), "Status", t('partnerUi.grossAmountLabel'), t('partnerUi.platformFeeLabel'), t('partnerUi.netReceivedLabel')];
     const rows = filteredLedgers.map(item => [
       item.id,
-      new Date(item.created_at).toLocaleString('pt-PT'),
-      item.description || (item.booking_id ? `Reserva ${item.booking_id}` : "Venda Directa"),
-      item.payment_method === 'stripe' ? 'Online' : 'Local',
+      new Date(item.created_at).toLocaleString(dateLocale),
+      item.description || (item.booking_id ? `${t('partnerUi.bookingFallback')} ${item.booking_id}` : t('partnerUi.serviceFallback')),
+      item.payment_method === 'stripe' ? t('partnerUi.onlineCol') : t('partnerUi.methodLocalBadge'),
       item.payment_status,
       Number(item.amount_total || item.amount || 0).toFixed(2),
       Number(item.glamzo_fee || 0).toFixed(2),
@@ -306,7 +308,7 @@ export default function FinanceTab() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `glamzo_transacoes_${ledgerFilter}.csv`);
+    link.setAttribute("download", `glamzo_transactions_${ledgerFilter}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -530,10 +532,10 @@ export default function FinanceTab() {
     <div className="space-y-6 max-w-5xl mx-auto animate-fade-in text-slate-700 py-6 min-w-0">
       <div className="border-b border-slate-100 pb-5 text-left">
         <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-          Faturação e Livro de Razões
+          {t('partnerUi.financeTitle')}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Acompanhe as suas métricas de faturação e consulte o livro de razões detalhado.
+          {t('partnerUi.financeSub')}
         </p>
       </div>
 
@@ -544,20 +546,20 @@ export default function FinanceTab() {
       )}
 
       
-      {/* 3. Histórico de Transações */}
+      {/* Transactions History */}
       <div className="bg-slate-50 border border-slate-200 rounded-3xl p-5 sm:p-6">
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
           <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-slate-600" />
-            Faturação e Livro de Razões
+            {t('partnerUi.financeTitle')}
           </h4>
           <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
             
             <div className="flex flex-wrap items-center gap-2">
-              <button onClick={() => setLedgerFilter('today')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'today' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>Hoje</button>
-              <button onClick={() => setLedgerFilter('week')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'week' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>Semana</button>
-              <button onClick={() => setLedgerFilter('month')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'month' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>Mês</button>
+              <button onClick={() => setLedgerFilter('today')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'today' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{t('partnerUi.todayLabel')}</button>
+              <button onClick={() => setLedgerFilter('week')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'week' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{t('partnerUi.weekLabel')}</button>
+              <button onClick={() => setLedgerFilter('month')} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${ledgerFilter === 'month' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{t('partnerUi.monthLabel')}</button>
               <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-sm" onClick={() => setLedgerFilter('custom')}>
                 <input type="date" value={customStartDate} onChange={e => { setCustomStartDate(e.target.value); setLedgerFilter('custom'); }} className="text-xs font-bold text-slate-700 bg-transparent outline-none p-1" />
                 <span className="text-slate-300">-</span>
@@ -570,26 +572,26 @@ export default function FinanceTab() {
             className="bg-white border border-slate-200 hover:border-purple-300 hover:bg-purple-50 text-slate-700 hover:text-purple-700 font-extrabold px-4 py-2 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-sm"
           >
             <Download className="w-4 h-4" />
-            Exportar CSV
+            {t('partnerUi.exportCsv')}
           </button>
         </div>
 
         
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Volume Bruto</span>
+             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">{t('partnerUi.grossVolume')}</span>
              <span className="text-lg font-black text-slate-900 mt-1 block font-mono">{formatCurrency(totalVolumeBruto, business?.currency)}</span>
            </div>
            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Lucro Líquido</span>
+             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">{t('partnerUi.netRevenue')}</span>
              <span className="text-lg font-black text-emerald-600 mt-1 block font-mono">{formatCurrency(totalReceivedVolume, business?.currency)}</span>
            </div>
            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Comissões</span>
+             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">{t('partnerUi.commissions')}</span>
              <span className="text-lg font-black text-rose-500 mt-1 block font-mono">{formatCurrency(totalComissoesRetidas, business?.currency)}</span>
            </div>
            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Online</span>
+             <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">{t('partnerUi.onlineCol')}</span>
              <span className="text-lg font-black text-purple-600 mt-1 block font-mono">{formatCurrency(totalReceivedVolumeOnline, business?.currency)}</span>
            </div>
         </div>
@@ -597,7 +599,7 @@ export default function FinanceTab() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-            <h5 className="font-bold text-xs text-slate-900 mb-3 uppercase tracking-widest">Faturação por Profissional</h5>
+            <h5 className="font-bold text-xs text-slate-900 mb-3 uppercase tracking-widest">{t('partnerUi.revByStaff')}</h5>
             <div className="space-y-3">
               {staff?.map(s => {
                 const staffRevenue = filteredLedgers.filter(l => l.staff_id === s.id).reduce((sum, item) => sum + Number(item.amount_total || item.amount || 0), 0);
@@ -618,15 +620,15 @@ export default function FinanceTab() {
                 );
               })}
               {(!staff || staff.length === 0 || filteredLedgers.filter(l => l.staff_id).length === 0) && (
-                <p className="text-xs text-slate-500 text-center py-2">Sem dados de profissionais no período.</p>
+                <p className="text-xs text-slate-500 text-center py-2">{t('partnerUi.noStaffDataPeriod')}</p>
               )}
             </div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-center items-center text-center">
             <Star className="w-8 h-8 text-amber-400 mb-2" />
-            <h5 className="font-bold text-xs text-slate-900 uppercase tracking-widest mb-1">Total de Transações</h5>
+            <h5 className="font-bold text-xs text-slate-900 uppercase tracking-widest mb-1">{t('partnerUi.totalTx')}</h5>
             <span className="text-3xl font-black text-slate-900 font-mono">{filteredLedgers.length}</span>
-            <p className="text-[10px] text-slate-400 mt-2">Transações no período selecionado</p>
+            <p className="text-[10px] text-slate-400 mt-2">{t('partnerUi.txPeriodNote')}</p>
           </div>
         </div>
 
@@ -634,32 +636,32 @@ export default function FinanceTab() {
           <div className="overflow-x-auto w-full block sm:table"><table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-100 text-[10px] uppercase tracking-widest text-slate-500 font-bold">
               <tr>
-                <th className="py-3 px-4">Data</th>
-                <th className="py-3 px-4">Descrição</th>
-                <th className="py-3 px-4">Método</th>
-                <th className="py-3 px-4 text-right">Valor</th>
-                <th className="py-3 px-4 text-center">Ações</th>
+                <th className="py-3 px-4">{t('partnerUi.dateCol')}</th>
+                <th className="py-3 px-4">{t('partnerUi.descCol')}</th>
+                <th className="py-3 px-4">{t('partnerUi.methodCol')}</th>
+                <th className="py-3 px-4 text-right">{t('partnerUi.amountCol')}</th>
+                <th className="py-3 px-4 text-center">{t('partnerUi.actionsCol')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredLedgers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-400 font-medium">Nenhuma transação registada.</td>
+                  <td colSpan={5} className="py-6 text-center text-slate-400 font-medium">{t('partnerUi.noTx')}</td>
                 </tr>
               ) : (
                 filteredLedgers.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50 transition">
                     <td className="py-3 px-4 text-slate-500 font-mono">
-                      {new Date(item.created_at).toLocaleDateString("pt-PT")}
+                      {new Date(item.created_at).toLocaleDateString(dateLocale)}
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
-                      {item.description || "Serviço Prestado"}
+                      {item.description || t('partnerUi.serviceFallback')}
                     </td>
                     <td className="py-3 px-4">
                        <span className={`text-[9px] font-bold px-2 py-1 rounded-md tracking-wider uppercase ${
                          item.payment_method === 'stripe' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'
                        }`}>
-                         {item.payment_method === 'stripe' ? 'ONLINE' : 'LOCAL'}
+                         {item.payment_method === 'stripe' ? t('partnerUi.onlineCol') : t('partnerUi.methodLocalBadge')}
                        </span>
                     </td>
                     <td className="py-3 px-4 text-right font-black text-slate-900 font-mono">
@@ -670,7 +672,7 @@ export default function FinanceTab() {
                         onClick={() => setSelectedInvoice(item)}
                         className="text-[10px] font-bold text-purple-600 hover:text-purple-800 transition-colors"
                       >
-                        Ver Detalhes
+                        {t('partnerUi.viewDetails')}
                       </button>
                     </td>
                   </tr>
@@ -681,26 +683,23 @@ export default function FinanceTab() {
         </div>
       </div>
 
-      {/* 4. Métricas por Profissional Detalhadas */}
+      {/* Detailed Staff Revenue */}
       <div className="bg-slate-50 border border-slate-200 rounded-3xl p-5 sm:p-6">
         <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2 mb-4">
           <FileText className="w-4 h-4 text-slate-600" />
-          Faturação Detalhada por Profissional
+          {t('partnerUi.staffFinanceTitle')}
         </h4>
         <div className="space-y-6">
           {staff?.map(s => {
             const staffLedgers = filteredLedgers.filter(l => l.staff_id === s.id);
             if (staffLedgers.length === 0) return null;
-            const staffRevenue = staffLedgers.reduce((sum, item) => sum + Number(item.amount_total || item.amount || 0), 0);
             
             return (
-              
-<StaffFinanceCard key={s.id} staffMember={s} staffLedgers={staffLedgers} setSelectedInvoice={setSelectedInvoice} currency={business?.currency} />
-          );
-        })
-}
+              <StaffFinanceCard key={s.id} staffMember={s} staffLedgers={staffLedgers} setSelectedInvoice={setSelectedInvoice} currency={business?.currency} dateLocale={dateLocale} />
+            );
+          })}
           {(!staff || staff.length === 0 || filteredLedgers.filter(l => l.staff_id).length === 0) && (
-            <p className="text-xs text-slate-500 text-center py-4">Sem dados de profissionais no período.</p>
+            <p className="text-xs text-slate-500 text-center py-4">{t('partnerUi.noStaffDataPeriod')}</p>
           )}
         </div>
       </div>
@@ -718,44 +717,44 @@ export default function FinanceTab() {
               <div className="w-12 h-12 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-3 text-purple-600">
                 <FileText className="w-6 h-6" />
               </div>
-              <h4 className="font-extrabold text-lg text-slate-900">Fatura Simplificada</h4>
+              <h4 className="font-extrabold text-lg text-slate-900">{t('partnerUi.simplifiedInvoiceTitle')}</h4>
               <p className="text-[10px] text-slate-400 font-mono mt-1">ID: {selectedInvoice.id.substring(0, 8).toUpperCase()}</p>
             </div>
             <div className="p-6 space-y-4 text-sm">
               {selectedInvoice.booking && (
                 <>
                   <div className="flex justify-between border-b border-slate-100 pb-2">
-                    <span className="text-slate-500 font-bold">Cliente</span>
-                    <span className="font-bold text-slate-900">{selectedInvoice.booking?.profiles?.full_name || 'Desconhecido'}</span>
+                    <span className="text-slate-500 font-bold">{t('partnerUi.clientLabel')}</span>
+                    <span className="font-bold text-slate-900">{selectedInvoice.booking?.profiles?.full_name || t('partnerUi.unknownClient')}</span>
                   </div>
                   <div className="flex justify-between border-b border-slate-100 pb-2">
-                    <span className="text-slate-500 font-bold">Serviço</span>
+                    <span className="text-slate-500 font-bold">{t('partnerUi.serviceFallback')}</span>
                     <span className="font-bold text-slate-900 text-right">{selectedInvoice.booking.service?.name}</span>
                   </div>
                   <div className="flex justify-between border-b border-slate-100 pb-2">
-                    <span className="text-slate-500 font-bold">Profissional</span>
-                    <span className="font-bold text-slate-900 text-right">{selectedInvoice.booking?.staff?.full_name || 'Funcionário Desconhecido'}</span>
+                    <span className="text-slate-500 font-bold">{t('partnerUi.teamLabel')}</span>
+                    <span className="font-bold text-slate-900 text-right">{selectedInvoice.booking?.staff?.full_name || t('partnerUi.generalPro')}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500 font-bold">Data</span>
-                <span className="font-mono text-slate-900">{new Date(selectedInvoice.created_at).toLocaleString("pt-PT")}</span>
+                <span className="text-slate-500 font-bold">{t('partnerUi.dateCol')}</span>
+                <span className="font-mono text-slate-900">{new Date(selectedInvoice.created_at).toLocaleString(dateLocale)}</span>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500 font-bold">Método</span>
+                <span className="text-slate-500 font-bold">{t('partnerUi.methodCol')}</span>
                 <span className="font-bold uppercase text-slate-900">{selectedInvoice.payment_method}</span>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500 font-bold">Valor Bruto</span>
+                <span className="text-slate-500 font-bold">{t('partnerUi.grossAmountLabel')}</span>
                 <span className="font-mono font-black text-slate-900">{formatCurrency(Number(selectedInvoice.amount || selectedInvoice.amount_total || 0), business?.currency)}</span>
               </div>
               <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-rose-500 font-bold">Comissão Plataforma</span>
+                <span className="text-rose-500 font-bold">{t('partnerUi.platformFeeLabel')}</span>
                 <span className="font-mono font-black text-rose-500">-{formatCurrency(Number(selectedInvoice.glamzo_fee || 0), business?.currency)}</span>
               </div>
               <div className="flex justify-between pt-2">
-                <span className="text-slate-900 font-black">Valor Líquido Recebido</span>
+                <span className="text-slate-900 font-black">{t('partnerUi.netReceivedLabel')}</span>
                 <span className="font-mono font-black text-emerald-600 text-lg">
                   {formatCurrency(Number(selectedInvoice.business_amount || selectedInvoice.amount || 0), business?.currency)}
                 </span>

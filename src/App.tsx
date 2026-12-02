@@ -12,10 +12,12 @@ const SupabaseSetupHelper = lazyWithRetry(() => import('./components/SupabaseSet
 import GlobalImpersonationBanner from './components/GlobalImpersonationBanner';
 import { Toaster } from 'react-hot-toast';
 const LanguageUpdater = lazyWithRetry(() => import('./components/LanguageUpdater'));
-import { BrowserRouter, Routes, Route, useLocation, useParams, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, useParams, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 
 import Navbar from './components/Navbar';
+import { LocalizedLink } from './components/LocalizedLink';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
 import { useLocalizedNavigate } from './hooks/useLocalizedNavigate';
@@ -180,15 +182,23 @@ function SessionGuard() {
 
 function NotFoundScreen() {
   const location = useLocation();
+  const { t } = useTranslation();
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <h1 className="text-6xl font-black text-slate-800 tracking-tight">404</h1>
-      <p className="text-slate-500 mt-2 font-medium">A página que procuras não existe ou o link está quebrado.</p>
+      <h2 className="text-xl font-bold text-slate-700 mt-2">{t('notFound.title')}</h2>
+      <p className="text-slate-500 mt-1 font-medium max-w-md">{t('notFound.desc')}</p>
       <div className="mt-6 bg-slate-100 border border-slate-200 p-3 rounded-xl">
-        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">Caminho Consultado:</p>
+        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">{t('notFound.requestedPath')}</p>
         <code className="text-sm font-bold text-rose-500">{location.pathname}</code>
       </div>
+      <LocalizedLink
+        to="/"
+        className="mt-6 inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition-colors"
+      >
+        {t('notFound.goHome')}
+      </LocalizedLink>
     </div>
   );
 }

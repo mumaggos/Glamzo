@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {  } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { KeyRound, Check, Loader2 } from 'lucide-react';
 import GlamzoLogo from '../components/GlamzoLogo';
@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
 
 export default function UpdatePassword() {
+  const { t } = useTranslation();
   const navigate = useLocalizedNavigate();
   const { profile } = useAuth();
   const [password, setPassword] = useState('');
@@ -17,10 +18,9 @@ export default function UpdatePassword() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    // Optional check if we have a hash fragment (Supabase auth flow)
     const hash = window.location.hash;
     if (hash && hash.includes('type=recovery')) {
-      // It's a valid recovery flow
+      // Valid recovery flow
     }
   }, []);
 
@@ -30,12 +30,12 @@ export default function UpdatePassword() {
     setSuccessMsg(null);
 
     if (password.length < 6) {
-      setErrorMsg('A palavra-passe deve ter pelo menos 6 caracteres.');
+      setErrorMsg(t('updatePassword.shortError'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMsg('As palavras-passe não coincidem.');
+      setErrorMsg(t('updatePassword.mismatchError'));
       return;
     }
 
@@ -48,9 +48,7 @@ export default function UpdatePassword() {
 
       if (error) throw error;
 
-      setSuccessMsg('Palavra-passe atualizada com sucesso! A redirecionar...');
-      
-      // Determine redirection path based on role
+      setSuccessMsg(t('updatePassword.successMsg'));
       const redirectPath = profile?.role === 'business' ? '/partner/dashboard' : '/login';
       
       setTimeout(() => {
@@ -58,7 +56,7 @@ export default function UpdatePassword() {
       }, 2000);
     } catch (err: any) {
       console.error('Update Password Error:', err);
-      setErrorMsg(err.message || 'Erro ao atualizar a palavra-passe. Tente solicitar uma nova recuperação.');
+      setErrorMsg(err.message || t('updatePassword.genericError'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +72,7 @@ export default function UpdatePassword() {
             Glamzo<span className="text-purple-600 font-black">.</span>
           </h2>
           <p className="mt-2 text-center text-sm font-semibold text-slate-500 uppercase tracking-widest">
-            Recuperação de Acesso
+            {t('updatePassword.recoverySubtitle')}
           </p>
         </div>
 
@@ -94,7 +92,7 @@ export default function UpdatePassword() {
 
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                Nova Palavra-passe
+                {t('updatePassword.newPassLabel')}
               </label>
               <div className="relative rounded-xl shadow-sm">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -106,14 +104,14 @@ export default function UpdatePassword() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="block w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-650 transition-all"
-                  placeholder="Mínimo de 6 caracteres"
+                  placeholder={t('updatePassword.placeholder')}
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                Confirmar Palavra-passe
+                {t('updatePassword.confirmPassLabel')}
               </label>
               <div className="relative rounded-xl shadow-sm">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -125,7 +123,7 @@ export default function UpdatePassword() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="block w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-650 transition-all"
-                  placeholder="Confirme a nova palavra-passe"
+                  placeholder={t('updatePassword.confirmPlaceholder')}
                 />
               </div>
             </div>
@@ -138,7 +136,7 @@ export default function UpdatePassword() {
               {loading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                'Atualizar Palavra-passe'
+                t('updatePassword.submitBtn')
               )}
             </button>
           </form>
@@ -147,3 +145,4 @@ export default function UpdatePassword() {
     </div>
   );
 }
+

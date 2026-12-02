@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
-import {  } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../../lib/supabase";
 import { Scissors, Share, PlusSquare, Download } from "lucide-react";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
 
 export default function StaffLogin() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -15,10 +17,12 @@ export default function StaffLogin() {
   const navigate = useLocalizedNavigate();
 
   useEffect(() => {
-    window.addEventListener('beforeinstallprompt', (e) => {
+    const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-    });
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
   const handleInstallClick = async () => {
@@ -38,7 +42,6 @@ export default function StaffLogin() {
     setLoading(true);
     setError(null);
     try {
-      // In a real app we'd use proper auth, but since we're using temp_password on staff table:
       const { data, error: fetchErr } = await supabase
         .from('staff')
         .select('*')
@@ -48,14 +51,13 @@ export default function StaffLogin() {
         .single();
         
       if (fetchErr || !data) {
-        throw new Error("Credenciais inválidas");
+        throw new Error(t('staffPortal.invalidCreds'));
       }
 
-      // We'll store this simple session in localStorage
       localStorage.setItem('staff_session', JSON.stringify(data));
       navigate("/staff/dashboard");
     } catch (err: any) {
-      setError(err.message || "Credenciais inválidas");
+      setError(err.message || t('staffPortal.invalidCreds'));
     } finally {
       setLoading(false);
     }
@@ -63,15 +65,18 @@ export default function StaffLogin() {
 
   return (
     <div className="absolute inset-0 bg-slate-50 z-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="absolute top-4 right-4">
+        <LanguageSwitcher variant="header" />
+      </div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center text-purple-600 mb-6">
           <Scissors className="w-12 h-12" />
         </div>
         <h2 className="text-center text-3xl font-extrabold text-slate-900 tracking-tight">
-          Portal do Funcionário
+          {t('staffPortal.loginTitle')}
         </h2>
         <p className="mt-2 text-center text-sm text-slate-600">
-          Acesso exclusivo para profissionais
+          {t('staffPortal.loginSub')}
         </p>
       </div>
 
@@ -88,7 +93,7 @@ export default function StaffLogin() {
                 htmlFor="email"
                 className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2"
               >
-                Email
+                {t('staffPortal.emailLabel')}
               </label>
               <div className="mt-1">
                 <input
@@ -100,7 +105,7 @@ export default function StaffLogin() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="appearance-none block w-full px-4 py-3 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent sm:text-sm transition-all"
-                  placeholder="Seu email"
+                  placeholder={t('staffPortal.emailPlaceholder')}
                 />
               </div>
             </div>
@@ -110,7 +115,7 @@ export default function StaffLogin() {
                 htmlFor="password"
                 className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2"
               >
-                Password Temporária
+                {t('staffPortal.tempPassLabel')}
               </label>
               <div className="mt-1">
                 <input
@@ -132,7 +137,7 @@ export default function StaffLogin() {
                 disabled={loading}
                 className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-md text-sm font-black text-white bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-700 hover:to-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-all disabled:opacity-50 tracking-wider uppercase"
               >
-                {loading ? "A entrar..." : "Entrar"}
+                {loading ? t('staffPortal.loggingIn') : t('staffPortal.loginBtn')}
               </button>
             </div>
           </form>
@@ -144,28 +149,28 @@ export default function StaffLogin() {
               className="w-full flex items-center justify-center gap-2 py-3 px-4 border-2 border-purple-100 rounded-xl text-sm font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 transition-all"
             >
               <Download className="w-4 h-4" />
-              Instalar App no Telemóvel
+              {t('staffPortal.installAppBtn')}
             </button>
             
             {showInstallHelp && (
               <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-3">
-                <p className="font-bold text-slate-800">Como instalar a App:</p>
+                <p className="font-bold text-slate-800">{t('staffPortal.installHelpTitle')}</p>
                 
                 <div>
-                  <p className="font-bold text-purple-700 mb-1">📱 No iPhone (Safari):</p>
-                  <ol className="list-decimal pl-4 space-y-1">
-                    <li>Clica no ícone de partilha <Share className="w-3 h-3 inline mx-1" /> na barra inferior</li>
-                    <li>Desliza para baixo e escolhe <strong>"Ecrã Principal"</strong> <PlusSquare className="w-3 h-3 inline mx-1" /></li>
-                    <li>Clica em <strong>Adicionar</strong> no canto superior direito</li>
+                  <p className="font-bold text-purple-700 mb-1">📱 {t('staffPortal.iosTitle')}</p>
+                  <ol className="list-none pl-1 space-y-1">
+                    <li>{t('staffPortal.iosStep1Prefix')}<Share className="w-3 h-3 inline mx-1" />{t('staffPortal.iosStep1Suffix')}</li>
+                    <li>{t('staffPortal.iosStep2Prefix')}<strong>{t('staffPortal.iosStep2Highlight')}</strong> <PlusSquare className="w-3 h-3 inline mx-1" /></li>
+                    <li>{t('staffPortal.iosStep3Prefix')}<strong>{t('staffPortal.iosStep3Highlight')}</strong></li>
                   </ol>
                 </div>
 
                 <div>
-                  <p className="font-bold text-rose-700 mb-1">📱 No Android (Chrome):</p>
-                  <ol className="list-decimal pl-4 space-y-1">
-                    <li>Clica nos 3 pontinhos no canto superior direito</li>
-                    <li>Escolhe <strong>"Adicionar ao ecrã principal"</strong></li>
-                    <li>Clica em <strong>Adicionar</strong></li>
+                  <p className="font-bold text-rose-700 mb-1">📱 {t('staffPortal.androidTitle')}</p>
+                  <ol className="list-none pl-1 space-y-1">
+                    <li>{t('staffPortal.androidStep1')}</li>
+                    <li>{t('staffPortal.androidStep2Prefix')}<strong>{t('staffPortal.androidStep2Highlight')}</strong></li>
+                    <li>{t('staffPortal.androidStep3Prefix')}<strong>{t('staffPortal.androidStep3Highlight')}</strong></li>
                   </ol>
                 </div>
                 
@@ -173,7 +178,7 @@ export default function StaffLogin() {
                   onClick={() => setShowInstallHelp(false)}
                   className="w-full mt-2 py-2 text-center font-bold text-slate-500 hover:text-slate-700 transition"
                 >
-                  Fechar
+                  {t('staffPortal.close')}
                 </button>
               </div>
             )}

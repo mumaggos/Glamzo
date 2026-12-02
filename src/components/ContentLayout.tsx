@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 
 export default function ContentLayout({ 
@@ -10,6 +11,8 @@ export default function ContentLayout({
   lastUpdated?: string;
   children: React.ReactNode; 
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="pt-24 pb-16 bg-[#fafbfc] min-h-screen">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -21,7 +24,7 @@ export default function ContentLayout({
           <h1 className="text-4xl font-bold tracking-tight text-slate-900 mb-2">{title}</h1>
           {lastUpdated && (
             <p className="text-sm font-mono text-slate-500 mb-8 pb-8 border-b border-slate-200">
-              Última atualização: {lastUpdated}
+              {t('contentLayout.lastUpdated')} {lastUpdated}
             </p>
           )}
           {!lastUpdated && <div className="mb-8 pb-8 border-b border-slate-200" />}

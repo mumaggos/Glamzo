@@ -1,11 +1,19 @@
 # Glamzo
-Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Portugal e software de gestão para salões, barbearias e clínicas de estética.
+Glamzo é a plataforma global de agendamentos de beleza e bem-estar online 24/7 e software de gestão sem comissões para salões, barbearias e clínicas de estética em todo o mundo.
 
 ## Páginas Principais
-- [Início](https://www.glamzo.pt/): Pesquisa e marcação online de serviços de beleza 24/7.
-- [Explorar Salões](https://www.glamzo.pt/explore): Diretório completo por cidade, categoria e disponibilidade.
+- [Início](https://www.glamzo.pt/): Pesquisa e marcação online de serviços de beleza 24/7 em 7 idiomas (PT, EN, ES, FR, DE, NL, IT).
+- [Explorar Salões](https://www.glamzo.pt/explore): Diretório global por cidade, categoria e disponibilidade.
 - [Para Parceiros (Glamzo PRO)](https://www.glamzo.pt/partner): Software de gestão para salões com agenda digital, lembretes SMS, pagamentos e 0% comissões.
-- [Salon Booking Software](https://www.glamzo.pt/salon-booking-software): English overview for beauty businesses.
+- [Salon Booking Software (EN)](https://www.glamzo.pt/en/partner): Commission-free booking software for salons worldwide.
+
+## Mercados Internacionais (Glamzo PRO)
+- [Friseur & Kosmetik Software (Deutschland)](https://www.glamzo.pt/partner-local-salon-software-deutschland)
+- [Kappers & Salon Software (Nederland)](https://www.glamzo.pt/partner-local-salon-software-nederland)
+- [Kappers & Salon Software (België / Belgique)](https://www.glamzo.pt/partner-local-salon-software-belgie)
+- [Gestionale Salone (Italia)](https://www.glamzo.pt/partner-local-gestionale-salone-italia)
+- [Software Peluquerías (España)](https://www.glamzo.pt/partner-local-software-peluquerias-espana)
+- [Logiciel Salon de Coiffure (France)](https://www.glamzo.pt/partner-local-logiciel-salon-coiffure-france)
 
 ## Software Especializado por Nicho
 - [Software para Barbearias](https://www.glamzo.pt/software-para/barbearias)
@@ -14,7 +22,9 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
 - [Software para Manicures e Nails](https://www.glamzo.pt/software-para/manicures-nails)
 - [Software para Spas](https://www.glamzo.pt/software-para/spas)
 
-## Recursos e Institucional
+## Recursos e Comparação
+- [Alternativa à Treatwell](https://www.glamzo.pt/alternativa-treatwell)
+- [Alternativa à Fresha](https://www.glamzo.pt/alternativa-fresha)
 - [Blog Glamzo](https://www.glamzo.pt/recursos/blog)
 - [Calculadora de Comissões](https://www.glamzo.pt/calculadora-comissoes-salao)
 - [Sobre Nós](https://www.glamzo.pt/sobre-nos)

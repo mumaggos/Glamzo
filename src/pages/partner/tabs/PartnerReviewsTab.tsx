@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 
 import { supabase } from '../../../lib/supabase';
@@ -7,9 +8,15 @@ import { Business, Review } from '../../../types';
 import { Star, MessageSquare, Reply, Loader2, Send } from 'lucide-react';
 import { fetchReviewsForBusiness } from '../../../utils/reviewsHelper';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
+
 export default function PartnerReviewsTab() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const { user } = useAuth();
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [, setBusiness] = useState<Business | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -69,7 +76,7 @@ export default function PartnerReviewsTab() {
       setReplyingTo(null);
       setReplyText('');
     } catch (e: any) {
-      toast.error('Erro ao enviar resposta: ' + e.message);
+      toast.error(t('partnerUi.replyErrorToast', { msg: e.message }));
     } finally {
       setSubmittingReply(false);
     }
@@ -91,14 +98,14 @@ export default function PartnerReviewsTab() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Avaliações</h1>
-          <p className="text-sm text-slate-500 mt-1">Gira as avaliações dos seus clientes e responda ao feedback.</p>
+          <h1 className="text-2xl font-black text-slate-900">{t('partnerUi.reviewsTitle')}</h1>
+          <p className="text-sm text-slate-500 mt-1">{t('partnerUi.reviewsSub')}</p>
         </div>
       </div>
       
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 items-center justify-between">
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
-          <button onClick={() => setFilterRating(null)} className={`px-3 py-1.5 text-xs font-bold rounded-lg ${filterRating === null ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>Todas as Estrelas</button>
+          <button onClick={() => setFilterRating(null)} className={`px-3 py-1.5 text-xs font-bold rounded-lg ${filterRating === null ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>{t('partnerUi.allStars')}</button>
           {[5,4,3,2,1].map(s => (
             <button key={s} onClick={() => setFilterRating(s)} className={`flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg ${filterRating === s ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
               {s} <Star className="w-3 h-3 fill-current" />
@@ -107,14 +114,14 @@ export default function PartnerReviewsTab() {
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <select value={filterReplied} onChange={(e) => setFilterReplied(e.target.value as any)} className="text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg outline-none flex-1">
-            <option value="all">Todas as Respostas</option>
-            <option value="replied">Respondidas</option>
-            <option value="pending">Por Responder</option>
+            <option value="all">{t('partnerUi.allReplies')}</option>
+            <option value="replied">{t('partnerUi.replied')}</option>
+            <option value="pending">{t('partnerUi.pendingReply')}</option>
           </select>
           <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as any)} className="text-xs p-2 bg-slate-50 border border-slate-200 rounded-lg outline-none flex-1">
-            <option value="recent">Mais Recentes</option>
-            <option value="highest">Melhor Classificação</option>
-            <option value="lowest">Pior Classificação</option>
+            <option value="recent">{t('partnerUi.mostRecent')}</option>
+            <option value="highest">{t('partnerUi.highestRated')}</option>
+            <option value="lowest">{t('partnerUi.lowestRated')}</option>
           </select>
         </div>
       </div>
@@ -130,7 +137,7 @@ export default function PartnerReviewsTab() {
                   <h3 className="font-bold text-slate-800">{r.customer_name}</h3>
                   <div className="flex items-center gap-2 mt-1">
                     {r.service_name && <span className="text-xs text-purple-600 font-semibold bg-purple-50 px-2 py-0.5 rounded">{r.service_name}</span>}
-                    <span className="text-xs text-slate-400">{new Date(r.created_at).toLocaleDateString('pt-PT')}</span>
+                    <span className="text-xs text-slate-400">{new Date(r.created_at).toLocaleDateString(dateLocale)}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -143,7 +150,7 @@ export default function PartnerReviewsTab() {
               {r.comment ? (
                 <p className="text-sm text-slate-600 leading-relaxed">{r.comment}</p>
               ) : (
-                <p className="text-sm text-slate-400 italic">O utilizador não deixou comentário.</p>
+                <p className="text-sm text-slate-400 italic">{t('partnerUi.noComment')}</p>
               )}
               
               {r.image_urls && r.image_urls.length > 0 && (
@@ -159,33 +166,33 @@ export default function PartnerReviewsTab() {
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Reply className="w-4 h-4 text-purple-600" />
-                      <span className="text-xs font-bold text-slate-800">A sua resposta</span>
-                      {r.replied_at && <span className="text-[10px] text-slate-400">• {new Date(r.replied_at).toLocaleDateString('pt-PT')}</span>}
+                      <span className="text-xs font-bold text-slate-800">{t('partnerUi.yourReply')}</span>
+                      {r.replied_at && <span className="text-[10px] text-slate-400">• {new Date(r.replied_at).toLocaleDateString(dateLocale)}</span>}
                     </div>
                     <p className="text-sm text-slate-600">{r.reply_text}</p>
                   </div>
                 ) : replyingTo === r.id ? (
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                    <label className="block text-xs font-bold text-slate-600 mb-2">Responder a {r.customer_name}</label>
+                    <label className="block text-xs font-bold text-slate-600 mb-2">{t('partnerUi.replyTo', { name: r.customer_name })}</label>
                     <textarea 
                       autoFocus
                       rows={3} 
                       value={replyText} 
                       onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Escreva a sua resposta pública..."
+                      placeholder={t('partnerUi.replyPlaceholder')}
                       className="w-full text-sm p-3 bg-white border border-slate-300 rounded-lg outline-none focus:border-purple-500 mb-3"
                     />
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => setReplyingTo(null)} className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</button>
+                      <button onClick={() => setReplyingTo(null)} className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 rounded-lg transition-colors">{t('partnerUi.cancel')}</button>
                       <button onClick={() => submitReply(r.id)} disabled={submittingReply || !replyText.trim()} className="px-4 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors flex items-center gap-2">
                         {submittingReply ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        Publicar Resposta
+                        {t('partnerUi.publishReply')}
                       </button>
                     </div>
                   </div>
                 ) : (
                   <button onClick={() => { setReplyingTo(r.id); setReplyText(''); }} className="text-xs font-bold text-purple-600 hover:text-purple-700 flex items-center gap-1.5">
-                    <Reply className="w-4 h-4" /> Responder publicamente
+                    <Reply className="w-4 h-4" /> {t('partnerUi.replyBtn')}
                   </button>
                 )}
               </div>
@@ -195,8 +202,8 @@ export default function PartnerReviewsTab() {
       ) : (
         <div className="text-center py-16 bg-white border border-slate-200 rounded-2xl shadow-sm">
           <MessageSquare className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-800 mb-1">Sem avaliações</h3>
-          <p className="text-sm text-slate-500">Ainda não há avaliações que correspondam aos seus filtros.</p>
+          <h3 className="text-lg font-bold text-slate-800 mb-1">{t('partnerUi.noReviews')}</h3>
+          <p className="text-sm text-slate-500">{t('partnerUi.noReviewsFilter')}</p>
         </div>
       )}
     </div>

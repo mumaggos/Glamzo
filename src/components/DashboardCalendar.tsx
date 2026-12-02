@@ -1,10 +1,15 @@
 import React, { useMemo, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CreditCard, Banknote, User } from 'lucide-react';
 import { formatInTimeZone } from 'date-fns-tz';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
+
 export function DashboardCalendar({ business, bookings, staff, businessHours, selectedStaffFilter, agendaMode, selectedAgendaDate, onDateSelect, onBookingClick }: any) {
-  
-  
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const shopTz = business?.timezone || 'Europe/Lisbon';
   const tzBookings = useMemo(() => {
     return (bookings || []).map((b: any) => {
@@ -34,7 +39,7 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
         }));
       } else {
         return [{
-          id: 'all', title: business?.name || 'Geral', avatar: null, dateStr: getLocalDateStr(baseDate), isStaff: false, weekday: baseDate.getDay()
+          id: 'all', title: business?.name || t('partnerUi.generalFallback'), avatar: null, dateStr: getLocalDateStr(baseDate), isStaff: false, weekday: baseDate.getDay()
         }];
       }
     }
@@ -51,9 +56,9 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
       dates.push(baseDate);
     }
     return dates.map(d => ({
-      id: getLocalDateStr(d), title: d.toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' }), dateStr: getLocalDateStr(d), isStaff: false, weekday: d.getDay()
+      id: getLocalDateStr(d), title: d.toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric', month: 'short' }), dateStr: getLocalDateStr(d), isStaff: false, weekday: d.getDay()
     }));
-  }, [agendaMode, selectedAgendaDate, staff, selectedStaffFilter, business]);
+  }, [agendaMode, selectedAgendaDate, staff, selectedStaffFilter, business, dateLocale, t]);
 
     const hours = useMemo(() => {
     let minH = 8;
@@ -109,7 +114,7 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
   return (
     <div className="flex flex-col h-[65vh] md:h-[75vh] min-h-[500px] md:min-h-[700px] bg-white p-2 md:p-4 overflow-hidden rounded-3xl border border-slate-200/50 shadow-sm">
       <div className="flex mb-2 bg-slate-50 p-2 md:p-3 rounded-2xl border border-slate-100 shrink-0">
-        <div className="w-16 md:w-20 flex items-center justify-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">Hora</div>
+        <div className="w-16 md:w-20 flex items-center justify-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('partnerUi.hourCol')}</div>
         {columns.map((col: any) => (
           <div key={col.id} className="flex-1 flex flex-col items-center justify-center gap-1.5 border-l border-slate-200/50">
             {col.isStaff ? (
@@ -175,8 +180,7 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
                       const isBlock = b.notes?.includes('🛑 BLOQUEIO');
                       const bgClasses = isBlock ? 'from-rose-500 to-red-600' : isCompleted ? 'from-emerald-500 to-emerald-600' : 'from-purple-600 to-indigo-600';
                       
-                      // Extrair nome do cliente (da base de dados profile ou fallback)
-                      let clientName = "Cliente";
+                      let clientName = t('partnerUi.clientLabel');
                       if (b.customer_profile?.full_name) {
                         clientName = b.customer_profile.full_name;
                       } else if (b.notes && !isBlock) {
@@ -211,7 +215,7 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
                             )}
                             <div className="opacity-80 text-[10px] leading-tight line-clamp-2">
                               {isCompleted && "✅ "} 
-                              {b.notes || (b.service?.name ? `Serviço: ${b.service.name}` : 'Marcação')}
+                              {b.notes || (b.service?.name ? `${t('partnerUi.servicePrefix')} ${b.service.name}` : t('partnerUi.bookingFallback'))}
                             </div>
                           </div>
 
@@ -221,7 +225,7 @@ export function DashboardCalendar({ business, bookings, staff, businessHours, se
                                 paymentIsOnline ? 'bg-white/20' : 'bg-black/20'
                               }`}>
                                 {paymentIsOnline ? <CreditCard className="w-2.5 h-2.5" /> : <Banknote className="w-2.5 h-2.5" />}
-                                {paymentIsOnline ? (paymentIsPaid ? 'PAGO ONLINE' : 'POR PAGAR (ONLINE)') : (paymentIsPaid ? 'PAGO LOCAL' : 'PAGAR NO LOCAL')}
+                                {paymentIsOnline ? (paymentIsPaid ? t('partnerUi.paidOnlineBadge') : t('partnerUi.unpaidOnlineBadge')) : (paymentIsPaid ? t('partnerUi.paidLocalBadge') : t('partnerUi.payLocalBadge'))}
                               </span>
                             </div>
                           )}

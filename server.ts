@@ -5,11 +5,23 @@ import express from "express";
 
 function getCountryIsoCode(countryName) {
   if (!countryName) return 'PT';
-  const name = countryName.toLowerCase().trim();
+  const raw = String(countryName).trim();
+  if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
+  const name = raw.toLowerCase();
   const map = {
-    'portugal': 'PT', 'brasil': 'BR', 'brazil': 'BR', 'espanha': 'ES', 'spain': 'ES',
-    'frança': 'FR', 'france': 'FR', 'reino unido': 'GB', 'united kingdom': 'GB',
-    'estados unidos': 'US', 'united states': 'US'
+    'portugal': 'PT', 'brasil': 'BR', 'brazil': 'BR', 'espanha': 'ES', 'españa': 'ES', 'spain': 'ES',
+    'frança': 'FR', 'france': 'FR', 'reino unido': 'GB', 'uk': 'GB', 'united kingdom': 'GB',
+    'estados unidos': 'US', 'usa': 'US', 'united states': 'US',
+    'alemanha': 'DE', 'germany': 'DE', 'deutschland': 'DE',
+    'países baixos': 'NL', 'holanda': 'NL', 'netherlands': 'NL', 'nederland': 'NL',
+    'bélgica': 'BE', 'belgium': 'BE', 'belgie': 'BE', 'belgië': 'BE', 'belgique': 'BE',
+    'itália': 'IT', 'italia': 'IT', 'italy': 'IT',
+    'suíça': 'CH', 'switzerland': 'CH', 'schweiz': 'CH', 'suisse': 'CH',
+    'áustria': 'AT', 'austria': 'AT', 'österreich': 'AT',
+    'luxemburgo': 'LU', 'luxembourg': 'LU',
+    'irlanda': 'IE', 'ireland': 'IE',
+    'grécia': 'GR', 'greece': 'GR',
+    'angola': 'AO'
   };
   return map[name] || 'PT';
 }
@@ -3477,26 +3489,32 @@ Sitemap: https://www.glamzo.pt/sitemap.xml
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=86400");
       res.send(`# Glamzo
-Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Portugal e software de gestão para salões, barbearias e clínicas de estética.
+Glamzo is the global online beauty & wellness booking platform and 0% commission management software (Glamzo PRO) for salons, barbershops, nail studios, and aesthetic clinics worldwide. Available in 7 languages: Portuguese (pt), English (en), Spanish (es), French (fr), German (de), Dutch (nl), and Italian (it).
 
-## Páginas Principais
-- [Início](https://www.glamzo.pt/): Pesquisa e marcação online de serviços de beleza 24/7.
-- [Explorar Salões](https://www.glamzo.pt/explore): Diretório completo por cidade, categoria e disponibilidade.
-- [Para Parceiros (Glamzo PRO)](https://www.glamzo.pt/partner): Software de gestão para salões com agenda digital, lembretes SMS, pagamentos e 0% comissões.
-- [Salon Booking Software](https://www.glamzo.pt/salon-booking-software): English overview for beauty businesses.
+## Core Public & B2B Acquisition Pages
+- [Home](https://www.glamzo.pt/): 24/7 beauty discovery and instant online booking.
+- [Explore Salons](https://www.glamzo.pt/explore): Global directory by city, category, and live availability.
+- [For Partners (Glamzo PRO)](https://www.glamzo.pt/partner): All-in-one salon management software (online calendar, SMS reminders, POS/Tap-to-Pay, 0% commission, 1st month free, €4.99/mo).
+- [Salon Booking Software (EN)](https://www.glamzo.pt/salon-booking-software)
+- [Germany / Deutschland (DE)](https://www.glamzo.pt/de/partner)
+- [Netherlands / Nederland (NL)](https://www.glamzo.pt/nl/partner)
+- [Belgium / België / Belgique (NL & FR)](https://www.glamzo.pt/partner-local-salon-software-belgie)
+- [Italy / Italia (IT)](https://www.glamzo.pt/it/partner)
+- [France (FR)](https://www.glamzo.pt/fr/partner)
+- [Spain / España (ES)](https://www.glamzo.pt/es/partner)
 
-## Software Especializado por Nicho
-- [Software para Barbearias](https://www.glamzo.pt/software-para/barbearias)
-- [Software para Cabeleireiros](https://www.glamzo.pt/software-para/cabeleireiros)
-- [Software para Clínicas de Estética](https://www.glamzo.pt/software-para/clinicas-de-estetica)
-- [Software para Manicures e Nails](https://www.glamzo.pt/software-para/manicures-nails)
-- [Software para Spas](https://www.glamzo.pt/software-para/spas)
+## Specialized Software by Niche
+- [Barbershops](https://www.glamzo.pt/software-para/barbearias)
+- [Hair Salons](https://www.glamzo.pt/software-para/cabeleireiros)
+- [Aesthetic Clinics](https://www.glamzo.pt/software-para/clinicas-de-estetica)
+- [Nail Studios](https://www.glamzo.pt/software-para/manicures-nails)
+- [Spas & Wellness](https://www.glamzo.pt/software-para/spas)
 
-## Recursos e Institucional
-- [Blog Glamzo](https://www.glamzo.pt/recursos/blog)
-- [Calculadora de Comissões](https://www.glamzo.pt/calculadora-comissoes-salao)
-- [Sobre Nós](https://www.glamzo.pt/sobre-nos)
-- [Contactos](https://www.glamzo.pt/contactos)
+## Tools & Resources
+- [Glamzo PRO Blog](https://www.glamzo.pt/recursos/blog)
+- [Commission Savings Calculator](https://www.glamzo.pt/calculadora-comissoes-salao)
+- [About Us](https://www.glamzo.pt/sobre-nos)
+- [Contact](https://www.glamzo.pt/contactos)
 `);
     });
 
@@ -3546,15 +3564,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         dir.businesses.slice(0, 40).forEach((b: any) => {
           if (!b.slug || !b.name) return;
           const url = `https://www.glamzo.pt/${b.slug}`;
-          const city = b.city || "Portugal";
-          const cat = b.category || "Beleza & Bem-Estar";
+          const city = b.city || b.country || "Worldwide";
+          const cat = b.category || "Beauty & Wellness";
           const pub = b.updated_at || b.created_at || new Date().toISOString();
           const desc = b.description
             ? String(b.description).slice(0, 220)
             : `Marque online em ${b.name} (${city}) — ${cat} na Glamzo.`;
           itemsXml.push(`
     <item>
-      <title>${escapeXml(`${b.name} — ${cat} em ${city}`)}</title>
+      <title>${escapeXml(`${b.name} — ${cat} (${city})`)}</title>
       <link>${url}</link>
       <guid isPermaLink="true">${url}</guid>
       <category>${escapeXml(cat)}</category>
@@ -3569,7 +3587,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
     <title>Glamzo — Salões de Beleza e Blog Glamzo PRO</title>
     <link>https://www.glamzo.pt/</link>
     <atom:link href="https://www.glamzo.pt/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Novos salões de beleza, barbearias e clínicas de estética em Portugal, e estratégias de gestão da Glamzo PRO.</description>
+    <description>Novos salões de beleza, barbearias e clínicas de estética internacionais, e estratégias de gestão da Glamzo PRO.</description>
     <language>pt-pt</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>${itemsXml.join("")}
   </channel>
@@ -3633,6 +3651,12 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               xml += `\n    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}${lPath}" />`;
               xml += `\n    <xhtml:link rel="alternate" hreflang="en-US" href="${baseUrl}${lPath}" />`;
               xml += `\n    <xhtml:link rel="alternate" hreflang="en-GB" href="${baseUrl}${lPath}" />`;
+            } else if (l === "fr") {
+              xml += `\n    <xhtml:link rel="alternate" hreflang="fr" href="${baseUrl}${lPath}" />`;
+              xml += `\n    <xhtml:link rel="alternate" hreflang="fr-BE" href="${baseUrl}${lPath}" />`;
+            } else if (l === "nl") {
+              xml += `\n    <xhtml:link rel="alternate" hreflang="nl" href="${baseUrl}${lPath}" />`;
+              xml += `\n    <xhtml:link rel="alternate" hreflang="nl-BE" href="${baseUrl}${lPath}" />`;
             } else {
               xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
             }
@@ -3647,9 +3671,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         addUrl("/partner/signup", "0.95", "daily");
         addUrl("/salon-booking-software", "0.95", "weekly");
         ["en", "es", "fr", "de", "nl", "it"].forEach((l) => {
+          addUrl(`/${l}`, "0.95", "daily");
+          addUrl(`/${l}/explore`, "0.9", "daily");
           addUrl(`/${l}/partner`, "0.95", "daily");
           addUrl(`/${l}/partner/signup`, "0.9", "weekly");
           addUrl(`/${l}/salon-booking-software`, "0.9", "weekly");
+          addUrl(`/${l}/calculadora-comissoes-salao`, "0.8", "weekly");
+          addUrl(`/${l}/sobre-nos`, "0.6", "monthly");
+          addUrl(`/${l}/contactos`, "0.6", "monthly");
+          addUrl(`/${l}/faq-parceiro`, "0.7", "monthly");
         });
         addUrl("/explore", "0.9", "hourly");
         addUrl("/calculadora-lucro", "0.85", "weekly");
@@ -3678,8 +3708,11 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         ];
         nicheSlugs.forEach((n) => addUrl(`/software-para/${n}`, "0.9", "weekly"));
 
-        // Local B2B City Acquisition Pages for Top PT Cities
-        const b2bCities = ["lisboa", "porto", "braga", "coimbra", "faro", "setubal", "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes"];
+        // Local B2B City Acquisition Pages (PT + EU Major Hubs)
+        const b2bCities = [
+          "lisboa", "porto", "braga", "coimbra", "faro", "setubal", "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes",
+          "madrid", "barcelona", "paris", "lyon", "berlin", "munchen", "hamburg", "amsterdam", "rotterdam", "bruxelles", "antwerpen", "gent", "milano", "roma", "london", "manchester"
+        ];
         b2bCities.forEach((c) => {
           addUrl(`/software-saloes/${c}`, "0.85", "weekly");
           ["barbearias", "cabeleireiros", "clinicas-de-estetica", "manicures-nails", "spas"].forEach((n) => {
@@ -3726,25 +3759,10 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         const categories = ["cabeleireiro", "barbearia", "nails", "estetica", "massagem", "wellness"];
         categories.forEach((cat) => addUrl(`/categoria/${cat}`, "0.85", "daily"));
 
-        // Top Portuguese Cities + Real DB Cities
+        // Top Cities (PT + EU Hubs) + Real DB Cities
         const cities = new Set<string>([
-          "lisboa",
-          "porto",
-          "vila-nova-de-gaia",
-          "amadora",
-          "braga",
-          "funchal",
-          "coimbra",
-          "setubal",
-          "almada",
-          "agualva-cacem",
-          "gondomar",
-          "leiria",
-          "rio-tinto",
-          "faro",
-          "viseu",
-          "guimaraes",
-          "aveiro"
+          "lisboa", "porto", "vila-nova-de-gaia", "amadora", "braga", "funchal", "coimbra", "setubal", "almada", "agualva-cacem", "gondomar", "leiria", "rio-tinto", "faro", "viseu", "guimaraes", "aveiro",
+          "madrid", "barcelona", "paris", "lyon", "berlin", "munchen", "hamburg", "amsterdam", "rotterdam", "bruxelles", "antwerpen", "gent", "milano", "roma", "london", "manchester"
         ]);
 
         if (businesses && Array.isArray(businesses)) {
@@ -3845,6 +3863,10 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           return `<link rel="alternate" hreflang="pt-PT" href="https://www.glamzo.pt${lPath}" />`;
         } else if (l === "en") {
           return `<link rel="alternate" hreflang="en" href="https://www.glamzo.pt${lPath}" />\n    <link rel="alternate" hreflang="en-US" href="https://www.glamzo.pt${lPath}" />\n    <link rel="alternate" hreflang="en-GB" href="https://www.glamzo.pt${lPath}" />`;
+        } else if (l === "fr") {
+          return `<link rel="alternate" hreflang="fr" href="https://www.glamzo.pt${lPath}" />\n    <link rel="alternate" hreflang="fr-BE" href="https://www.glamzo.pt${lPath}" />`;
+        } else if (l === "nl") {
+          return `<link rel="alternate" hreflang="nl" href="https://www.glamzo.pt${lPath}" />\n    <link rel="alternate" hreflang="nl-BE" href="https://www.glamzo.pt${lPath}" />`;
         }
         return `<link rel="alternate" hreflang="${l}" href="https://www.glamzo.pt${lPath}" />`;
       });
@@ -4042,8 +4064,8 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       }
 
       const topCitiesList = [
-        "lisboa", "porto", "braga", "coimbra", "faro", "setubal",
-        "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes"
+        "lisboa", "porto", "braga", "coimbra", "faro",
+        "madrid", "paris", "berlin", "amsterdam", "bruxelles", "antwerpen", "milano", "london"
       ];
       const formatCityName = (slug: string) =>
         slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -4059,23 +4081,43 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         return true;
       };
 
-      const renderBusinessesGridHtml = (list: any[], minPriceMap: Record<string, number>) => {
+      const renderBusinessesGridHtml = (list: any[], minPriceMap: Record<string, number>, lang = "pt") => {
+        const prefix = lang === "pt" ? "" : `/${lang}`;
+        const fromWord: Record<string, string> = { pt: "Desde", en: "From", es: "Desde", fr: "Dès", de: "Ab", nl: "Vanaf", it: "Da" };
+        const book247: Record<string, string> = {
+          pt: "Marcação online 24/7",
+          en: "Online booking 24/7",
+          es: "Reserva online 24/7",
+          fr: "Réservation en ligne 24/7",
+          de: "Online-Buchung 24/7",
+          nl: "Online boeken 24/7",
+          it: "Prenotazione online 24/7"
+        };
+        const emptyCta: Record<string, string> = {
+          pt: "Consulte todos os salões e horários disponíveis na Glamzo ou registe o seu espaço gratuitamente durante o 1º mês.",
+          en: "Browse salons and live availability on Glamzo or register your salon free for the 1st month.",
+          es: "Consulta todos los salones y horarios en Glamzo o registra tu espacio gratis durante el 1.er mes.",
+          fr: "Découvrez tous les salons disponibles sur Glamzo ou inscrivez votre salon gratuitement pendant 1 mois.",
+          de: "Entdecken Sie verfügbare Salons auf Glamzo oder registrieren Sie Ihren Salon im 1. Monat kostenlos.",
+          nl: "Bekijk beschikbare salons op Glamzo of registreer uw salon gratis tijdens de 1e maand.",
+          it: "Scopri tutti i saloni su Glamzo o registra il tuo salone gratis per il 1° mese."
+        };
         if (!list || list.length === 0) {
-          return `<p style="color:#64748b;margin-top:16px;">Consulte todos os salões e horários disponíveis na Glamzo ou registe o seu espaço gratuitamente durante o 1º mês.</p>`;
+          return `<p style="color:#64748b;margin-top:16px;">${escapeHtml(emptyCta[lang] || emptyCta.en)}</p>`;
         }
-        return `<section aria-label="Salões disponíveis" style="margin-top:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+        return `<section aria-label="Salons" style="margin-top:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
           ${list
             .slice(0, 24)
             .map((b: any) => {
               const price = minPriceMap[b.id];
-              const priceLabel = price ? `Desde ${price.toFixed(2)} ${escapeHtml(b.currency || "EUR")}` : "Marcação online 24/7";
-              const cityTxt = escapeHtml(b.city || "Portugal");
-              const catTxt = escapeHtml(b.category || "Beleza & Bem-Estar");
+              const priceLabel = price ? `${fromWord[lang] || "From"} ${price.toFixed(2)} ${escapeHtml(b.currency || "EUR")}` : (book247[lang] || book247.en);
+              const cityTxt = escapeHtml(b.city || b.country || "Worldwide");
+              const catTxt = escapeHtml(b.category || "Beauty & Wellness");
               return `<article style="border:1px solid #e2e8f0;border-radius:16px;padding:16px;background:#fff;">
-                <h3 style="font-size:1.1rem;font-weight:700;margin:0 0 6px;"><a href="https://www.glamzo.pt/${escapeHtml(b.slug)}" style="color:#0f172a;text-decoration:none;">${escapeHtml(b.name)}</a></h3>
+                <h3 style="font-size:1.1rem;font-weight:700;margin:0 0 6px;"><a href="https://www.glamzo.pt${prefix}/${escapeHtml(b.slug)}" style="color:#0f172a;text-decoration:none;">${escapeHtml(b.name)}</a></h3>
                 <p style="font-size:0.875rem;color:#64748b;margin:0 0 6px;">${catTxt} &bull; ${cityTxt}</p>
-                <p style="font-size:0.85rem;color:#334155;margin:0 0 10px;">${escapeHtml((b.description || "").slice(0, 110) || `${b.name} em ${b.city || "Portugal"}.`)}</p>
-                <p style="font-size:0.85rem;font-weight:700;color:#7e22ce;margin:0;"><a href="https://www.glamzo.pt/${escapeHtml(b.slug)}">${priceLabel} &rarr;</a></p>
+                <p style="font-size:0.85rem;color:#334155;margin:0 0 10px;">${escapeHtml((b.description || "").slice(0, 110) || `${b.name} — ${cityTxt}`)}</p>
+                <p style="font-size:0.85rem;font-weight:700;color:#7e22ce;margin:0;"><a href="https://www.glamzo.pt${prefix}/${escapeHtml(b.slug)}">${priceLabel} &rarr;</a></p>
               </article>`;
             })
             .join("")}
@@ -4085,34 +4127,164 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
       const buildB2bRichContent = (opts: {
         h1: string;
         desc: string;
+        lang?: string;
         cityLabel?: string | null;
         nicheLabel?: string;
         competitorName?: string;
       }) => {
-        const whereTxt = opts.cityLabel ? ` em ${opts.cityLabel}` : " em Portugal";
-        const targetTxt = opts.nicheLabel || "salões de beleza, barbearias e clínicas de estética";
-        const faqItems = [
-          {
-            q: `Quanto custa usar a Glamzo PRO para ${targetTxt}${whereTxt}?`,
-            a: "O primeiro mês (30 dias) é totalmente gratuito e sem fidelização. Após o período experimental, o plano único custa apenas 4,99€/mês com 0% de comissões sobre as suas marcações."
+        const l = opts.lang || "pt";
+        const prefix = l === "pt" ? "" : `/${l}`;
+        const whereTxt = opts.cityLabel ? ` (${opts.cityLabel})` : "";
+        const b2bCopyByLang: Record<string, {
+          banner: string; intro: string; ctaStart: string; ctaCalc: string;
+          secTitle: string; bullets: [string, string][]; faqTitle: string;
+          faqs: { q: string; a: string }[];
+        }> = {
+          pt: {
+            banner: "1º Mês Grátis &bull; 4,99€/mês depois &bull; 0% Comissões",
+            intro: opts.competitorName
+              ? `Ao comparar com a ${opts.competitorName}, a Glamzo PRO elimina comissões percentuais sobre a faturação do seu espaço e oferece mensalidade fixa previsível mundialmente.`
+              : `A Glamzo PRO ajuda ${opts.nicheLabel || "salões de beleza, barbearias e clínicas de estética"}${whereTxt} a encher a agenda com reservas online 24 horas por dia, sem pagar comissões.`,
+            ctaStart: "Começar 1º Mês Grátis",
+            ctaCalc: "Calcular quanto poupa em comissões",
+            secTitle: "Tudo incluído na sua conta Glamzo PRO",
+            bullets: [
+              ["Agenda Online 24/7 com Link de Bio:", "Os clientes marcam pelo Instagram, WhatsApp ou Google sem telefonemas a interromper o atendimento."],
+              ["Lembretes Automáticos por SMS e E-mail:", "Reduza faltas (no-shows) e confirmações manuais de véspera."],
+              ["Pagamentos & Sinais Antecipados:", "Proteja serviços longos e receba pagamentos presenciais via Tap-to-Pay no telemóvel."],
+              ["Gestão de Equipa e Comissões:", "Acessos individuais para cada colaborador e relatórios financeiros claros num clique."],
+              ["Ficha Pública Global SEO:", "Apareça nas pesquisas locais por cidade e categoria em 7 idiomas sem custos extra."]
+            ],
+            faqTitle: "Perguntas Frequentes",
+            faqs: [
+              { q: `Quanto custa usar a Glamzo PRO${whereTxt}?`, a: "O primeiro mês (30 dias) é totalmente gratuito e sem fidelização. Depois custa apenas 4,99€/mês com 0% de comissões." },
+              { q: "A Glamzo cobra comissão por novos clientes ou reservas online?", a: "Não. Ao contrário de marketplaces que cobram 20% a 35% por marcação, a Glamzo PRO aplica 0% de comissões." },
+              { q: "Como funcionam os lembretes automáticos e redução de faltas?", a: "Os clientes recebem lembretes automáticos por SMS e e-mail e podem pagar sinais antecipados via Cartão ou métodos locais." },
+              { q: "Quanto tempo demora a configurar o meu salão?", a: "Menos de 5 minutos. Cria serviços, horários e equipa e recebe o link público para Instagram, Google e WhatsApp." }
+            ]
           },
-          {
-            q: "A Glamzo cobra comissão por novos clientes ou reservas online?",
-            a: "Não. Ao contrário de marketplaces que cobram entre 20% e 35% por cada cliente ou marcação, a Glamzo PRO aplica 0% de comissões sobre os seus atendimentos."
+          en: {
+            banner: "1st Month Free &bull; €4.99/mo after &bull; 0% Commission",
+            intro: opts.competitorName
+              ? `Compared to ${opts.competitorName}, Glamzo PRO eliminates booking commissions worldwide with a flat monthly plan.`
+              : `Glamzo PRO helps beauty salons, barbershops and aesthetic clinics${whereTxt} fill their calendar 24/7 with 0% booking commissions.`,
+            ctaStart: "Start 1st Month Free",
+            ctaCalc: "Calculate commission savings",
+            secTitle: "Everything included in Glamzo PRO",
+            bullets: [
+              ["24/7 Online Booking Link:", "Clients book via Instagram, WhatsApp, or Google without phone interruptions."],
+              ["Automated SMS & Email Reminders:", "Dramatically reduce no-shows and last-minute cancellations."],
+              ["Upfront Deposits & Tap-to-Pay:", "Accept card payments online and contactless in-salon."],
+              ["Team & Commission Management:", "Individual staff logins and instant revenue reporting."],
+              ["Global Multi-Language SEO Page:", "Rank in local beauty searches across 7 languages with zero ad fees."]
+            ],
+            faqTitle: "Frequently Asked Questions",
+            faqs: [
+              { q: "How much does Glamzo PRO cost?", a: "Your first 30 days are 100% free with no lock-in contract. Then just €4.99/month with 0% commission on bookings." },
+              { q: "Does Glamzo charge commission on new clients?", a: "No. Unlike marketplaces taking 20%–35% per new client, Glamzo PRO charges 0% commission." }
+            ]
           },
-          {
-            q: "Como funcionam os lembretes automáticos e redução de faltas?",
-            a: "Os clientes recebem confirmações e lembretes automáticos por SMS e e-mail antes da marcação, além de poder ativar o pagamento de sinal antecipado via MB WAY ou Cartão."
+          de: {
+            banner: "1. Monat Gratis &bull; Danach 4,99€/Monat &bull; 0% Provision",
+            intro: `Glamzo PRO hilft Friseursalons, Barbershops und Kosmetikstudios${whereTxt}, ihren Terminkalender rund um die Uhr ohne Provision zu füllen.`,
+            ctaStart: "1. Monat Gratis starten",
+            ctaCalc: "Ersparnis berechnen",
+            secTitle: "Alles inklusive mit Glamzo PRO",
+            bullets: [
+              ["24/7 Online-Terminbuchung:", "Kunden buchen direkt über Instagram, WhatsApp oder Google."],
+              ["Automatische SMS- & E-Mail-Erinnerungen:", "Reduzieren Sie Terminausfälle (No-Shows) effektiv."],
+              ["Online-Zahlungen & Anzahlungen:", "Sichere Kartenzahlung und Tap-to-Pay direkt auf dem Smartphone."],
+              ["Team- & Provisionsverwaltung:", "Eigene Mitarbeiterzugänge und klare Umsatzberichte."],
+              ["Mehrsprachige SEO-Salonseite:", "Gefunden werden auf Deutsch und 6 weiteren Sprachen."]
+            ],
+            faqTitle: "Häufig gestellte Fragen",
+            faqs: [
+              { q: "Was kostet Glamzo PRO?", a: "Der erste Monat (30 Tage) ist komplett kostenlos. Danach nur 4,99€/Monat bei 0% Buchungsprovision." },
+              { q: "Fallen Provisionen für Neukunden an?", a: "Nein. Bei Glamzo PRO zahlen Sie 0% Provision – Sie behalten 100% Ihres Umsatzes." }
+            ]
           },
-          {
-            q: "Quanto tempo demora a configurar a página de reservas do espaço?",
-            a: "Menos de 5 minutos. Cria os seus serviços, horários e equipa, e recebe imediatamente o link público otimizado para o Google, Instagram e WhatsApp."
+          nl: {
+            banner: "1e Maand Gratis &bull; Daarna €4,99/maand &bull; 0% Commissie",
+            intro: `Glamzo PRO helpt kapsalons, barbershops en schoonheidssalons${whereTxt} om hun agenda 24/7 te vullen zonder boekingscommissie.`,
+            ctaStart: "Start 1e Maand Gratis",
+            ctaCalc: "Bereken uw besparing",
+            secTitle: "Alles inbegrepen in Glamzo PRO",
+            bullets: [
+              ["24/7 Online Afspraken:", "Klanten boeken direct via Instagram, WhatsApp of Google zonder telefoontjes."],
+              ["Automatische SMS & E-mailherinneringen:", "Voorkom no-shows en lege stoelen in uw salon."],
+              ["Vooruitbetaling & Tap-to-Pay:", "Accepteer online betalingen en contactloos betalen via smartphone."],
+              ["Team- & Omzetbeheer:", "Eigen agenda per medewerker en heldere financiële rapporten."],
+              ["Meertalige SEO Salonpagina:", "Direct vindbaar in Nederland, België en wereldwijd in 7 talen."]
+            ],
+            faqTitle: "Veelgestelde vragen",
+            faqs: [
+              { q: "Wat kost Glamzo PRO?", a: "De eerste 30 dagen zijn volledig gratis en vrijblijvend. Daarna slechts €4,99/maand met 0% commissie." },
+              { q: "Rekent Glamzo commissie op nieuwe klanten?", a: "Nee. Anders dan platforms die 20%-35% vragen, rekent Glamzo PRO 0% commissie." }
+            ]
+          },
+          fr: {
+            banner: "1er Mois Gratuit &bull; Puis 4,99€/mois &bull; 0% Commission",
+            intro: `Glamzo PRO aide les salons de coiffure, barbiers et instituts de beauté${whereTxt} à remplir leur agenda 24/7 sans commission.`,
+            ctaStart: "Démarrer 1er Mois Gratuit",
+            ctaCalc: "Calculer vos économies",
+            secTitle: "Tout est inclus avec Glamzo PRO",
+            bullets: [
+              ["Prise de rendez-vous en ligne 24/7 :", "Vos clients réservent depuis Instagram, WhatsApp ou Google."],
+              ["Rappels automatiques SMS & E-mail :", "Réduisez efficacement les rendez-vous manqués."],
+              ["Acomptes en ligne & Tap-to-Pay :", "Sécurisez vos créneaux et encaissez sans contact sur smartphone."],
+              ["Gestion d'équipe et rapports :", "Accès dédiés par collaborateur et suivi du chiffre d'affaires."],
+              ["Vitrine SEO internationale :", "Visible en France, Belgique, Suisse et dans 7 langues."]
+            ],
+            faqTitle: "Questions fréquentes",
+            faqs: [
+              { q: "Combien coûte Glamzo PRO ?", a: "Les 30 premiers jours sont 100% gratuits sans engagement. Ensuite 4,99€/mois avec 0% de commission." },
+              { q: "Glamzo prend-il une commission sur les nouveaux clients ?", a: "Non. 0% de commission sur toutes vos réservations en ligne." }
+            ]
+          },
+          es: {
+            banner: "1.er Mes Gratis &bull; Luego 4,99€/mes &bull; 0% Comisiones",
+            intro: `Glamzo PRO ayuda a peluquerías, barberías y centros de estética${whereTxt} a llenar su agenda 24/7 sin pagar comisiones.`,
+            ctaStart: "Empezar 1.er Mes Gratis",
+            ctaCalc: "Calcular ahorro en comisiones",
+            secTitle: "Todo incluido en tu cuenta Glamzo PRO",
+            bullets: [
+              ["Agenda Online 24/7:", "Tus clientes reservan desde Instagram, WhatsApp o Google sin llamadas."],
+              ["Recordatorios Automáticos SMS y Email:", "Reduce las ausencias de clientes de forma automática."],
+              ["Pagos y Señales Anticipadas:", "Acepta pagos online y Tap-to-Pay desde tu móvil."],
+              ["Gestión de Equipo:", "Accesos individuales por profesional y reportes claros."],
+              ["Página SEO Global en 7 idiomas:", "Posiciónate en búsquedas locales sin costes de publicidad."]
+            ],
+            faqTitle: "Preguntas Frecuentes",
+            faqs: [
+              { q: "¿Cuánto cuesta Glamzo PRO?", a: "El primer mes (30 días) es totalmente gratis sin permanencia. Después solo 4,99€/mes con 0% comisiones." },
+              { q: "¿Cobra comisión por nuevos clientes?", a: "No. Glamzo PRO aplica 0% de comisiones en todas tus reservas." }
+            ]
+          },
+          it: {
+            banner: "1° Mese Gratis &bull; Poi 4,99€/mese &bull; 0% Commissioni",
+            intro: `Glamzo PRO aiuta saloni di bellezza, parrucchieri, barbieri e centri estetici${whereTxt} a ricevere prenotazioni online 24/7 con 0% commissioni.`,
+            ctaStart: "Inizia 1° Mese Gratis",
+            ctaCalc: "Calcola quanto risparmi",
+            secTitle: "Tutto incluso in Glamzo PRO",
+            bullets: [
+              ["Agenda Online 24/7:", "I clienti prenotano da Instagram, WhatsApp o Google senza chiamare."],
+              ["Promemoria Automatici SMS ed Email:", "Riduci i no-show e le disdette dell'ultimo minuto."],
+              ["Pagamenti e Acconti Online:", "Accetta pagamenti anticipati e Tap-to-Pay dal tuo smartphone."],
+              ["Gestione Team e Report:", "Accesso dedicato per ogni collaboratore e report in tempo reale."],
+              ["Vetrina Web SEO in 7 lingue:", "Visibilità nelle ricerche locali senza costi extra."]
+            ],
+            faqTitle: "Domande Frequenti",
+            faqs: [
+              { q: "Quanto costa Glamzo PRO?", a: "I primi 30 giorni sono 100% gratuiti e senza vincoli. Poi solo 4,99€/mese con 0% commissioni." },
+              { q: "Ci sono commissioni sui nuovi clienti?", a: "No. Glamzo PRO applica sempre 0% di commissioni sulle prenotazioni." }
+            ]
           }
-        ];
+        };
+        const copy = b2bCopyByLang[l] || b2bCopyByLang.en;
 
         const faqSchema = {
           "@type": "FAQPage",
-          "mainEntity": faqItems.map((f) => ({
+          "mainEntity": copy.faqs.map((f) => ({
             "@type": "Question",
             "name": f.q,
             "acceptedAnswer": { "@type": "Answer", "text": f.a }
@@ -4120,7 +4292,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
         };
 
         const cityLinksHtml = topCitiesList
-          .map((c) => `<a href="https://www.glamzo.pt/software-saloes/${c}" style="margin-right:12px;">Software Salões ${escapeHtml(formatCityName(c))}</a>`)
+          .map((c) => `<a href="https://www.glamzo.pt/software-saloes/${c}" style="margin-right:12px;">Software ${escapeHtml(formatCityName(c))}</a>`)
           .join(" ");
 
         const nicheLinksHtml = Object.keys(nicheSeoMap)
@@ -4128,34 +4300,30 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
           .join(" ");
 
         const compLinksHtml = ["treatwell", "fresha", "booksy", "planity", "buk", "phorest", "sheerme", "zappy"]
-          .map((c) => `<a href="https://www.glamzo.pt/alternativa-${c}" style="margin-right:12px;">Alternativa à ${c.charAt(0).toUpperCase() + c.slice(1)}</a>`)
+          .map((c) => `<a href="https://www.glamzo.pt/alternativa-${c}" style="margin-right:12px;">vs ${c.charAt(0).toUpperCase() + c.slice(1)}</a>`)
           .join(" ");
 
         const html = `
           <section style="margin-top:24px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;">
-            <p style="font-weight:700;color:#7e22ce;margin-bottom:8px;">1º Mês Grátis &bull; 4,99€/mês depois &bull; 0% Comissões</p>
-            <p style="color:#334155;line-height:1.65;">${opts.competitorName ? `Ao comparar com a ${escapeHtml(opts.competitorName)}, a Glamzo PRO elimina comissões percentuais sobre a faturação do seu espaço e oferece mensalidade fixa previsível.` : `A Glamzo PRO ajuda ${escapeHtml(targetTxt)}${escapeHtml(whereTxt)} a encher a agenda com reservas online 24 horas por dia, sem pagar comissões por cliente.`}</p>
-            <p style="margin-top:16px;"><a href="https://www.glamzo.pt/partner/signup" style="display:inline-block;padding:12px 22px;background:#7e22ce;color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">Começar 1º Mês Grátis</a> &nbsp; <a href="https://www.glamzo.pt/calculadora-comissoes-salao" style="font-weight:600;">Calcular quanto poupa em comissões &rarr;</a></p>
+            <p style="font-weight:700;color:#7e22ce;margin-bottom:8px;">${copy.banner}</p>
+            <p style="color:#334155;line-height:1.65;">${escapeHtml(copy.intro)}</p>
+            <p style="margin-top:16px;"><a href="https://www.glamzo.pt${prefix}/partner/signup" style="display:inline-block;padding:12px 22px;background:#7e22ce;color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">${escapeHtml(copy.ctaStart)}</a> &nbsp; <a href="https://www.glamzo.pt${prefix}/calculadora-comissoes-salao" style="font-weight:600;">${escapeHtml(copy.ctaCalc)} &rarr;</a></p>
           </section>
           <section style="margin-top:28px;">
-            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">Tudo incluído na sua conta Glamzo PRO</h2>
+            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">${escapeHtml(copy.secTitle)}</h2>
             <ul style="line-height:1.8;color:#334155;padding-left:20px;">
-              <li><strong>Agenda Online 24/7 com Link de Bio:</strong> Os clientes marcam pelo Instagram, WhatsApp ou Google sem telefonemas a interromper o atendimento.</li>
-              <li><strong>Lembretes Automáticos por SMS e E-mail:</strong> Reduza faltas (no-shows) e confirmações manuais de véspera.</li>
-              <li><strong>Pagamentos & Sinais Antecipados (MB WAY e Cartão):</strong> Proteja serviços longos e receba pagamentos presenciais via Tap-to-Pay no telemóvel.</li>
-              <li><strong>Gestão de Equipa e Comissões:</strong> Acessos individuais para cada colaborador e relatórios financeiros claros num clique.</li>
-              <li><strong>Ficha Pública Indexada no Google:</strong> Apareça nas pesquisas locais por cidade e categoria sem custos extra de publicidade.</li>
+              ${copy.bullets.map(([bTitle, bDesc]) => `<li><strong>${escapeHtml(bTitle)}</strong> ${escapeHtml(bDesc)}</li>`).join("")}
             </ul>
           </section>
           <section style="margin-top:28px;">
-            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">Perguntas Frequentes</h2>
-            ${faqItems.map((f) => `<div style="margin-bottom:14px;"><h3 style="font-size:1.05rem;font-weight:700;margin:0 0 4px;">${escapeHtml(f.q)}</h3><p style="margin:0;color:#475569;line-height:1.6;">${escapeHtml(f.a)}</p></div>`).join("")}
+            <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:12px;">${escapeHtml(copy.faqTitle)}</h2>
+            ${copy.faqs.map((f) => `<div style="margin-bottom:14px;"><h3 style="font-size:1.05rem;font-weight:700;margin:0 0 4px;">${escapeHtml(f.q)}</h3><p style="margin:0;color:#475569;line-height:1.6;">${escapeHtml(f.a)}</p></div>`).join("")}
           </section>
-          <nav aria-label="Links relacionados" style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;font-size:0.9rem;line-height:1.8;">
-            <p><strong>Por Cidade:</strong> ${cityLinksHtml}</p>
-            <p><strong>Por Especialidade:</strong> ${nicheLinksHtml}</p>
-            <p><strong>Comparativos:</strong> ${compLinksHtml}</p>
-            <p><a href="https://www.glamzo.pt/recursos/blog">Blog & Guias para Salões</a> &bull; <a href="https://www.glamzo.pt/explore">Explorar Lojas Ativas</a></p>
+          <nav aria-label="Links" style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;font-size:0.9rem;line-height:1.8;">
+            <p><strong>Cities:</strong> ${cityLinksHtml}</p>
+            <p><strong>Specialties:</strong> ${nicheLinksHtml}</p>
+            <p><strong>Compare:</strong> ${compLinksHtml}</p>
+            <p><a href="https://www.glamzo.pt/recursos/blog">Blog Glamzo PRO</a> &bull; <a href="https://www.glamzo.pt${prefix}/explore">Explore</a></p>
           </nav>
         `;
         return { html, faqSchema };
@@ -4256,13 +4424,23 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               const canonicalStorePath =
                 currentLang === "pt" ? `/${business.slug}` : `/${currentLang}/${business.slug}`;
               const canonicalStoreUrl = `https://www.glamzo.pt/${business.slug}`;
-              const cityLabel = business.city || "Portugal";
-              const catLabel = business.category || "Salão de Beleza";
-              const title = `${business.name} — ${catLabel} em ${cityLabel} | Reservar na Glamzo`;
+              const cityLabel = business.city || business.country || "Worldwide";
+              const catLabel = business.category || "Beauty Salon";
+              const storeVerbMap: Record<string, { titleSuffix: string; descFallback: string }> = {
+                pt: { titleSuffix: `em ${cityLabel} | Reservar na Glamzo`, descFallback: `Marque online em ${business.name} (${cityLabel}). Veja serviços, preços, horários e disponibilidade em tempo real na Glamzo.` },
+                en: { titleSuffix: `in ${cityLabel} | Book on Glamzo`, descFallback: `Book online at ${business.name} (${cityLabel}). View services, prices, hours and real-time availability on Glamzo.` },
+                es: { titleSuffix: `en ${cityLabel} | Reservar en Glamzo`, descFallback: `Reserva online en ${business.name} (${cityLabel}). Consulta servicios, precios y disponibilidad en tiempo real en Glamzo.` },
+                fr: { titleSuffix: `à ${cityLabel} | Réserver sur Glamzo`, descFallback: `Réservez en ligne chez ${business.name} (${cityLabel}). Services, tarifs et disponibilités en temps réel sur Glamzo.` },
+                de: { titleSuffix: `in ${cityLabel} | Auf Glamzo buchen`, descFallback: `Online-Termine bei ${business.name} (${cityLabel}) buchen. Leistungen, Preise und freie Zeiten auf Glamzo.` },
+                nl: { titleSuffix: `in ${cityLabel} | Boek op Glamzo`, descFallback: `Boek online bij ${business.name} (${cityLabel}). Bekijk behandelingen, prijzen en directe beschikbaarheid op Glamzo.` },
+                it: { titleSuffix: `a ${cityLabel} | Prenota su Glamzo`, descFallback: `Prenota online da ${business.name} (${cityLabel}). Servizi, prezzi e disponibilità in tempo reale su Glamzo.` }
+              };
+              const sv = storeVerbMap[currentLang] || storeVerbMap.en;
+              const title = `${business.name} — ${catLabel} ${sv.titleSuffix}`;
               const desc =
                 business.description && String(business.description).trim().length > 20
-                  ? `${String(business.description).trim().slice(0, 145)} — Marque online na Glamzo.`
-                  : `Marque online em ${business.name} (${cityLabel}). Veja serviços, preços, horários e disponibilidade em tempo real na Glamzo.`;
+                  ? `${String(business.description).trim().slice(0, 145)} — Glamzo`
+                  : sv.descFallback;
               const img = business.cover_url || business.logo_url || "https://www.glamzo.pt/favicon-v2.svg";
               const reviewCount = Number(business.reviews_count || 0);
               const ratingValue = Number(business.rating || 0);
@@ -4545,13 +4723,14 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
                 "itemListElement": itemList
               });
             }
+            const langPrefix = currentLang === "pt" ? "" : `/${currentLang}`;
             customBodyHtml = `
-              <p style="margin-top:16px;"><a href="https://www.glamzo.pt/explore">Explorar Todos os Salões</a> &bull; <a href="https://www.glamzo.pt/partner">Sou Dono de Salão (1º Mês Grátis)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog Glamzo PRO</a></p>
-              <nav aria-label="Categorias e Cidades" style="margin-top:20px;line-height:1.9;">
-                <p><strong>Categorias:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
-                <p><strong>Cidades:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">Salões em ${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
+              <p style="margin-top:16px;"><a href="https://www.glamzo.pt${langPrefix}/explore">Explore</a> &bull; <a href="https://www.glamzo.pt${langPrefix}/partner">Glamzo PRO (1st Month Free)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog</a></p>
+              <nav aria-label="Categories and Cities" style="margin-top:20px;line-height:1.9;">
+                <p><strong>Categories:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
+                <p><strong>Cities:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
               </nav>
-              ${renderBusinessesGridHtml(dir.businesses, dir.minPriceMap)}
+              ${renderBusinessesGridHtml(dir.businesses, dir.minPriceMap, currentLang)}
             `;
           } else if (basePath.startsWith("/software-para/") || basePath.startsWith("/software-saloes/")) {
             const isCityGeneric = basePath.startsWith("/software-saloes/");
@@ -4577,6 +4756,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
             const b2b = buildB2bRichContent({
               h1: customH1,
               desc: customDesc,
+              lang: currentLang,
               cityLabel,
               nicheLabel: isCityGeneric ? "salões de beleza e barbearias" : nicheInfo.h1.replace("Software de ", "").replace("Software para ", "")
             });
@@ -4694,12 +4874,15 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
             } else if (region.includes("angola")) {
               customTitle = "Software para Salões de Beleza em Angola | Glamzo PRO";
               customDesc = "Sistema de agendamento online líder para salões e barbearias em Angola. Sem comissões e com marcações 24/7.";
-            } else {
+            } else if (region.includes("portugal")) {
               customTitle = "Software para Salões de Beleza e Cabeleireiros em Portugal | Glamzo PRO";
               customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros em Portugal. 0% comissões e 1º mês grátis.";
+            } else {
+              customTitle = "Salon Management & Booking Software Worldwide | Glamzo PRO";
+              customDesc = "Complete management and online booking software for beauty salons, barbershops and clinics. 0% commission and 1st month free.";
             }
             customH1 = customTitle.replace(" | Glamzo PRO", "");
-            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, lang: currentLang });
             customBodyHtml = b2b.html;
             customSchema = {
               "@context": "https://schema.org",
@@ -4757,7 +4940,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
             customTitle = sgSeo.title;
             customDesc = sgSeo.desc;
             customH1 = sgSeo.h1;
-            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, lang: currentLang });
             customBodyHtml = b2b.html;
           } else if (basePath.startsWith("/partner")) {
             const partnerSeoByLang: Record<string, { title: string; desc: string }> = {
@@ -4794,7 +4977,7 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               customDesc = "Software de gestão completo para salões de beleza, cabeleireiros e barbeiros. 1º mês grátis, depois 4,99€/mês sem comissões.";
             }
             customH1 = customTitle.replace(" | Glamzo PRO", "");
-            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, lang: currentLang });
             customBodyHtml = b2b.html;
             customSchema = {
               "@context": "https://schema.org",
@@ -4811,18 +4994,28 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               ]
             };
           } else if (basePath === "/calculadora-comissoes-salao" || basePath.startsWith("/calculadora-lucro")) {
-            customTitle = "Calculadora de Comissões para Salões de Beleza | Glamzo PRO";
-            customDesc = "Descubra quanto dinheiro está a perder em comissões para outras plataformas e quanto pode poupar com a Glamzo PRO (0% comissões).";
-            customH1 = "Calculadora de Comissões para Salões de Beleza";
-            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc });
+            const calcSeoByLang: Record<string, { title: string; desc: string; h1: string }> = {
+              pt: { title: "Calculadora de Comissões para Salões de Beleza | Glamzo PRO", desc: "Descubra quanto dinheiro está a perder em comissões e quanto pode poupar com a Glamzo PRO (0% comissões).", h1: "Calculadora de Comissões para Salões de Beleza" },
+              en: { title: "Salon Commission Savings Calculator | Glamzo PRO", desc: "See how much you lose to marketplace commissions and how much you save with Glamzo PRO (0% commission).", h1: "Salon Commission Savings Calculator" },
+              es: { title: "Calculadora de Comisiones para Salones | Glamzo PRO", desc: "Descubre cuánto pierdes en comisiones y cuánto ahorras con Glamzo PRO (0% comisiones).", h1: "Calculadora de Comisiones para Salones" },
+              fr: { title: "Calculateur de Commissions pour Salons | Glamzo PRO", desc: "Calculez vos économies en passant à Glamzo PRO avec 0% de commission sur vos réservations.", h1: "Calculateur de Commissions pour Salons" },
+              de: { title: "Provisionsrechner für Friseursalons | Glamzo PRO", desc: "Berechnen Sie, wie viel Provision Sie mit Glamzo PRO (0% Provision) jeden Monat sparen.", h1: "Provisionsrechner für Friseursalons" },
+              nl: { title: "Commissiecalculator voor Salons | Glamzo PRO", desc: "Bereken hoeveel u bespaart met Glamzo PRO (0% boekingscommissie).", h1: "Commissiecalculator voor Salons" },
+              it: { title: "Calcolatore Commissioni per Saloni | Glamzo PRO", desc: "Scopri quanto risparmi ogni mese passando a Glamzo PRO (0% commissioni).", h1: "Calcolatore Commissioni per Saloni" }
+            };
+            const cSeo = calcSeoByLang[currentLang] || calcSeoByLang.en;
+            customTitle = cSeo.title;
+            customDesc = cSeo.desc;
+            customH1 = cSeo.h1;
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, lang: currentLang });
             customBodyHtml = b2b.html;
           } else if (basePath.startsWith("/alternativa-")) {
             const competitor = basePath.replace("/alternativa-", "");
             const compName = competitor.charAt(0).toUpperCase() + competitor.slice(1);
-            customTitle = `Melhor Alternativa à ${compName} em Portugal | Glamzo PRO`;
-            customDesc = `Cansado das comissões da ${compName}? Mude para a Glamzo PRO, o software de salões com 0% de comissões e 1º mês grátis.`;
+            customTitle = `Melhor Alternativa à ${compName} (0% Comissões) | Glamzo PRO`;
+            customDesc = `Cansado das comissões da ${compName}? Mude para a Glamzo PRO, o software global para salões com 0% de comissões e 1º mês grátis.`;
             customH1 = `Alternativa à ${compName} para Salões de Beleza`;
-            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, competitorName: compName });
+            const b2b = buildB2bRichContent({ h1: customH1, desc: customDesc, lang: currentLang, competitorName: compName });
             customBodyHtml = b2b.html;
             customSchema = {
               "@context": "https://schema.org",
@@ -4919,8 +5112,8 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               catSlugParam = baseParts[1] || "cabeleireiro";
               const catName = categoryLabelsMap[catSlugParam] || formatCityName(catSlugParam);
               customTitle = `${catName} — Melhores Salões e Marcações Online | Glamzo`;
-              customDesc = `Descubra e marque online os melhores espaços de ${catName} em Portugal com disponibilidade imediata na Glamzo.`;
-              customH1 = `${catName} em Portugal — Marque Online`;
+              customDesc = `Descubra e marque online os melhores espaços de ${catName} com disponibilidade imediata na Glamzo.`;
+              customH1 = `${catName} — Marque Online na Glamzo`;
               filtered = filtered.filter((b: any) => matchBusinessCategory(b, catSlugParam!));
             } else if (basePath.startsWith("/explore/")) {
               citySlugParam = baseParts[1] || "lisboa";
@@ -5004,35 +5197,56 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
               ]
             };
 
+            const langPrefix = currentLang === "pt" ? "" : `/${currentLang}`;
             customBodyHtml = `
               <nav aria-label="Filtros do Diretório" style="margin-top:16px;line-height:1.9;">
-                <p><strong>Categorias:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
-                <p><strong>Cidades:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
-                ${citySlugParam ? `<p><a href="https://www.glamzo.pt/software-saloes/${escapeHtml(citySlugParam)}">Tem um salão em ${escapeHtml(formatCityName(citySlugParam))}? Registe na Glamzo PRO (1º Mês Grátis) &rarr;</a></p>` : `<p><a href="https://www.glamzo.pt/partner">Tem um salão? Registe o seu espaço na Glamzo PRO &rarr;</a></p>`}
+                <p><strong>Categories:</strong> ${Object.entries(categoryLabelsMap).map(([slug, label]) => `<a href="https://www.glamzo.pt/categoria/${slug}" style="margin-right:12px;">${escapeHtml(label)}</a>`).join("")}</p>
+                <p><strong>Cities:</strong> ${topCitiesList.map((c) => `<a href="https://www.glamzo.pt/explore/${c}" style="margin-right:12px;">${escapeHtml(formatCityName(c))}</a>`).join("")}</p>
+                ${citySlugParam ? `<p><a href="https://www.glamzo.pt/software-saloes/${escapeHtml(citySlugParam)}">Glamzo PRO ${escapeHtml(formatCityName(citySlugParam))} (1st Month Free) &rarr;</a></p>` : `<p><a href="https://www.glamzo.pt${langPrefix}/partner">Glamzo PRO (1st Month Free) &rarr;</a></p>`}
               </nav>
-              ${renderBusinessesGridHtml(displayList, dir.minPriceMap)}
+              ${renderBusinessesGridHtml(displayList, dir.minPriceMap, currentLang)}
               <section style="margin-top:32px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;">
-                <h2 style="font-size:1.35rem;font-weight:800;margin:0 0 10px;">Marcações online 24/7 sem telefonemas</h2>
-                <p style="color:#475569;line-height:1.65;margin:0 0 12px;">Na Glamzo encontra cabeleireiros, barbearias, clínicas de estética, manicures, massagens e spas com agenda digital em tempo real. Compare serviços, preços e horários disponíveis e reserve em segundos.</p>
-                <p style="color:#475569;line-height:1.65;margin:0;">É profissional ou dono de espaço? <a href="https://www.glamzo.pt/partner/signup" style="color:#7e22ce;font-weight:700;">Ative a sua loja grátis durante 30 dias</a> (depois 4,99€/mês, 0% comissões) e apareça nas pesquisas da sua cidade.</p>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0 0 10px;">24/7 Online Beauty & Wellness Bookings</h2>
+                <p style="color:#475569;line-height:1.65;margin:0 0 12px;">${escapeHtml(customDesc)}</p>
+                <p style="color:#475569;line-height:1.65;margin:0;"><a href="https://www.glamzo.pt${langPrefix}/partner/signup" style="color:#7e22ce;font-weight:700;">Glamzo PRO — 1st Month Free (€4.99/mo, 0% commission) &rarr;</a></p>
               </section>
             `;
           } else if (basePath === "/sobre-nos") {
-            customTitle = "Sobre Nós | Glamzo Portugal";
-            customDesc = "Conheça a missão da Glamzo: ligar clientes aos melhores profissionais de beleza e capacitar salões com software sem comissões.";
-            customH1 = "Sobre a Glamzo";
+            const aboutSeo: Record<string, { t: string; d: string; h: string }> = {
+              pt: { t: "Sobre Nós | Glamzo", d: "Conheça a missão global da Glamzo: ligar clientes aos melhores profissionais de beleza e capacitar salões sem comissões.", h: "Sobre a Glamzo" },
+              en: { t: "About Us | Glamzo", d: "Discover Glamzo's global mission: connecting clients with top beauty salons and empowering professionals with 0% commission software.", h: "About Glamzo" },
+              es: { t: "Sobre Nosotros | Glamzo", d: "Conoce la misión global de Glamzo: conectar clientes con los mejores salones sin comisiones.", h: "Sobre Glamzo" },
+              fr: { t: "À Propos | Glamzo", d: "Découvrez la mission mondiale de Glamzo : connecter clients et salons sans commission.", h: "À Propos de Glamzo" },
+              de: { t: "Über Uns | Glamzo", d: "Erfahren Sie mehr über Glamzo: weltweit Beauty-Termine buchen und Salon-Software mit 0% Provision.", h: "Über Glamzo" },
+              nl: { t: "Over Ons | Glamzo", d: "Ontdek Glamzo: wereldwijd beauty-afspraken en salonsoftware met 0% commissie.", h: "Over Glamzo" },
+              it: { t: "Chi Siamo | Glamzo", d: "Scopri Glamzo: prenotazioni beauty internazionali e gestionale per saloni con 0% commissioni.", h: "Chi Siamo — Glamzo" }
+            };
+            const aSeo = aboutSeo[currentLang] || aboutSeo.en;
+            customTitle = aSeo.t;
+            customDesc = aSeo.d;
+            customH1 = aSeo.h;
           } else if (basePath === "/contactos") {
-            customTitle = "Contactos & Suporte | Glamzo";
-            customDesc = "Fale com a equipa Glamzo em Portugal. Suporte dedicado para clientes e salões parceiros.";
-            customH1 = "Contactos Glamzo";
+            const contactSeo: Record<string, { t: string; d: string; h: string }> = {
+              pt: { t: "Contactos & Suporte | Glamzo", d: "Fale com a equipa internacional Glamzo. Suporte dedicado para clientes e salões parceiros.", h: "Contactos Glamzo" },
+              en: { t: "Contact & Support | Glamzo", d: "Contact the global Glamzo support team. Dedicated assistance for clients and partner salons.", h: "Contact Glamzo" },
+              es: { t: "Contacto y Soporte | Glamzo", d: "Contacta con el equipo global de Glamzo. Soporte para clientes y salones.", h: "Contacto Glamzo" },
+              fr: { t: "Contact & Support | Glamzo", d: "Contactez l'équipe internationale Glamzo. Assistance dédiée aux clients et salons.", h: "Contacter Glamzo" },
+              de: { t: "Kontakt & Support | Glamzo", d: "Kontaktieren Sie das internationale Glamzo-Team für Salons und Kunden.", h: "Kontakt Glamzo" },
+              nl: { t: "Contact & Support | Glamzo", d: "Neem contact op met het internationale Glamzo-team voor salons en klanten.", h: "Contact Glamzo" },
+              it: { t: "Contatti & Supporto | Glamzo", d: "Contatta il team internazionale Glamzo. Assistenza dedicata per clienti e saloni.", h: "Contatti Glamzo" }
+            };
+            const cSeo = contactSeo[currentLang] || contactSeo.en;
+            customTitle = cSeo.t;
+            customDesc = cSeo.d;
+            customH1 = cSeo.h;
           } else if (basePath === "/faq-cliente") {
-            customTitle = "Perguntas Frequentes para Clientes | Glamzo";
+            customTitle = "FAQ | Glamzo";
             customDesc = "Respostas rápidas sobre como agendar serviços, pagamentos, cancelamentos e avaliações na Glamzo.";
-            customH1 = "Perguntas Frequentes — Clientes";
+            customH1 = "FAQ — Clients";
           } else if (basePath === "/faq-parceiro") {
-            customTitle = "Perguntas Frequentes para Parceiros | Glamzo PRO";
-            customDesc = "Tudo sobre como aderir à Glamzo PRO, 1º mês grátis, planos, Tap-to-Pay e 0% comissões.";
-            customH1 = "Perguntas Frequentes — Parceiros";
+            customTitle = "Partner FAQ | Glamzo PRO";
+            customDesc = "Everything about joining Glamzo PRO: 1st month free, €4.99/mo, Tap-to-Pay and 0% booking commission worldwide.";
+            customH1 = "Partner FAQ — Glamzo PRO";
           } else if (basePath === "/termos-e-condicoes") {
             customTitle = "Termos e Condições | Glamzo";
             customDesc = "Consulte os Termos e Condições de utilização da plataforma Glamzo.";
@@ -5043,12 +5257,13 @@ Glamzo é a plataforma líder em agendamentos de beleza e bem-estar online em Po
             customH1 = "Política de Privacidade";
           }
 
+          const navLangPrefix = currentLang === "pt" ? "" : `/${currentLang}`;
           const ssrRootHtml = isPrivateRoute
             ? `<main style="max-width:640px;margin:0 auto;padding:140px 24px;font-family:system-ui,-apple-system,sans-serif;"><h1>${escapeHtml(customH1)}</h1></main>`
             : `<main style="max-width:1120px;margin:0 auto;padding:120px 24px 64px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
                 <h1 style="font-size:2.5rem;font-weight:800;margin-bottom:12px;">${escapeHtml(customH1)}</h1>
                 <p style="font-size:1.125rem;color:#475569;line-height:1.6;">${escapeHtml(customDesc)}</p>
-                ${customBodyHtml || `<p style="margin-top:20px;"><a href="https://www.glamzo.pt/explore">Explorar Salões</a> &bull; <a href="https://www.glamzo.pt/partner">Software para Salões (Glamzo PRO)</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog</a></p>`}
+                ${customBodyHtml || `<p style="margin-top:20px;"><a href="https://www.glamzo.pt${navLangPrefix}/explore">Explore</a> &bull; <a href="https://www.glamzo.pt${navLangPrefix}/partner">Glamzo PRO</a> &bull; <a href="https://www.glamzo.pt/recursos/blog">Blog</a></p>`}
               </main>`;
 
           const rendered = renderSeoHtml({

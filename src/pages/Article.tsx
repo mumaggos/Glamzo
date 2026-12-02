@@ -1,12 +1,28 @@
 import React, { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import SeoHead from '../components/SeoHead';
 import { blogPosts } from '../data/blogPosts';
 import { ArrowLeft, ArrowRight, Calendar, User } from 'lucide-react';
 import { LocalizedLink } from '../components/LocalizedLink';
 
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  nl: 'nl-NL',
+  it: 'it-IT',
+};
+
 export default function Article() {
   const { slug } = useParams<{ slug: string }>();
+  const { t, i18n } = useTranslation();
+  const activeLang = (i18n.language || 'pt').split('-')[0].toLowerCase();
+  const langPrefix = activeLang === 'pt' ? '' : `/${activeLang}`;
+  const dateLocale = DATE_LOCALES[activeLang] || 'en-US';
+
   const post = blogPosts.find((p) => p.slug === slug);
 
   useEffect(() => {
@@ -17,9 +33,10 @@ export default function Article() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-neutral-50 text-center px-4">
         <div>
-          <h1 className="text-3xl font-bold mb-4">Artigo não encontrado</h1>
+          <h1 className="text-3xl font-bold mb-4">{t('blog.notFoundTitle')}</h1>
+          <p className="text-neutral-600 mb-6">{t('blog.notFoundDesc')}</p>
           <LocalizedLink to="/recursos/blog" className="text-black font-semibold hover:underline">
-            Voltar ao Blog
+            {t('blog.backToBlog')}
           </LocalizedLink>
         </div>
       </div>
@@ -27,6 +44,7 @@ export default function Article() {
   }
 
   const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
+  const articleUrl = `https://www.glamzo.pt${langPrefix}/recursos/blog/${post.slug}`;
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -51,14 +69,14 @@ export default function Article() {
         },
         "datePublished": post.date,
         "dateModified": post.date,
-        "mainEntityOfPage": `https://www.glamzo.pt/recursos/blog/${post.slug}`
+        "mainEntityOfPage": articleUrl
       },
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": "https://www.glamzo.pt/" },
-          { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://www.glamzo.pt/recursos/blog" },
-          { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://www.glamzo.pt/recursos/blog/${post.slug}` }
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": `https://www.glamzo.pt${langPrefix || '/'}` },
+          { "@type": "ListItem", "position": 2, "name": t('blog.title'), "item": `https://www.glamzo.pt${langPrefix}/recursos/blog` },
+          { "@type": "ListItem", "position": 3, "name": post.title, "item": articleUrl }
         ]
       }
     ]
@@ -67,9 +85,10 @@ export default function Article() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <SeoHead
-        title={`${post.title} | Blog Glamzo PRO`}
+        title={`${post.title} | ${t('blog.schemaName')}`}
         description={post.excerpt}
         image={post.imageUrl}
+        url={articleUrl}
         schema={articleSchema}
       />
 
@@ -80,7 +99,7 @@ export default function Article() {
             className="inline-flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-black mb-8 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Voltar ao Blog
+            {t('blog.backToBlog')}
           </LocalizedLink>
 
           <header className="mb-10 text-center">
@@ -98,7 +117,7 @@ export default function Article() {
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4" />
                 <span>
-                  {new Date(post.date).toLocaleDateString('pt-PT', {
+                  {new Date(post.date).toLocaleDateString(dateLocale, {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric'
@@ -123,22 +142,22 @@ export default function Article() {
 
           <div className="mt-16 pt-10 border-t border-neutral-200">
             <div className="bg-slate-900 text-white rounded-2xl p-8 text-center">
-              <h2 className="text-2xl font-bold mb-3">Pronto para digitalizar o seu salão sem comissões?</h2>
+              <h2 className="text-2xl font-bold mb-3">{t('blog.articleBottomTitle')}</h2>
               <p className="text-slate-300 mb-6">
-                Crie a página do seu espaço na Glamzo PRO com 1º mês grátis (depois 4,99€/mês, cancele quando quiser).
+                {t('blog.articleBottomDesc')}
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-3">
                 <LocalizedLink
                   to="/partner/signup"
                   className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold rounded-xl text-slate-900 bg-white hover:bg-neutral-100 transition-colors"
                 >
-                  Começar 1º Mês Grátis
+                  {t('blog.ctaBtn')}
                 </LocalizedLink>
                 <LocalizedLink
                   to="/partner"
                   className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold rounded-xl border border-white/20 text-white hover:bg-white/10 transition-colors"
                 >
-                  Ver Funcionalidades
+                  {t('blog.articleFeaturesBtn')}
                 </LocalizedLink>
               </div>
             </div>
@@ -146,7 +165,7 @@ export default function Article() {
 
           {/* Related Articles for Internal SEO Link Graph */}
           <div className="mt-14 pt-10 border-t border-neutral-200">
-            <h3 className="text-lg font-black text-neutral-900 mb-6">Mais guias para donos de salões</h3>
+            <h3 className="text-lg font-black text-neutral-900 mb-6">{t('blog.moreGuidesTitle')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {relatedPosts.map((rel) => (
                 <LocalizedLink
@@ -159,7 +178,7 @@ export default function Article() {
                     <div className="text-sm font-bold text-neutral-900 line-clamp-2 mb-3">{rel.title}</div>
                   </div>
                   <span className="text-xs font-semibold text-neutral-700 inline-flex items-center gap-1">
-                    Ler guia <ArrowRight className="w-3.5 h-3.5" />
+                    {t('blog.readGuide')} <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </LocalizedLink>
               ))}
@@ -170,3 +189,4 @@ export default function Article() {
     </div>
   );
 }
+

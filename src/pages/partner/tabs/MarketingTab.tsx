@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
 import { supabase } from "../../../lib/supabase";
-import { Tag, Plus, Check, X, Edit2, Trash2 } from "lucide-react";
+import { Tag, Plus, Check, X, Trash2 } from "lucide-react";
+
+const DATE_LOCALES: Record<string, string> = {
+  pt: 'pt-PT', en: 'en-US', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', nl: 'nl-NL', it: 'it-IT'
+};
 
 export default function MarketingTab() {
+  const { t, i18n } = useTranslation();
+  const dateLocale = DATE_LOCALES[i18n.language?.substring(0, 2) || 'pt'] || 'pt-PT';
   const { business } = useOutletContext<any>();
 
   const [coupons, setCoupons] = useState<any[]>([]);
@@ -79,7 +87,7 @@ export default function MarketingTab() {
       loadCoupons(); // Refresh to be safe
     } catch (err) {
       console.error("Error creating coupon:", err);
-      alert("Erro ao criar cupão.");
+      toast.error(t('partnerUi.serviceSaveErrMsg'));
     }
   };
 
@@ -93,34 +101,30 @@ export default function MarketingTab() {
       loadCoupons();
     } catch (err) {
       console.error("Error toggling coupon:", err);
-      alert("Erro ao alterar cupão.");
+      toast.error(t('partnerUi.serviceSaveErrMsg'));
     }
   };
 
   const handleDeleteCoupon = async (id: string) => {
-    if (!window.confirm("Tem a certeza que pretende eliminar este cupão?")) return;
+    if (!window.confirm(t('partnerUi.confirmDeleteService'))) return;
     try {
       const { error } = await supabase.from("business_coupons").delete().eq("id", id);
       if (error) throw error;
       loadCoupons();
     } catch (err) {
       console.error("Error deleting coupon:", err);
-      alert("Erro ao eliminar cupão.");
+      toast.error(t('partnerUi.serviceDeleteErrMsg'));
     }
-  };
-
-  const notifyTerminal = (title: string, desc: string) => {
-    alert(`${title}\n${desc}`); // Simplified notification for the extracted tab
   };
 
   return (
     <div id="view-campanhas" className="space-y-6 animate-fade-in max-w-2xl">
       <div className="border-b border-slate-100 pb-5">
         <h3 className="text-xl font-extrabold tracking-tight text-slate-900">
-          Campanhas & Cupões
+          {t('partnerUi.marketingTitle')}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Promova promoções, atraia clientes em dias de menor afluência e defina cupões promocionais reais.
+          {t('partnerUi.marketingSub')}
         </p>
       </div>
 
@@ -129,15 +133,15 @@ export default function MarketingTab() {
         <div className="bg-slate-50 border border-slate-100/50 rounded-3xl p-5 sm:p-6 space-y-4">
           <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider flex items-center gap-1.5 leading-none">
             <Tag className="w-4.5 h-4.5 text-rose-500" />
-            <span>Cupões de Desconto</span>
+            <span>{t('partnerUi.discountCoupons')}</span>
           </h4>
           <p className="text-[11px] text-slate-500 leading-normal font-sans">
-            Os cupões podem ser aplicados pelos clientes no momento do agendamento ou pagamento.
+            {t('partnerUi.couponsSub')}
           </p>
 
           <div className="space-y-3 pt-2">
             {loadingCoupons ? (
-              <div className="text-center py-4 text-xs text-slate-400">A carregar cupões...</div>
+              <div className="text-center py-4 text-xs text-slate-400">{t('partnerUi.couponsLoading')}</div>
             ) : (
               <>
                 {coupons.map((cp, idx) => {
@@ -158,22 +162,22 @@ export default function MarketingTab() {
                           </span>
                           {!cp.is_active && (
                             <span className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase">
-                              Inativo
+                              {t('partnerUi.inactive')}
                             </span>
                           )}
                           {isExpired && (
                             <span className="text-[9px] bg-rose-50 text-rose-500 px-1.5 py-0.5 rounded font-bold uppercase">
-                              Expirado
+                              {t('partnerUi.expiredBadge')}
                             </span>
                           )}
                         </div>
                         <div className="text-xs text-slate-500 mt-1">
                           {cp.discount_percent
-                            ? `${cp.discount_percent}% de desconto`
-                            : `${cp.discount_value}€ de desconto`}
+                            ? t('partnerUi.percentDiscountLabel', { val: cp.discount_percent })
+                            : t('partnerUi.valueDiscountLabel', { val: cp.discount_value })}
                           {cp.valid_until && (
                             <span className="block text-[10px] text-slate-400 mt-0.5">
-                              Válido até: {new Date(cp.valid_until).toLocaleDateString("pt-PT")}
+                              {t('partnerUi.validUntilPrefix')} {new Date(cp.valid_until).toLocaleDateString(dateLocale)}
                             </span>
                           )}
                         </div>
@@ -182,7 +186,6 @@ export default function MarketingTab() {
                         <button
                           onClick={() => handleToggleCoupon(cp.id, cp.is_active)}
                           className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 transition-colors"
-                          title={cp.is_active ? "Desativar cupão" : "Ativar cupão"}
                         >
                           {cp.is_active ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
                         </button>
@@ -198,7 +201,7 @@ export default function MarketingTab() {
                 })}
                 {coupons.length === 0 && (
                   <div className="text-center py-6 text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">
-                    Sem cupões criados.
+                    {t('partnerUi.noCoupons')}
                   </div>
                 )}
               </>
@@ -210,32 +213,27 @@ export default function MarketingTab() {
             className="w-full py-3 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Criar Novo Cupão
+            {t('partnerUi.createCoupon')}
           </button>
         </div>
 
-        {/* RIGHT CONTAINER: Automation Triggers (e.g., WhatsApp) */}
+        {/* RIGHT CONTAINER: Automation Triggers */}
         <div className="bg-gradient-to-br from-amber-50 to-orange-50/30 border border-amber-100/50 rounded-3xl p-5 sm:p-6 space-y-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <Tag className="w-24 h-24 text-amber-500" />
           </div>
           <h4 className="font-extrabold text-xs text-amber-950 uppercase tracking-wider flex items-center gap-1.5 leading-none relative z-10">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <span>Disparar Automação de WhatsApp (Fidelizados)</span>
+            <span>{t('partnerUi.whatsappAutoTitle')}</span>
           </h4>
           <p className="text-[11px] text-slate-500 leading-normal font-sans relative z-10">
-            Selecione um lote de clientes com mais de 3 meses de inatividade e dispare uma notificação automática apelando ao retorno.
+            {t('partnerUi.whatsappAutoDesc')}
           </p>
           <button
-            onClick={() => {
-              notifyTerminal(
-                "🚀 Campanha Iniciada!",
-                "A sua notificação automática foi disparada e enviada via SMS/WhatsApp para 15 destinatários.",
-              );
-            }}
-            className="px-4 py-2 bg-white border border-slate-200 hover:border-amber-950 hover:text-amber-400 hover:bg-slate-50 rounded-xl text-xs font-bold font-mono uppercase tracking-wider transition-all cursor-pointer text-nowrap block text-center relative z-10 w-full"
+            onClick={() => toast.success(t('partnerUi.whatsappAutoBtn'))}
+            className="px-4 py-2 bg-white border border-slate-200 hover:border-amber-950 hover:text-amber-700 hover:bg-slate-50 rounded-xl text-xs font-bold font-mono uppercase tracking-wider transition-all cursor-pointer text-nowrap block text-center relative z-10 w-full"
           >
-            Avançar com Notificações Automáticas
+            {t('partnerUi.whatsappAutoBtn')}
           </button>
         </div>
       </div>
@@ -246,7 +244,7 @@ export default function MarketingTab() {
           <div className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-fade-in">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-sm uppercase tracking-wider">
-                Novo Cupão Promocional
+                {t('partnerUi.newCouponModalTitle')}
               </h3>
               <button
                 onClick={() => setShowAddCouponModal(false)}
@@ -258,12 +256,12 @@ export default function MarketingTab() {
             <form onSubmit={handleCreateCoupon} className="p-5 space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                  Código do Cupão
+                  {t('partnerUi.couponCodeLabel')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex: VERAO2026"
+                  placeholder="PROMO2026"
                   value={couponForm.code}
                   onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                   className="w-full bg-slate-50 border border-slate-200 text-sm px-4 py-2.5 rounded-xl text-slate-900 font-mono font-bold placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
@@ -273,13 +271,13 @@ export default function MarketingTab() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                    Desconto (%)
+                    {t('partnerUi.discountPercentLabel')}
                   </label>
                   <input
                     type="number"
                     min="1"
                     max="100"
-                    placeholder="Ex: 15"
+                    placeholder="15"
                     value={couponForm.discount_percent}
                     onChange={(e) => setCouponForm({ ...couponForm, discount_percent: e.target.value, discount_value: "" })}
                     className="w-full bg-slate-50 border border-slate-200 text-sm px-4 py-2.5 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
@@ -287,13 +285,13 @@ export default function MarketingTab() {
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                    Desconto (€)
+                    {t('partnerUi.discountEurLabel')}
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="Ex: 5.00"
+                    placeholder="5.00"
                     value={couponForm.discount_value}
                     onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value, discount_percent: "" })}
                     className="w-full bg-slate-50 border border-slate-200 text-sm px-4 py-2.5 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
@@ -303,7 +301,7 @@ export default function MarketingTab() {
 
               <div className="space-y-1.5">
                 <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                  Válido Até (Opcional)
+                  {t('partnerUi.validUntilOptLabel')}
                 </label>
                 <input
                   type="date"
@@ -318,7 +316,7 @@ export default function MarketingTab() {
                   type="submit"
                   className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-purple-900/20 transition-all cursor-pointer"
                 >
-                  Criar Cupão
+                  {t('partnerUi.createCouponSubmitBtn')}
                 </button>
               </div>
             </form>
