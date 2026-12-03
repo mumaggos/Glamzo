@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 
 import Navbar from './components/Navbar';
+const GlobalPromoBar = lazyWithRetry(() => import('./components/GlobalPromoBar'));
 import { LocalizedLink } from './components/LocalizedLink';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
@@ -285,6 +286,9 @@ export default function App() {
           <ProfileCompletionGuard />
           <div id="glamzo-app-root" className="min-h-screen bg-[#fafbfc] text-slate-900 flex flex-col font-sans selection:bg-purple-200 selection:text-purple-900 relative overflow-x-clip">
             <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-purple-600 to-rose-450 z-50" />
+            <Suspense fallback={null}>
+              <GlobalPromoBar />
+            </Suspense>
             <Navbar />
             <main className="flex-1 w-full">
               <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#F8F9FC]"><div className="animate-spin w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full" /></div>}>

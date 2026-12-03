@@ -24,7 +24,7 @@ export interface CrawlerBotReport {
   urls: string[];
 }
 
-export const INDEXNOW_KEY = 'glamzo-indexnow-key-2026';
+export const INDEXNOW_KEY = 'glamzo9f4a2c8e1b7d3056a4c2e8f1b9d73056';
 export const SITE_HOST = 'www.glamzo.pt';
 export const BASE_URL = 'https://www.glamzo.pt';
 
@@ -34,6 +34,7 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/explore`,
   `${BASE_URL}/partner`,
   `${BASE_URL}/partner/signup`,
+  `${BASE_URL}/salon-booking-software`,
 
   // Nichos de Software para Salões e Barbearias (SEO de Alta Conversão)
   `${BASE_URL}/software-para/barbearias`,
@@ -47,11 +48,25 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/software-para/maquilhagem`,
   `${BASE_URL}/software-para/massagens`,
 
+  // B2B por Cidades Europeias
+  `${BASE_URL}/software-saloes/lisboa`,
+  `${BASE_URL}/software-saloes/porto`,
+  `${BASE_URL}/software-saloes/madrid`,
+  `${BASE_URL}/software-saloes/paris`,
+  `${BASE_URL}/software-saloes/berlin`,
+  `${BASE_URL}/software-saloes/amsterdam`,
+  `${BASE_URL}/software-saloes/bruxelles`,
+  `${BASE_URL}/software-saloes/antwerpen`,
+  `${BASE_URL}/software-saloes/milano`,
+  `${BASE_URL}/software-saloes/london`,
+
   // Páginas de Comparação contra Concorrentes (Comissões altas vs Glamzo)
   `${BASE_URL}/alternativa-treatwell`,
   `${BASE_URL}/alternativa-fresha`,
   `${BASE_URL}/alternativa-buk`,
   `${BASE_URL}/alternativa-phorest`,
+  `${BASE_URL}/alternativa-booksy`,
+  `${BASE_URL}/alternativa-planity`,
 
   // Calculadoras Gratuitas (Íman de Tráfego Orgânico)
   `${BASE_URL}/calculadora-comissoes-salao`,
@@ -64,6 +79,12 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/fr/partner`,
   `${BASE_URL}/es/partner`,
   `${BASE_URL}/en/partner`,
+  `${BASE_URL}/de/salon-booking-software`,
+  `${BASE_URL}/nl/salon-booking-software`,
+  `${BASE_URL}/it/salon-booking-software`,
+  `${BASE_URL}/fr/salon-booking-software`,
+  `${BASE_URL}/es/salon-booking-software`,
+  `${BASE_URL}/en/salon-booking-software`,
 
   // pSEO Internacional por Mercado / Moeda
   `${BASE_URL}/partner-local-software-saloes-portugal`,
@@ -75,14 +96,17 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/partner-local-software-peluquerias-espana`,
   `${BASE_URL}/partner-local-logiciel-salon-coiffure-france`,
   `${BASE_URL}/partner-local-gestionale-salone-italia`,
+  `${BASE_URL}/partner-local-salon-software-greece`,
   `${BASE_URL}/partner-local-software-saloes-brasil`,
   `${BASE_URL}/partner-local-software-saloes-angola`,
 
   // Categorias de Serviços
-  `${BASE_URL}/explore/cabelo-barbearia`,
-  `${BASE_URL}/explore/estetica`,
-  `${BASE_URL}/explore/nails-beauty`,
-  `${BASE_URL}/explore/wellness`
+  `${BASE_URL}/categoria/cabeleireiro`,
+  `${BASE_URL}/categoria/barbearia`,
+  `${BASE_URL}/categoria/nails`,
+  `${BASE_URL}/categoria/estetica`,
+  `${BASE_URL}/categoria/massagem`,
+  `${BASE_URL}/categoria/wellness`
 ];
 
 class SearchEngineCrawlerBotService {
@@ -169,7 +193,7 @@ class SearchEngineCrawlerBotService {
     const payload = {
       host: SITE_HOST,
       key: INDEXNOW_KEY,
-      keyLocation: `${BASE_URL}/${INDEXNOW_KEY}.txt`,
+      keyLocation: `${BASE_URL}/glamzo-indexnow-key.txt`,
       urlList: urls
     };
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
-import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, stripLangPrefix } from '../utils/languages';
+import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, getRegionalRouteDefaultLang, stripLangPrefix } from '../utils/languages';
 
 interface SeoHeadProps {
   title: string;
@@ -24,7 +24,8 @@ export default function SeoHead({ title, description, image, url, schema, noinde
   const ogUrl = url || `${domain}${normalizedPath}`;
   const ogImage = image || `${domain}/favicon-v2.svg`;
 
-  const currentLang = getLangFromPath(currentPath);
+  const pathLang = getLangFromPath(currentPath);
+  const currentLang = (pathLang === 'pt' && getRegionalRouteDefaultLang(currentPath)) || pathLang;
   const { htmlLang, ogLocale } = getLanguageMeta(currentLang);
 
   return (
@@ -63,6 +64,12 @@ export default function SeoHead({ title, description, image, url, schema, noinde
           links.push(<link key="en" rel="alternate" hrefLang="en" href={href} />);
           links.push(<link key="en-US" rel="alternate" hrefLang="en-US" href={href} />);
           links.push(<link key="en-GB" rel="alternate" hrefLang="en-GB" href={href} />);
+        } else if (lang === 'fr') {
+          links.push(<link key="fr" rel="alternate" hrefLang="fr" href={href} />);
+          links.push(<link key="fr-BE" rel="alternate" hrefLang="fr-BE" href={href} />);
+        } else if (lang === 'nl') {
+          links.push(<link key="nl" rel="alternate" hrefLang="nl" href={href} />);
+          links.push(<link key="nl-BE" rel="alternate" hrefLang="nl-BE" href={href} />);
         } else {
           links.push(<link key={lang} rel="alternate" hrefLang={lang} href={href} />);
         }

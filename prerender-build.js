@@ -162,6 +162,22 @@ function toSlug(str) {
       }
     }
   }
+  [
+    '/de/software-saloes/berlin',
+    '/nl/software-saloes/amsterdam',
+    '/nl/software-saloes/antwerpen',
+    '/fr/software-saloes/paris',
+    '/fr/software-saloes/bruxelles',
+    '/it/software-saloes/milano',
+    '/es/software-saloes/madrid',
+    '/en/software-saloes/london',
+    '/de/alternativa-treatwell',
+    '/nl/alternativa-treatwell',
+    '/en/alternativa-treatwell',
+    '/fr/alternativa-planity',
+    '/es/alternativa-treatwell',
+    '/it/alternativa-treatwell'
+  ].forEach((r) => routesSet.add(r));
   for (const slug of activeSlugs) {
     routesSet.add(`/${slug}`);
   }

@@ -255,7 +255,17 @@
     "changeEmail": "E-mail wijzigen",
     "resendCode": "Code opnieuw verzenden",
     "clientLoginPrompt": "Wilt u inloggen als klant?",
-    "clientLoginLink": "Naar klantlogin"
+    "clientLoginLink": "Naar klantlogin",
+    "seoTitle": "Partneraccount Aanmaken (1e Maand Gratis) | Glamzo PRO",
+    "seoDesc": "Registreer uw kapsalon, barbershop of schoonheidssalon bij Glamzo PRO. 24/7 online boeken, sms-herinneringen en 0% commissie.",
+    "errInvalidEmail": "Voer een geldig e-mailadres in.",
+    "errSendCode": "Er is een fout opgetreden bij het verzenden van de toegangscode.",
+    "codeSentSuccess": "Code verzonden! Controleer uw e-mail (ook de spammap).",
+    "errInvalidCodeLen": "De verificatiecode moet minimaal 6 cijfers bevatten.",
+    "errInvalidPassLen": "Het wachtwoord moet minimaal 6 tekens bevatten.",
+    "errInvalidCode": "De ingevoerde code is ongeldig of verlopen.",
+    "errLoginAfterVerify": "Inloggen mislukt na codeverificatie.",
+    "authSuccessRedirect": "Authenticatie bevestigd! Doorsturen..."
   },
   "partnerLoginContent": {
     "title": "Partnertoegang",

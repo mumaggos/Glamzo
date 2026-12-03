@@ -14,6 +14,7 @@ export function GlobalPromoBar() {
   // Exibir APENAS em páginas de parceiros e software B2B (SEO), nunca na homepage nem no fluxo de cliente
   const isPartnerOrB2bPage = 
     cleanPath.startsWith('/partner') || 
+    cleanPath.startsWith('/salon-booking-software') ||
     cleanPath.startsWith('/software-para') || 
     cleanPath.startsWith('/software-saloes') ||
     cleanPath.startsWith('/calculadora-') ||

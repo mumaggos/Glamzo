@@ -152,7 +152,17 @@
     "changeEmail": "Alterar E-mail",
     "resendCode": "Reenviar Código",
     "clientLoginPrompt": "Deseja aceder como cliente?",
-    "clientLoginLink": "Ir para Login Geral"
+    "clientLoginLink": "Ir para Login Geral",
+    "seoTitle": "Criar Conta de Parceiro (1º Mês Grátis) | Glamzo PRO",
+    "seoDesc": "Registe o seu salão, barbearia ou clínica na Glamzo PRO. Agenda online 24/7, lembretes SMS, pagamentos e 0% comissões.",
+    "errInvalidEmail": "Por favor, introduza um e-mail válido.",
+    "errSendCode": "Ocorreu um erro ao enviar o código de acesso.",
+    "codeSentSuccess": "Código enviado! Verifique o seu e-mail (e a pasta de Spam).",
+    "errInvalidCodeLen": "O código de verificação deve ter pelo menos 6 dígitos.",
+    "errInvalidPassLen": "A palavra-passe deve ter pelo menos 6 caracteres.",
+    "errInvalidCode": "O código inserido é inválido ou já expirou.",
+    "errLoginAfterVerify": "Falha ao iniciar sessão após verificação do código.",
+    "authSuccessRedirect": "Autenticação confirmada! A redirecionar..."
   },
   "partnerLoginContent": {
     "title": "Acesso de Parceiro",

@@ -51,3 +51,28 @@ export function getLanguageMeta(lang: string | undefined | null): LanguageOption
   const code = normalizeLangCode(lang);
   return LANGUAGE_OPTIONS.find((l) => l.code === code) || LANGUAGE_OPTIONS[0];
 }
+
+export const BOT_UA_REGEX = /bot|crawl|spider|slurp|bing|google|yandex|duckduck|baidu|applebot|headless|lighthouse|facebookexternalhit|facebot|whatsapp|instagram|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|chatgpt-user|oai-searchbot|claude-web|claudebot|perplexity|ahrefs|semrush|screaming|siteimprove|gtmetrix|pingdom|vercel|curl|wget/i;
+
+export function isCrawlerUserAgent(): boolean {
+  return typeof navigator !== 'undefined' && BOT_UA_REGEX.test(navigator.userAgent || '');
+}
+
+export function getRegionalRouteDefaultLang(pathname: string): SupportedLang | null {
+  const lower = (pathname || '').toLowerCase();
+  if (lower.includes('partner-local-salon-software-deutschland') || lower.includes('partner-local-salon-software-germany')) return 'de';
+  if (lower.includes('partner-local-salon-software-nederland') || lower.includes('partner-local-salon-software-netherlands') || lower.includes('partner-local-salon-software-belgie')) return 'nl';
+  if (lower.includes('partner-local-gestionale-salone-italia')) return 'it';
+  if (lower.includes('partner-local-logiciel-salon-coiffure-france')) return 'fr';
+  if (lower.includes('partner-local-software-peluquerias-espana')) return 'es';
+  if (
+    lower.includes('partner-local-salon-software-uk') ||
+    lower.includes('partner-local-salon-software-usa') ||
+    lower.includes('partner-local-salon-software-greece') ||
+    lower === '/salon-booking-software'
+  ) {
+    return 'en';
+  }
+  return null;
+}
+

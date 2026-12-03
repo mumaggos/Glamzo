@@ -1,12 +1,13 @@
 import { LocalizedLink } from '../components/LocalizedLink';
+import SeoHead from '../components/SeoHead';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import {  Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
 import { 
-  Building2, ArrowRight, ArrowLeft, Check, Sparkles, 
+  ArrowRight, ArrowLeft, Check, Sparkles, 
   Mail, Loader2, KeyRound, Star, Calendar, ShieldCheck
 } from 'lucide-react';
 
@@ -49,7 +50,7 @@ export default function PartnerSignup() {
   const handleSendOTP = async (e: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!email) {
-      setErrorMsg('Por favor, introduza um e-mail válido.');
+      setErrorMsg(t('partnerSignupContent.errInvalidEmail'));
       return;
     }
     setErrorMsg(null);
@@ -69,14 +70,14 @@ export default function PartnerSignup() {
       const resData = await response.json();
 
       if (!response.ok || resData.error) {
-        throw new Error(resData.error || 'Ocorreu um erro ao enviar o código de acesso.');
+        throw new Error(resData.error || t('partnerSignupContent.errSendCode'));
       }
 
       setStep(2);
-      setSuccessMsg('Código enviado! Verifique o seu e-mail (e a pasta de Spam).');
+      setSuccessMsg(t('partnerSignupContent.codeSentSuccess'));
     } catch (err: any) {
       console.error('OTP Send Error:', err);
-      setErrorMsg(err.message || 'Ocorreu um erro ao enviar o código de acesso.');
+      setErrorMsg(err.message || t('partnerSignupContent.errSendCode'));
     } finally {
       setLoading(false);
     }
@@ -85,11 +86,11 @@ export default function PartnerSignup() {
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!enteredCode || enteredCode.length < 6) {
-      setErrorMsg('O código de verificação deve ter pelo menos 6 dígitos.');
+      setErrorMsg(t('partnerSignupContent.errInvalidCodeLen'));
       return;
     }
     if (!password || password.length < 6) {
-      setErrorMsg('A palavra-passe deve ter pelo menos 6 caracteres.');
+      setErrorMsg(t('partnerSignupContent.errInvalidPassLen'));
       return;
     }
     
@@ -113,7 +114,7 @@ export default function PartnerSignup() {
       const resData = await response.json();
 
       if (!response.ok || resData.error) {
-        throw new Error(resData.error || 'O código inserido é inválido ou já expirou.');
+        throw new Error(resData.error || t('partnerSignupContent.errInvalidCode'));
       }
 
       const { email: verifiedEmail, password: tempPassword } = resData;
@@ -125,7 +126,7 @@ export default function PartnerSignup() {
       });
 
       if (signInError || !signInData.user) {
-        throw signInError || new Error('Falha ao iniciar sessão após verificação do código.');
+        throw signInError || new Error(t('partnerSignupContent.errLoginAfterVerify'));
       }
 
       const authUser = signInData.user;
@@ -137,7 +138,7 @@ export default function PartnerSignup() {
       localStorage.setItem(`local_role_${authUser.id}`, 'business');
 
       await refreshProfile();
-      setSuccessMsg('Autenticação confirmada! A redirecionar...');
+      setSuccessMsg(t('partnerSignupContent.authSuccessRedirect'));
       
       try {
         if (typeof window !== 'undefined' && (window as any).gtag) {
@@ -150,7 +151,7 @@ export default function PartnerSignup() {
       }, 1000);
     } catch (err: any) {
       console.error('OTP Verification Error:', err);
-      setErrorMsg(err.message || 'Ocorreu um erro ao confirmar a sua autenticação.');
+      setErrorMsg(err.message || t('partnerSignupContent.errInvalidCode'));
     } finally {
       setLoading(false);
     }
@@ -158,6 +159,10 @@ export default function PartnerSignup() {
 
   return (
     <div id="partner-signup-view" className="min-h-[calc(100vh-64px)] flex font-sans selection:bg-purple-200 selection:text-purple-900 bg-slate-50">
+      <SeoHead
+        title={t('partnerSignupContent.seoTitle')}
+        description={t('partnerSignupContent.seoDesc')}
+      />
       {/* Left Column: Visual/Promo Split Screen */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#120a21] via-[#1a0e30] to-[#241344] text-white p-12 flex-col justify-between relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(168,85,247,0.15),transparent_45%)]" />
@@ -168,10 +173,10 @@ export default function PartnerSignup() {
             <span>Glamzo Pro</span>
           </div>
           <h1 className="text-4xl font-extrabold tracking-tight mt-6 leading-tight max-w-md font-display uppercase">
-            Aumente a Faturação do Seu Salão<span className="text-purple-400 font-black">.</span>
+            {t('partnerSignupContent.heroTitle1')} <span className="text-purple-400 font-black">{t('partnerSignupContent.heroTitle2')}</span>.
           </h1>
           <p className="text-sm text-slate-300 mt-4 leading-relaxed max-w-sm">
-            Adira à maior rede de salões e estéticas de elite. Gira a sua agenda, atraia novos clientes e processe pagamentos com zero fricção.
+            {t('partnerSignupContent.subtitle')}
           </p>
         </div>
 
@@ -181,8 +186,8 @@ export default function PartnerSignup() {
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-white">Agenda Inteligente Sem Esforço</h4>
-              <p className="text-xs text-slate-300 mt-0.5">Automatize as suas marcações e elimine as faltas com SMS e e-mails automáticos.</p>
+              <h4 className="font-bold text-sm text-white">{t('partnerSignupContent.bullet1Title')}</h4>
+              <p className="text-xs text-slate-300 mt-0.5">{t('partnerSignupContent.bullet1Desc')}</p>
             </div>
           </div>
 
@@ -191,8 +196,8 @@ export default function PartnerSignup() {
               <Star className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-white">Visibilidade de Elite</h4>
-              <p className="text-xs text-slate-300 mt-0.5">Destaque-se nos motores de busca e receba avaliações verificadas de clientes reais.</p>
+              <h4 className="font-bold text-sm text-white">{t('partnerSignupContent.bullet2Title')}</h4>
+              <p className="text-xs text-slate-300 mt-0.5">{t('partnerSignupContent.bullet2Desc')}</p>
             </div>
           </div>
 
@@ -201,8 +206,8 @@ export default function PartnerSignup() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-white">Segurança nos Pagamentos</h4>
-              <p className="text-xs text-slate-300 mt-0.5">Receba depósitos seguros e garanta as suas receitas com taxas de reserva ou no-show.</p>
+              <h4 className="font-bold text-sm text-white">{t('partnerSignupContent.bullet3Title')}</h4>
+              <p className="text-xs text-slate-300 mt-0.5">{t('partnerSignupContent.bullet3Desc')}</p>
             </div>
           </div>
         </div>
@@ -242,7 +247,7 @@ export default function PartnerSignup() {
             <div className="space-y-6 text-center py-4 bg-slate-50 p-6 rounded-2xl border border-slate-100">
               <p className="text-sm font-bold text-slate-900">{t('partnerSignupContent.activeSessionTitle')}!</p>
               <p className="text-xs text-slate-600">
-                Está atualmente ligado como <span className="font-semibold text-purple-600">{profile?.full_name || user.email}</span>.
+                {t('partnerSignupContent.activeSessionDesc1')} <span className="font-semibold text-purple-600">{profile?.full_name || user.email}</span>{t('partnerSignupContent.activeSessionDesc2')}
               </p>
               
               <div className="flex flex-col gap-3">

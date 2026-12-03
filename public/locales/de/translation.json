@@ -255,7 +255,17 @@
     "changeEmail": "E-Mail ändern",
     "resendCode": "Code erneut senden",
     "clientLoginPrompt": "Möchten Sie sich als Kunde anmelden?",
-    "clientLoginLink": "Zum Kunden-Login"
+    "clientLoginLink": "Zum Kunden-Login",
+    "seoTitle": "Partner-Konto erstellen (1. Monat Gratis) | Glamzo PRO",
+    "seoDesc": "Registrieren Sie Ihren Salon, Barbershop oder Ihr Kosmetikstudio bei Glamzo PRO. Online-Termine 24/7, SMS-Erinnerungen und 0% Provision.",
+    "errInvalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+    "errSendCode": "Beim Senden des Zugangscodes ist ein Fehler aufgetreten.",
+    "codeSentSuccess": "Code gesendet! Prüfen Sie Ihr Postfach (auch den Spam-Ordner).",
+    "errInvalidCodeLen": "Der Bestätigungscode muss mindestens 6 Ziffern lang sein.",
+    "errInvalidPassLen": "Das Passwort muss mindestens 6 Zeichen lang sein.",
+    "errInvalidCode": "Der eingegebene Code ist ungültig oder abgelaufen.",
+    "errLoginAfterVerify": "Anmeldung nach Code-Bestätigung fehlgeschlagen.",
+    "authSuccessRedirect": "Authentifizierung bestätigt! Weiterleitung..."
   },
   "partnerLoginContent": {
     "title": "Partner-Login",
