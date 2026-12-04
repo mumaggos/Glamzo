@@ -109,10 +109,24 @@
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      (function() {
+        var savedConsent = null;
+        try { savedConsent = localStorage.getItem('glamzo_cookie_consent'); } catch (e) {}
+        var adState = savedConsent === 'all' ? 'granted' : 'denied';
+        var analyticsState = savedConsent === 'essential' ? 'denied' : 'granted';
+        gtag('consent', 'default', {
+          ad_storage: adState,
+          ad_user_data: adState,
+          ad_personalization: adState,
+          analytics_storage: analyticsState,
+          wait_for_update: 500
+        });
+        gtag('set', 'url_passthrough', true);
+      })();
       gtag('js', new Date());
 
       gtag('config', 'G-E31ZJPB2LM');
-      gtag('config', 'AW-18389804700');
+      gtag('config', 'AW-18389804700', { allow_enhanced_conversions: true });
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </head>

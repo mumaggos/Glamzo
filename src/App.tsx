@@ -11,7 +11,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 const SupabaseSetupHelper = lazyWithRetry(() => import('./components/SupabaseSetupHelper'));
 import GlobalImpersonationBanner from './components/GlobalImpersonationBanner';
 import { Toaster } from 'react-hot-toast';
-const LanguageUpdater = lazyWithRetry(() => import('./components/LanguageUpdater'));
+import LanguageUpdater from './components/LanguageUpdater';
 import { BrowserRouter, Routes, Route, useLocation, useParams, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './hooks/useAuth';

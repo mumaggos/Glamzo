@@ -241,7 +241,11 @@ function toSlug(str) {
             await page.setRequestInterception(true);
             page.on('request', (req) => {
               const type = req.resourceType();
-              if (['image', 'media', 'font'].includes(type)) {
+              const reqUrl = req.url();
+              if (
+                ['image', 'media', 'font'].includes(type) ||
+                /googletagmanager\.com|google-analytics\.com|analytics\.google\.com|googleadservices\.com|doubleclick\.net|google\.com\/ccm|connect\.facebook\.net/i.test(reqUrl)
+              ) {
                 req.abort();
               } else {
                 req.continue();
@@ -264,6 +268,7 @@ function toSlug(str) {
             let html = await page.content();
             html = html
               .replace(/<script[^>]+src=["']https:\/\/maps\.googleapis\.com\/[^"']*["'][^>]*>\s*<\/script>/gi, '')
+              .replace(/<script[^>]+src=["'][^"']*(?:doubleclick\.net|googleadservices\.com|google\.com\/ccm|localhost:3009)[^"']*["'][^>]*>\s*<\/script>/gi, '')
               .replace(/<style id="_goober">[\s\S]*?<\/style>/gi, '');
             const hasTitle = /<title[^>]*>[^<]+<\/title>/i.test(html);
             if (!hasTitle) {

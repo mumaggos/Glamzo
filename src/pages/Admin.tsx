@@ -17,13 +17,14 @@ import { MAIN_CATEGORIES } from '../utils/categoriesData';
 import { financeService } from '../utils/financeService';
 import GlamzoLogo from '../components/GlamzoLogo';
 import { sendAbandonedCartEmail } from '../utils/communicationHelper';
+import AdminVisitorAnalytics from '../components/AdminVisitorAnalytics';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
 import { 
   Shield, Users, Search, MessageSquare, RefreshCw, AlertTriangle, ArrowUpRight, Check, 
   ShieldAlert, Loader2, Landmark, HelpCircle, Tag, Smartphone, CheckCircle, 
   Trash2, Award, Coins, Scale, Briefcase, BarChart, Settings, Mail, BadgeAlert, Sparkles, Plus,
   X, Calendar, Clock, MapPin, Globe, ExternalLink, Menu, FileText, LogOut
-, CreditCard, ArrowRightLeft, Package, Bell } from 'lucide-react';
+, CreditCard, ArrowRightLeft, Package, Bell, Activity } from 'lucide-react';
 import { 
   BarChart as RBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart as RLineChart, Line, AreaChart, Area, PieChart, Pie, Cell, Legend
@@ -53,7 +54,13 @@ export default function Admin() {
 
   // Active sub-tab configuration
   const [selectedClient, setSelectedClient] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState<'users' | 'payouts' | 'support' | 'terminal' | 'analytics' | 'cms' | 'partners' | 'pages' | 'funnel' | 'club' | 'sales_teams'>('users');
+  const [activeTab, setActiveTab] = useState<'visitors' | 'users' | 'payouts' | 'support' | 'terminal' | 'analytics' | 'cms' | 'partners' | 'pages' | 'funnel' | 'club' | 'sales_teams'>('users');
+  const [visitorHeaderSummary, setVisitorHeaderSummary] = useState<{
+    onlineNow: number;
+    visitsToday: number;
+    uniqueVisitorsToday: number;
+    totalVisits: number;
+  } | null>(null);
 
   // Core database tables states
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
@@ -223,6 +230,30 @@ const [walletWithdrawals, setWalletWithdrawals] = useState<any[]>([]);
       fetchPlatformPages();
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSummary = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return;
+        const res = await fetch('/api/admin/visitor-summary', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!cancelled && typeof json?.visitsToday === 'number') {
+          setVisitorHeaderSummary(json);
+        }
+      } catch {}
+    };
+    loadSummary();
+    const timer = setInterval(loadSummary, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
   const handleSaveCmsCard = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1297,6 +1328,7 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
             {/* Scrolling Navigation Links */}
             <nav className="flex-1 space-y-1.5">
               {[
+                { id: 'visitors', label: 'Visitas & Jornadas', icon: Activity },
                 { id: 'users', label: 'Clientes Finais (CRM)', icon: Users },
                 
                 { id: 'funnel', label: 'Funil & Abandonos ⚠️', icon: BadgeAlert },
@@ -1380,6 +1412,7 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
           {/* Navigation Links inside admin sidebar */}
           <nav className="p-3.5 space-y-1.5">
             {[
+              { id: 'visitors', label: 'Visitas & Jornadas', icon: Activity },
               { id: 'users', label: 'Clientes Finais (CRM)', icon: Users },
               { id: 'funnel', label: 'Funil & Abandonos ⚠️', icon: BadgeAlert },
                 { id: 'sales_teams', label: 'Equipas de Vendas', icon: Briefcase },
@@ -1457,6 +1490,23 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
           </div>
           <div className="flex items-center gap-3">
             <button
+              type="button"
+              onClick={() => setActiveTab('visitors')}
+              title="Ver contador real de visitas e jornada detalhada"
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-700 transition-colors cursor-pointer tabular-nums"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  (visitorHeaderSummary?.onlineNow || 0) > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                }`}
+              />
+              <span>Online: {visitorHeaderSummary?.onlineNow ?? 0}</span>
+              <span className="text-slate-300">|</span>
+              <span>Hoje: {visitorHeaderSummary?.visitsToday ?? 0}</span>
+              <span className="hidden md:inline text-slate-300">|</span>
+              <span className="hidden md:inline text-slate-500">Total: {visitorHeaderSummary?.totalVisits ?? 0}</span>
+            </button>
+            <button
               onClick={() => setActiveTab("support")}
               className="relative p-2 text-slate-600 hover:text-slate-900 transition-colors"
             >
@@ -1499,6 +1549,8 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
             </div>
           ) : (
             <>
+              {activeTab === 'visitors' && <AdminVisitorAnalytics />}
+
               {/* ==================================================== */}
               {/* SECTION: GESTÃO DE PARCEIROS (SHOPS & ACCOUNTS)     */}
               {/* ==================================================== */}

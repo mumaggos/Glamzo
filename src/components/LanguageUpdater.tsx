@@ -7,6 +7,7 @@ import {
   isSupportedLang,
   normalizeLangCode,
 } from '../utils/languages';
+import { trackPageVisit } from '../utils/visitorTracker';
 
 export default function LanguageUpdater() {
   const location = useLocation();
@@ -59,25 +60,35 @@ export default function LanguageUpdater() {
     }
   }, [location.pathname, location.search, location.hash, i18n.language, navigate]);
 
-  // Ensure GA4 records every SPA route transition (after SeoHead updates document.title)
+  // Ensure GA4 and internal visitor journey telemetry record every settled route visit
   useEffect(() => {
+    const pathParts = location.pathname.split('/');
+    const urlLang = pathParts[1];
+    const regionalLang = getRegionalRouteDefaultLang(location.pathname);
+    const currentLang = normalizeLangCode(i18n.language);
+    const willRedirect =
+      urlLang === 'pt' ||
+      (!urlLang && currentLang !== 'pt') ||
+      (urlLang !== '' && !isSupportedLang(urlLang) && !regionalLang && !isCrawlerUserAgent() && currentLang !== 'pt');
+
+    if (willRedirect) return;
+
     const currentUrl = location.pathname + location.search;
-    if (initialPageTrackedRef.current === currentUrl) {
-      initialPageTrackedRef.current = null;
-      return;
-    }
+    const isInitialLoad = initialPageTrackedRef.current === currentUrl;
     initialPageTrackedRef.current = null;
+
     const timer = setTimeout(() => {
-      if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+      trackPageVisit(location.pathname, typeof document !== 'undefined' ? document.title : '');
+      if (!isInitialLoad && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
         (window as any).gtag('event', 'page_view', {
           page_path: currentUrl,
           page_location: window.location.href,
           page_title: document.title,
         });
       }
-    }, 150);
+    }, 200);
     return () => clearTimeout(timer);
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, i18n.language]);
 
   return <Outlet />;
 }

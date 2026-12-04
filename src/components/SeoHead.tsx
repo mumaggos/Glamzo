@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, getRegionalRouteDefaultLang, stripLangPrefix } from '../utils/languages';
@@ -27,6 +27,28 @@ export default function SeoHead({ title, description, image, url, schema, noinde
   const pathLang = getLangFromPath(currentPath);
   const currentLang = (pathLang === 'pt' && getRegionalRouteDefaultLang(currentPath)) || pathLang;
   const { htmlLang, ogLocale } = getLanguageMeta(currentLang);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = htmlLang;
+    const canonicals = Array.from(document.head.querySelectorAll('link[rel="canonical"]')) as HTMLLinkElement[];
+    if (canonicals.length > 1) {
+      canonicals.slice(0, -1).forEach((el) => el.remove());
+    }
+    const activeCanonical = canonicals[canonicals.length - 1];
+    if (activeCanonical && activeCanonical.href !== ogUrl) {
+      activeCanonical.href = ogUrl;
+    }
+    const ogUrls = Array.from(document.head.querySelectorAll('meta[property="og:url"]')) as HTMLMetaElement[];
+    if (ogUrls.length > 1) ogUrls.slice(0, -1).forEach((el) => el.remove());
+    if (ogUrls[ogUrls.length - 1]) ogUrls[ogUrls.length - 1].content = ogUrl;
+    const ogLocales = Array.from(document.head.querySelectorAll('meta[property="og:locale"]')) as HTMLMetaElement[];
+    if (ogLocales.length > 1) ogLocales.slice(0, -1).forEach((el) => el.remove());
+    if (ogLocales[ogLocales.length - 1]) ogLocales[ogLocales.length - 1].content = ogLocale;
+    const descs = Array.from(document.head.querySelectorAll('meta[name="description"]')) as HTMLMetaElement[];
+    if (descs.length > 1) descs.slice(0, -1).forEach((el) => el.remove());
+    if (descs[descs.length - 1]) descs[descs.length - 1].content = globalDesc;
+  }, [htmlLang, ogUrl, ogLocale, globalDesc]);
 
   return (
     <Helmet>

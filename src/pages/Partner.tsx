@@ -7,11 +7,13 @@ import { useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
+import { trackVisitorEvent } from '../utils/visitorTracker';
 import { 
-  Briefcase, Calendar, BarChart3, Megaphone, Smartphone, 
-  BrainCircuit, ShieldCheck, HeartHandshake, Check, Sparkles, 
-  ArrowRight, Star, Zap, ChevronDown, CheckCircle2
-, Globe, MessageSquare, Users } from 'lucide-react';
+  Calendar, BarChart3, Megaphone, Smartphone, 
+  ShieldCheck, Check, 
+  ArrowRight, Star, ChevronDown, CheckCircle2,
+  Globe, MessageSquare, Users
+} from 'lucide-react';
 
 export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
   const { t, i18n } = useTranslation();
@@ -22,6 +24,17 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
   const [searchParams] = useSearchParams();
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [monthlyClients, setMonthlyClients] = useState<number>(30);
+  const [avgTicket, setAvgTicket] = useState<number>(35);
+  const [showStickyCta, setShowStickyCta] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyCta(window.scrollY > 460);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const { seoRegion: paramRegion } = useParams<{ seoRegion: string }>();
   const seoRegion = regionSlug || paramRegion;
@@ -166,54 +179,66 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       <SeoHead title={pageTitle} description={pageDesc} schema={partnerSchema} />
 
       
-      {/* 1. Hero Section - Alto Impacto */}
-      <section className="relative pt-24 pb-20 overflow-hidden bg-white">
+      {/* 1. Hero Section - Clareza imediata de preço e valor */}
+      <section className="relative pt-20 pb-16 sm:pt-24 sm:pb-20 overflow-hidden bg-white">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-rose-500/5 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-purple-50 border border-purple-100 rounded-full text-xs font-black tracking-widest text-purple-600 mb-8 uppercase shadow-sm">
-            <Sparkles className="w-4 h-4 text-purple-500" />
-            <span>{dynamicPill}</span>
-          </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+          <p className="text-xs sm:text-sm font-semibold text-purple-700 tracking-wide mb-5">
+            {dynamicPill}
+          </p>
           
-          <h1 className="text-5xl sm:text-7xl font-black tracking-tight text-slate-900 leading-[1.05] max-w-5xl mx-auto mb-6">
-            {dynamicTitle1}<br />
+          <h1 className="text-4xl sm:text-6xl lg:text-[3.75rem] font-black tracking-tight text-slate-900 leading-[1.06] max-w-4xl mx-auto mb-5 text-balance">
+            {dynamicTitle1}{' '}
             <span className="bg-gradient-to-r from-purple-600 via-indigo-600 to-rose-500 bg-clip-text text-transparent">{dynamicTitle2}</span>
           </h1>
           
-          <p className="text-sm sm:text-base text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed mb-4">
             {t("partnerPage.heroSubtitle")}
           </p>
+
+          <p className="text-sm font-bold text-slate-900 mb-8 tabular-nums">
+            {t("partnerPage.heroOfferStrip", "1º mês 100% grátis (0€ hoje) · depois 4,99€/mês fixos · 0% comissões")}
+          </p>
           
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-lg mx-auto">
+          <div className="flex flex-col sm:flex-row gap-3.5 justify-center items-center max-w-xl mx-auto">
             <LocalizedLink
               to="/partner/signup"
-              className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-rose-500 hover:from-purple-500 hover:to-rose-400 text-white font-black py-4 px-8 rounded-2xl text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-xl shadow-purple-900/30 hover:shadow-2xl hover:scale-[1.02] border border-white/10"
+              onClick={() => trackVisitorEvent('cta_click', 'hero_start_trial', 'partner_cta_click')}
+              className="w-full sm:w-auto bg-gradient-to-r from-purple-600 to-rose-500 hover:from-purple-500 hover:to-rose-400 text-white font-bold py-4 px-8 rounded-xl text-sm tracking-wide transition-all flex items-center justify-center gap-2 shadow-lg shadow-purple-900/20 whitespace-nowrap shrink-0"
             >
               <span>{t("partnerPage.planProBtn", "Começar 1º Mês Grátis")}</span>
               <ArrowRight className="w-4 h-4" />
             </LocalizedLink>
+            <a
+              href="#pricing"
+              onClick={() => trackVisitorEvent('cta_click', 'hero_jump_pricing', 'pricing_viewed')}
+              className="w-full sm:w-auto bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold px-6 py-4 rounded-xl text-sm transition-colors flex justify-center whitespace-nowrap shrink-0"
+            >
+              {t("partnerPage.seePricingAnchor", "Ver Preço & Poupança")}
+            </a>
             <LocalizedLink
               to="/partner/login"
-              className="w-full sm:w-auto bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold px-8 py-4 rounded-2xl text-sm transition-colors flex justify-center"
+              onClick={() => trackVisitorEvent('cta_click', 'hero_login')}
+              className="text-sm font-semibold text-slate-600 hover:text-purple-700 px-3 py-2 underline-offset-4 hover:underline whitespace-nowrap shrink-0"
             >
               {t("navbar.signIn", "Iniciar Sessão")}
             </LocalizedLink>
           </div>
           <div className="mt-8 flex flex-col items-center justify-center gap-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 tabular-nums">
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star key={star} className="w-4 h-4 fill-amber-400 text-amber-400" />
               ))}
-              <span className="ml-2 text-sm font-bold text-slate-700">4.9/5 <span className="font-medium text-slate-500">({t("partnerPage.heroRating", "Avaliação Média")})</span></span>
+              <span className="ml-2 text-sm font-bold text-slate-800">4.9/5 <span className="font-medium text-slate-500">({t("partnerPage.heroRating", "Avaliação Média")})</span></span>
             </div>
-            <p className="text-xs text-slate-500 font-medium flex items-center flex-wrap justify-center gap-3">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.noCreditCard", "Sem Cartão de Crédito")}</span>
-              <span className="hidden sm:inline text-slate-300">•</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.zeroCommissions", "0% Comissões")}</span>
-              <span className="hidden sm:inline text-slate-300">•</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.cancelAnytime", "Sem compromisso. Cancele quando quiser.")}</span>
+            <p className="text-xs text-slate-600 font-medium flex items-center flex-wrap justify-center gap-3">
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {t("partnerPage.noCreditCard", "0,00€ Cobrados Hoje")}</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {t("partnerPage.zeroCommissions", "0% Comissões")}</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {t("partnerPage.cancelAnytime", "Sem compromisso. Cancele quando quiser.")}</span>
             </p>
           </div>
         </div>
@@ -222,23 +247,49 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       {/* 2. Metrics - Prova Social */}
       <section className="py-10 bg-slate-900 border-y border-slate-800 relative z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-slate-800/50">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-slate-800/50 tabular-nums">
             <div>
               <div className="text-4xl font-black text-white">+40%</div>
-              <div className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest">{t("partnerPage.metric1", "Aumento de Marcações")}</div>
+              <div className="text-[11px] font-semibold text-slate-400 mt-2">{t("partnerPage.metric1", "Aumento de Marcações")}</div>
             </div>
             <div>
               <div className="text-4xl font-black text-emerald-400">-90%</div>
-              <div className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest">{t("partnerPage.metric2", "Redução de No-Shows")}</div>
+              <div className="text-[11px] font-semibold text-slate-400 mt-2">{t("partnerPage.metric2", "Redução de No-Shows")}</div>
             </div>
             <div>
               <div className="text-4xl font-black text-white">2.5h</div>
-              <div className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest">{t("partnerPage.metric3", "Poupadas por Dia")}</div>
+              <div className="text-[11px] font-semibold text-slate-400 mt-2">{t("partnerPage.metric3", "Poupadas por Dia")}</div>
             </div>
             <div>
               <div className="text-4xl font-black text-purple-400">+143%</div>
-              <div className="text-[10px] font-bold text-slate-400 mt-2 uppercase tracking-widest">{t("partnerPage.metric4", "Retenção de Clientes")}</div>
+              <div className="text-[11px] font-semibold text-slate-400 mt-2">{t("partnerPage.metric4", "Retenção de Clientes")}</div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2.5 Passos Simples - Eliminar fricção antes do registo */}
+      <section className="py-16 bg-white border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 mb-3 text-balance">
+              {t("partnerPage.stepsTitle", "Comece a receber marcações em 2 minutos")}
+            </h2>
+            <p className="text-sm text-slate-600 max-w-xl mx-auto">
+              {t("partnerPage.stepsSubtitle", "Sem instalações nem formações complexas. Configure tudo a partir do telemóvel.")}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { title: t("partnerPage.step1Title", "01. Crie a conta em 30 segundos"), desc: t("partnerPage.step1Desc", "Introduza o seu email e defina a palavra-passe. Sem fidelização nem letras pequenas.") },
+              { title: t("partnerPage.step2Title", "02. Adicione serviços e horários"), desc: t("partnerPage.step2Desc", "Escolha os serviços do seu espaço, preços, equipa e link exclusivo para Instagram e Google.") },
+              { title: t("partnerPage.step3Title", "03. Receba clientes e poupe comissões"), desc: t("partnerPage.step3Desc", "Agenda aberta 24/7 com lembretes automáticos para reduzir faltas em até 90%.") },
+            ].map((item, idx) => (
+              <div key={idx} className="p-6 rounded-2xl bg-[#F8F9FC] border border-slate-200/80">
+                <h3 className="text-base font-bold text-slate-900 mb-2">{item.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -363,68 +414,158 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       {/* 3.8 Software Especializado por Nicho (Barbearias, Cabeleireiros, Estética...) */}
       <NicheSoftwareShowcase />
 
-      {/* 4. Planos & Preços (Focado no PRO) */}
+      {/* 4. Planos & Preços + Simulador de Poupança */}
       <section className="py-24 bg-slate-50 border-y border-slate-100 relative" id="pricing">
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 mb-4">{t('partnerPage.pricingTitle')}</h2>
-            <p className="text-slate-500 text-sm max-w-2xl mx-auto">{t('partnerPage.pricingSubtitle')}</p>
+          <div className="text-center mb-12">
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 mb-4 text-balance">{t('partnerPage.pricingTitle')}</h2>
+            <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">{t('partnerPage.pricingSubtitle')}</p>
+          </div>
+
+          {/* Interactive Commission Savings Estimator */}
+          <div className="max-w-4xl mx-auto mb-12 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                  {t('partnerPage.savingsTitle', 'Quanto poupa o seu salão por ano?')}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  {t('partnerPage.savingsSubtitle', 'Compare plataformas que cobram 20% por novo cliente face ao preço fixo da Glamzo PRO.')}
+                </p>
+              </div>
+              <div className="text-left md:text-right shrink-0 tabular-nums">
+                <span className="block text-xs font-semibold text-emerald-700">{t('partnerPage.savingsYearLabel', 'Poupança anual estimada no seu bolso')}</span>
+                <span className="text-3xl font-black text-emerald-600">
+                  +{Math.max(0, Math.round((monthlyClients * avgTicket * 0.2 - 4.99) * 12)).toLocaleString('pt-PT')}€
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-slate-700 mb-2 tabular-nums">
+                    <span>{t('partnerPage.savingsClientsLabel', 'Novos clientes online por mês')}</span>
+                    <span className="text-purple-700 font-mono">{monthlyClients}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {[10, 25, 50, 100].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => {
+                          setMonthlyClients(val);
+                          trackVisitorEvent('cta_click', `savings_clients_${val}`, 'pricing_viewed');
+                        }}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold tabular-nums transition-colors cursor-pointer border ${
+                          monthlyClients === val
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {val}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-slate-700 mb-2 tabular-nums">
+                    <span>{t('partnerPage.savingsAvgTicketLabel', 'Valor médio por serviço')}</span>
+                    <span className="text-purple-700 font-mono">{avgTicket}€</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {[20, 35, 55, 80].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => {
+                          setAvgTicket(val);
+                          trackVisitorEvent('cta_click', `savings_ticket_${val}`, 'pricing_viewed');
+                        }}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold tabular-nums transition-colors cursor-pointer border ${
+                          avgTicket === val
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {val}€
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 tabular-nums">
+                <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80">
+                  <span className="block text-xs font-semibold text-rose-700 mb-1">{t('partnerPage.savingsOtherLabel', 'Marketplaces (20% comissão)')}</span>
+                  <span className="text-2xl font-black text-rose-700">
+                    {(monthlyClients * avgTicket * 0.2).toFixed(0)}€
+                    <span className="text-xs font-semibold">{t('partnerPage.savingsPerMonth', '/mês')}</span>
+                  </span>
+                </div>
+                <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+                  <span className="block text-xs font-semibold text-emerald-800 mb-1">{t('partnerPage.savingsGlamzoLabel', 'Glamzo PRO (Fixo)')}</span>
+                  <span className="text-2xl font-black text-emerald-700">
+                    4,99€
+                    <span className="text-xs font-semibold">{t('partnerPage.savingsPerMonth', '/mês')}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="max-w-3xl mx-auto">
             {/* Plano PRO (O Plano Principal) */}
-            <div className="bg-slate-900 border border-purple-500 p-8 sm:p-12 rounded-[2.5rem] relative shadow-2xl shadow-purple-900/20 transform hover:scale-[1.01] transition-transform z-10 overflow-hidden group">
+            <div className="bg-slate-900 border border-purple-500 p-8 sm:p-12 rounded-[2.5rem] relative shadow-2xl shadow-purple-900/20 z-10 overflow-hidden group">
               <div className="absolute top-0 right-0 bg-gradient-to-r from-purple-500 to-rose-500 text-white text-[10px] font-black uppercase tracking-widest px-6 py-2 rounded-bl-2xl shadow-lg">{t('partnerPage.mostPopular')}</div>
-              <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-purple-600/20 blur-[100px] rounded-full group-hover:bg-purple-600/30 transition-all duration-500" />
+              <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-purple-600/20 blur-[100px] rounded-full transition-all duration-500" />
               
-              <span className="text-[12px] font-black tracking-widest text-purple-400 uppercase block font-mono mb-2">{t('partnerPage.planProDigital')}</span>
+              <span className="text-xs font-bold tracking-wider text-purple-300 block font-mono mb-2">{t('partnerPage.planProDigital')}</span>
               <h3 className="text-3xl font-black text-white">Glamzo PRO</h3>
               
-              <div className="mt-6 mb-2 flex flex-col">
+              <div className="mt-6 mb-3 flex flex-col tabular-nums">
                 <div className="flex items-end gap-2">
                   <span className="text-6xl font-black text-white tracking-tighter">4.99€</span>
                   <span className="text-base text-slate-400 font-bold mb-2">{t('partnerPage.perMonth')}</span>
                 </div>
               </div>
-              <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold shadow-sm">
-                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{t('partnerPage.freeTrialBanner', '1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.')}</span>
-              </div>
-              <div className="mb-8 inline-block px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-lg text-purple-300 text-xs font-bold shadow-sm">
+              <p className="text-xs sm:text-sm font-bold text-emerald-300 mb-2">
+                {t('partnerPage.freeTrialBanner', '1º Mês 100% Grátis (0,00€ hoje). Apenas 4,99€/mês a partir do 2º mês.')}
+              </p>
+              <p className="text-xs text-purple-200 font-medium mb-8">
                 {t('partnerPage.lessThanCoffee', 'Apenas 0,16€ por dia — o software de gestão mais rentável para o seu salão')}
-              </div>
+              </p>
               
-              <p className="text-base text-slate-300 font-medium mb-10">{t('partnerPage.planProDesc')}</p>
+              <p className="text-base text-slate-300 font-medium mb-8">{t('partnerPage.planProDesc')}</p>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10 relative z-10">
-                <div className="space-y-4">
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat1')}</span></li>
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat2')}</span></li>
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat3')}</span></li>
-                </div>
-                <div className="space-y-4">
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat4')}</span></li>
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat5', 'Notificações SMS & Email incluídas')}</span></li>
-                  <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat6', 'Suporte Prioritário')}</span></li>
-                </div>
-              </div>
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10 relative z-10">
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat1')}</span></li>
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat2')}</span></li>
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat3')}</span></li>
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat4')}</span></li>
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat5', 'Notificações SMS & Email incluídas')}</span></li>
+                <li className="flex items-start gap-3"><Check className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" /> <span className="text-sm text-white font-medium">{t('partnerPage.planProFeat6', 'Suporte Prioritário')}</span></li>
+              </ul>
               
-              <LocalizedLink to="/partner/signup" className="relative z-10 flex items-center justify-center gap-2 w-full text-center bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black py-4 rounded-2xl transition-all text-sm shadow-xl shadow-purple-900/50 hover:scale-[1.02]">
+              <LocalizedLink
+                to="/partner/signup"
+                onClick={() => trackVisitorEvent('cta_click', 'pricing_start_trial', 'partner_cta_click')}
+                className="relative z-10 flex items-center justify-center gap-2 w-full text-center bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-black py-4 rounded-2xl transition-all text-sm shadow-xl shadow-purple-900/50"
+              >
                 <span>{t('partnerPage.planProBtn')}</span>
                 <ArrowRight className="w-4 h-4" />
               </LocalizedLink>
-              <p className="mt-5 text-xs text-slate-400 text-center font-medium flex items-center justify-center gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {t("partnerPage.riskFree", "Teste Grátis. Sem risco.")}
+              <p className="mt-5 text-xs text-slate-300 text-center font-medium flex items-center justify-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> {t("partnerPage.riskFree", "Teste Grátis. Sem risco.")} · {t("partnerPage.noCreditCard", "0,00€ Cobrados Hoje")}
               </p>
-              <p className="mt-2 text-[10px] text-slate-500 text-center leading-tight">{t('partnerPage.planProDisclaimer')}</p>
+              <p className="mt-2 text-[11px] text-slate-400 text-center leading-tight">{t('partnerPage.planProDisclaimer')}</p>
             </div>
 
             {/* Terminal (Opcional - Add-on) */}
             <div className="mt-8 bg-[#F8F9FC] border border-slate-200 p-8 rounded-[2rem] flex flex-col md:flex-row items-center justify-between gap-6 transition-all hover:border-purple-200">
               <div className="flex-1 text-center md:text-left">
-                <span className="inline-block text-[10px] font-black tracking-widest text-emerald-600 bg-emerald-100 uppercase px-3 py-1 rounded-full mb-3">
-                  <Star className="w-3 h-3 inline-block mr-1 -mt-0.5" />
+                <span className="inline-block text-xs font-bold text-emerald-700 mb-2">
                   {t('partnerPage.planTermBadge')}
                 </span>
                 <h4 className="text-xl font-black text-slate-900 mb-2">{t('partnerPage.planTermTitle')}</h4>
@@ -436,7 +577,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
                 </div>
               </div>
               
-              <div className="text-center md:text-right shrink-0">
+              <div className="text-center md:text-right shrink-0 tabular-nums">
                 <div className="flex items-end justify-center md:justify-end gap-1 mb-1">
                   <span className="text-3xl font-black text-slate-900">99€</span>
                   <span className="text-xs text-slate-500 font-bold mb-1">{t('partnerPage.oneTime')}</span>
@@ -460,14 +601,18 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
             {faqs.map((faq, index) => (
               <div key={index} className="bg-white border border-slate-200 rounded-2xl overflow-hidden transition-all hover:border-purple-200 shadow-sm">
                 <button 
-                  onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                  className="w-full px-6 py-5 text-left flex justify-between items-center focus:outline-none"
+                  onClick={() => {
+                    const next = openFaq === index ? null : index;
+                    setOpenFaq(next);
+                    if (next !== null) trackVisitorEvent('cta_click', `faq_open_${index + 1}`);
+                  }}
+                  className="w-full px-6 py-5 text-left flex justify-between items-center focus:outline-none cursor-pointer"
                 >
                   <span className="font-bold text-slate-800">{faq.q}</span>
                   <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-300 ${openFaq === index ? 'rotate-180' : ''}`} />
                 </button>
-                <div className={`px-6 overflow-hidden transition-all duration-300 ease-in-out ${openFaq === index ? 'max-h-40 pb-5 opacity-100' : 'max-h-0 opacity-0'}`}>
-                  <p className="text-sm text-slate-500 leading-relaxed">{faq.a}</p>
+                <div className={`px-6 overflow-hidden transition-all duration-300 ease-in-out ${openFaq === index ? 'max-h-48 pb-5 opacity-100' : 'max-h-0 opacity-0'}`}>
+                  <p className="text-sm text-slate-600 leading-relaxed">{faq.a}</p>
                 </div>
               </div>
             ))}
@@ -514,20 +659,46 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       </section>
 
       {/* 6. CTA Final Bar */}
-      <section className="bg-slate-900 py-16">
+      <section className="bg-slate-900 py-16 pb-28 md:pb-16">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-3xl font-black text-white mb-6">{t('partnerPage.ctaTitle')}</h2>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <LocalizedLink to="/partner/signup" className="bg-white hover:bg-slate-100 text-slate-900 font-black py-4 px-8 rounded-2xl text-sm transition-colors shadow-xl">
+            <LocalizedLink
+              to="/partner/signup"
+              onClick={() => trackVisitorEvent('cta_click', 'footer_start_trial', 'partner_cta_click')}
+              className="bg-white hover:bg-slate-100 text-slate-900 font-black py-4 px-8 rounded-2xl text-sm transition-colors shadow-xl"
+            >
               {t('partnerPage.ctaRegister')}
             </LocalizedLink>
-            <LocalizedLink to="/partner/login" className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold py-4 px-8 rounded-2xl text-sm transition-colors">
+            <LocalizedLink
+              to="/partner/login"
+              onClick={() => trackVisitorEvent('cta_click', 'footer_login')}
+              className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold py-4 px-8 rounded-2xl text-sm transition-colors"
+            >
               {t('partnerPage.ctaLogin')}
             </LocalizedLink>
           </div>
         </div>
       </section>
 
+      {/* Mobile Sticky Conversion Bar (within 15% height cap) */}
+      {showStickyCta && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-4 py-2.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">
+              {t('partnerPage.stickyBarOffer', '1º Mês Grátis (0€ hoje) · depois 4,99€/mês')}
+            </p>
+          </div>
+          <LocalizedLink
+            to="/partner/signup"
+            onClick={() => trackVisitorEvent('cta_click', 'mobile_sticky_start_trial', 'partner_cta_click')}
+            className="bg-gradient-to-r from-purple-600 to-rose-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl whitespace-nowrap shrink-0 flex items-center gap-1.5"
+          >
+            <span>{t('partnerPage.stickyBarCta', 'Começar Grátis')}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </LocalizedLink>
+        </div>
+      )}
     </div>
   );
 }

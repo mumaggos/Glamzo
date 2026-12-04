@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
+import { trackVisitorEvent } from '../utils/visitorTracker';
 import { 
   ArrowRight, ArrowLeft, Check, Sparkles, 
   Mail, Loader2, KeyRound, Star, Calendar, ShieldCheck
@@ -114,6 +115,7 @@ export default function PartnerSignup() {
       const resData = await response.json();
 
       if (!response.ok || resData.error) {
+        trackVisitorEvent('funnel_step', 'signup_otp_send_error', 'signup_error');
         throw new Error(resData.error || t('partnerSignupContent.errInvalidCode'));
       }
 
@@ -139,10 +141,20 @@ export default function PartnerSignup() {
 
       await refreshProfile();
       setSuccessMsg(t('partnerSignupContent.authSuccessRedirect'));
+      trackVisitorEvent('funnel_step', 'signup_verified_success', 'signup_verified');
       
       try {
-        if (typeof window !== 'undefined' && (window as any).gtag) {
-          (window as any).gtag('event', 'conversion', { 'send_to': 'AW-18389804700/mVhtCOX48ugcEJzN-MBE', 'value': 1.0, 'currency': 'EUR' });
+        if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+          (window as any).gtag('event', 'conversion', {
+            send_to: 'AW-18389804700/mVhtCOX48ugcEJzN-MBE',
+            value: 1.0,
+            currency: 'EUR',
+            transport_type: 'beacon',
+          });
+          (window as any).gtag('event', 'sign_up', {
+            method: 'partner_otp',
+            transport_type: 'beacon',
+          });
         }
       } catch (e) { console.error('GTAG error', e); }
       
@@ -151,6 +163,7 @@ export default function PartnerSignup() {
       }, 1000);
     } catch (err: any) {
       console.error('OTP Verification Error:', err);
+      trackVisitorEvent('funnel_step', 'signup_verify_error', 'signup_error');
       setErrorMsg(err.message || t('partnerSignupContent.errInvalidCode'));
     } finally {
       setLoading(false);
@@ -219,10 +232,34 @@ export default function PartnerSignup() {
       </div>
 
       {/* Right Column: Dynamic Form UI */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16 bg-white">
-        <div className="mx-auto w-full max-w-md space-y-8 animate-fade-in">
-          
-          <div className="space-y-3">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 bg-white">
+        <div className="mx-auto w-full max-w-md space-y-6 animate-fade-in">
+          {/* Mobile Offer Clarity Banner (visible on mobile/tablet where left column is hidden) */}
+          <div className="lg:hidden rounded-2xl bg-[#160b2b] text-white p-4 border border-purple-500/30">
+            <p className="text-xs font-bold text-purple-300">
+              {t('partnerSignupContent.mobileOfferBadge', 'Glamzo PRO · 1º Mês Grátis')}
+            </p>
+            <p className="text-xs text-slate-200 mt-1 leading-relaxed">
+              {t('partnerSignupContent.mobileOfferDesc', '0,00€ hoje durante 30 dias. Depois apenas 4,99€/mês sem comissões. Cancele com 1 clique.')}
+            </p>
+          </div>
+
+          {/* 3-Step Signup Progress Bar */}
+          <div className="flex items-center justify-between text-[11px] font-bold border-b border-slate-100 pb-3">
+            <span className={step === 1 ? 'text-purple-700' : 'text-emerald-600'}>
+              {t('partnerSignupContent.step1Label', '1. Email')}
+            </span>
+            <span className="text-slate-300">→</span>
+            <span className={step === 2 ? 'text-purple-700' : 'text-slate-400'}>
+              {t('partnerSignupContent.step2Label', '2. Código & Senha')}
+            </span>
+            <span className="text-slate-300">→</span>
+            <span className="text-slate-400">
+              {t('partnerSignupContent.step3Label', '3. Abrir Salão')}
+            </span>
+          </div>
+
+          <div className="space-y-2">
             <h2 className="text-3xl font-extrabold text-[#110724] tracking-tight font-display uppercase">
               {t('partnerSignupContent.title')}<span className="text-purple-600 font-black">.</span>
             </h2>
@@ -295,6 +332,7 @@ export default function PartnerSignup() {
                   <button
                     type="submit"
                     disabled={loading}
+                    onClick={() => trackVisitorEvent('funnel_step', 'signup_send_otp_clicked', 'signup_otp_requested')}
                     className="w-full flex items-center justify-center gap-2 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md disabled:opacity-50 cursor-pointer"
                   >
                     {loading ? (
@@ -309,6 +347,10 @@ export default function PartnerSignup() {
                       </>
                     )}
                   </button>
+
+                  <p className="text-[11px] font-semibold text-emerald-700 text-center">
+                    {t('partnerSignupContent.trustGuarantee', 'Configuração em 2 minutos · 0% comissões · Cancele quando quiser')}
+                  </p>
 
                   <div className="text-[11px] text-slate-400 text-center leading-relaxed">
                     {t('partnerSignupContent.termsAgreed1')}{' '}

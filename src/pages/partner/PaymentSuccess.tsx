@@ -5,6 +5,7 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { useTranslation } from "react-i18next";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
+import { trackVisitorEvent } from '../../utils/visitorTracker';
 
 export default function PaymentSuccess() {
   const { t } = useTranslation();
@@ -43,6 +44,16 @@ export default function PaymentSuccess() {
         
         if (res.ok && data.success) {
           setStatus("success");
+          trackVisitorEvent('funnel_step', 'subscription_activated', 'setup_completed');
+          try {
+            if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+              (window as any).gtag('event', 'start_trial', {
+                currency: 'EUR',
+                value: 4.99,
+                transport_type: 'beacon',
+              });
+            }
+          } catch {}
           setTimeout(() => {
              navigate("/partner/setup?step=5", { replace: true });
           }, 3000);

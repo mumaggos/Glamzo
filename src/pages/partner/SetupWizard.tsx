@@ -11,6 +11,7 @@ import { MAIN_CATEGORIES, SUBCATEGORIES_BY_MAIN } from '../../utils/categoriesDa
 import { toast } from 'react-hot-toast';
 import { useTranslation } from "react-i18next";
 import { useLocalizedNavigate } from '../../hooks/useLocalizedNavigate';
+import { trackVisitorEvent } from '../../utils/visitorTracker';
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_PLATFORM_KEY || "AIzaSyAFrWnn99CMO62Tn4QBanzYMItXnuZbhGg";
 
@@ -85,6 +86,11 @@ export default function SetupWizard() {
   const [loading, setLoading] = useState(true);
   const [business, setBusiness] = useState<any>(null);
   const [step, setStep] = useState(1);
+
+  useEffect(() => {
+    trackVisitorEvent('funnel_step', `setup_step_${step}`, `setup_step_${step}`);
+  }, [step]);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -675,6 +681,7 @@ export default function SetupWizard() {
         }
         
         // redirect to stripe checkout
+        trackVisitorEvent('funnel_step', 'checkout_started', 'setup_step_4_checkout');
         const res = await fetch("/api/stripe/create-subscription", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -700,6 +707,7 @@ export default function SetupWizard() {
           throw new Error("No URL returned from checkout session creation");
         }
       } catch (err: any) {
+        trackVisitorEvent('funnel_step', 'checkout_error', 'setup_step_4_error');
         console.warn('Step 4 failed:', err);
         setErrorMsg(err.message);
         setLoading(false);

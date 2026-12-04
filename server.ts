@@ -28,6 +28,7 @@ function getCountryIsoCode(countryName) {
 
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 
 import compression from "compression";
 import Stripe from "stripe";
@@ -3214,6 +3215,1015 @@ app.post('/api/admin/leads/distribute', express.json(), async (req, res) => {
   }
 });
 
+// =========================================================================
+// REAL-TIME VISITOR TELEMETRY & FUNNEL JOURNEY ANALYTICS
+// =========================================================================
+
+interface TelemetryEventRecord {
+  ts: string;
+  tsMs: number;
+  day: string;
+  sessionId: string;
+  visitorId: string;
+  eventType: 'page_view' | 'scroll_depth' | 'cta_click' | 'funnel_step' | 'session_end';
+  path: string;
+  title?: string;
+  label?: string;
+  stage?: string;
+  scrollDepth: number;
+  durationMs: number;
+  country: string;
+  device: string;
+  lang: string;
+  source: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  hasAdClick: boolean;
+  referrer?: string;
+}
+
+interface TelemetryDailyBucket {
+  pageViews: number;
+  partnerViews: number;
+  signupViews: number;
+  verifiedSignups: number;
+  sessionIds: string[];
+  visitorIds: string[];
+}
+
+interface TelemetryDiskState {
+  version: number;
+  totalPageViews: number;
+  events: TelemetryEventRecord[];
+  daily: Record<string, TelemetryDailyBucket>;
+}
+
+const TELEMETRY_DISK_PATH = path.join(process.cwd(), ".glamzo-telemetry-data.json");
+const TELEMETRY_SALT = process.env.TELEMETRY_HASH_SALT || crypto.randomBytes(16).toString("hex");
+const TELEMETRY_MAX_EVENTS = 12000;
+const TELEMETRY_ALLOWED_TYPES = new Set(['page_view', 'scroll_depth', 'cta_click', 'funnel_step', 'session_end']);
+const TELEMETRY_BOT_UA_REGEX = /bot|crawl|spider|slurp|googlebot|adsbot-google|mediapartners-google|bingbot|yandex|duckduck|baidu|applebot|headlesschrome|lighthouse|facebookexternalhit|facebot|whatsapp|instagram|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|chatgpt-user|oai-searchbot|claude-web|claudebot|perplexity|ahrefs|semrush|screaming|siteimprove|gtmetrix|pingdom|curl\/|wget\/|python-requests|scrapy/i;
+
+let telemetryState: TelemetryDiskState = {
+  version: 1,
+  totalPageViews: 0,
+  events: [],
+  daily: {},
+};
+let telemetryFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let supabaseTelemetryAvailable: boolean | null = null;
+
+function getLisbonDayKey(date: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Lisbon",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+function loadTelemetryFromDisk() {
+  try {
+    if (!fs.existsSync(TELEMETRY_DISK_PATH)) return;
+    const raw = fs.readFileSync(TELEMETRY_DISK_PATH, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.events)) {
+      telemetryState = {
+        version: 1,
+        totalPageViews: Number(parsed.totalPageViews || 0),
+        events: parsed.events.slice(-TELEMETRY_MAX_EVENTS),
+        daily: parsed.daily && typeof parsed.daily === "object" ? parsed.daily : {},
+      };
+    }
+  } catch (err) {
+    console.warn("[Telemetry] Failed to load disk state:", (err as any)?.message || err);
+  }
+}
+
+function scheduleTelemetryDiskFlush() {
+  if (telemetryFlushTimer) return;
+  telemetryFlushTimer = setTimeout(() => {
+    telemetryFlushTimer = null;
+    try {
+      // Keep last 90 days of daily buckets
+      const dayKeys = Object.keys(telemetryState.daily).sort();
+      if (dayKeys.length > 90) {
+        for (const oldKey of dayKeys.slice(0, dayKeys.length - 90)) {
+          delete telemetryState.daily[oldKey];
+        }
+      }
+      const tmpPath = `${TELEMETRY_DISK_PATH}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(telemetryState), "utf8");
+      fs.renameSync(tmpPath, TELEMETRY_DISK_PATH);
+    } catch (err) {
+      console.warn("[Telemetry] Disk flush error:", (err as any)?.message || err);
+    }
+  }, 3000);
+}
+
+async function seedTelemetryFromSupabase() {
+  if (supabaseTelemetryAvailable === false) return;
+  try {
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await getSupabaseAdmin()
+      .from("site_visitor_events")
+      .select("created_at, session_id, visitor_id, event_type, path, title, label, stage, scroll_depth, duration_ms, country, device, lang, utm_source, utm_medium, utm_campaign, has_ad_click, referrer")
+      .gte("created_at", cutoff)
+      .order("created_at", { ascending: true })
+      .limit(4000);
+
+    if (error) {
+      const code = (error as any).code || "";
+      const msg = String(error.message || "");
+      if (code === "42P01" || code === "PGRST205" || msg.includes("does not exist") || msg.includes("Could not find the table")) {
+        supabaseTelemetryAvailable = false;
+      }
+      return;
+    }
+
+    supabaseTelemetryAvailable = true;
+    if (!Array.isArray(data) || data.length === 0) return;
+
+    const existingKeys = new Set(
+      telemetryState.events.map((e) => `${e.ts}|${e.sessionId}|${e.eventType}|${e.path}`)
+    );
+
+    let added = 0;
+    for (const row of data) {
+      const ts = row.created_at;
+      const key = `${ts}|${row.session_id}|${row.event_type}|${row.path}`;
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+
+      const d = new Date(ts);
+      const tsMs = d.getTime();
+      if (Number.isNaN(tsMs)) continue;
+
+      const rec: TelemetryEventRecord = {
+        ts,
+        tsMs,
+        day: getLisbonDayKey(d),
+        sessionId: String(row.session_id || "").slice(0, 64),
+        visitorId: String(row.visitor_id || "").slice(0, 64),
+        eventType: TELEMETRY_ALLOWED_TYPES.has(row.event_type) ? row.event_type : "page_view",
+        path: String(row.path || "/").slice(0, 200),
+        title: row.title ? String(row.title).slice(0, 140) : undefined,
+        label: row.label ? String(row.label).slice(0, 120) : undefined,
+        stage: row.stage ? String(row.stage).slice(0, 80) : undefined,
+        scrollDepth: Math.max(0, Math.min(100, Number(row.scroll_depth || 0))),
+        durationMs: Math.max(0, Math.min(3600000, Number(row.duration_ms || 0))),
+        country: String(row.country || "--").slice(0, 8),
+        device: String(row.device || "desktop").slice(0, 16),
+        lang: String(row.lang || "pt").slice(0, 8),
+        source: deriveTrafficSource(row.has_ad_click, row.utm_source, row.utm_medium, row.referrer),
+        utmSource: row.utm_source || undefined,
+        utmMedium: row.utm_medium || undefined,
+        utmCampaign: row.utm_campaign || undefined,
+        hasAdClick: Boolean(row.has_ad_click),
+        referrer: row.referrer || undefined,
+      };
+      telemetryState.events.push(rec);
+      addToDailyBucket(rec);
+      added++;
+    }
+
+    if (added > 0) {
+      telemetryState.events.sort((a, b) => a.tsMs - b.tsMs);
+      if (telemetryState.events.length > TELEMETRY_MAX_EVENTS) {
+        telemetryState.events = telemetryState.events.slice(-TELEMETRY_MAX_EVENTS);
+      }
+      scheduleTelemetryDiskFlush();
+    }
+  } catch {
+    // Non-fatal optional sync
+  }
+}
+
+function stripTelemetryLangPrefix(p: string): string {
+  const clean = (p || "/").split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  const parts = clean.split("/");
+  if (parts[1] && ["pt", "en", "es", "fr", "de", "nl", "it"].includes(parts[1])) {
+    const rest = "/" + parts.slice(2).join("/");
+    return rest === "//" || rest === "" ? "/" : rest;
+  }
+  return clean;
+}
+
+function isPartnerLandingPath(p: string): boolean {
+  const canonical = stripTelemetryLangPrefix(p).toLowerCase();
+  return (
+    canonical === "/partner" ||
+    canonical.startsWith("/partner-local-") ||
+    canonical === "/salon-booking-software" ||
+    canonical === "/faq-parceiro"
+  );
+}
+
+function isPartnerSignupPath(p: string): boolean {
+  const canonical = stripTelemetryLangPrefix(p).toLowerCase();
+  return canonical === "/partner/signup" || canonical.startsWith("/partner/signup");
+}
+
+function isPartnerSetupPath(p: string): boolean {
+  const canonical = stripTelemetryLangPrefix(p).toLowerCase();
+  return canonical === "/partner/setup" || canonical.startsWith("/partner/setup");
+}
+
+function isPartnerPaymentSuccessPath(p: string): boolean {
+  const canonical = stripTelemetryLangPrefix(p).toLowerCase();
+  return (
+    canonical === "/setup/payment-success" ||
+    canonical.startsWith("/setup/payment-success") ||
+    canonical === "/partner/payment-success" ||
+    canonical.startsWith("/partner/payment-success")
+  );
+}
+
+function detectDeviceFromUA(ua: string): string {
+  const lower = (ua || "").toLowerCase();
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobi))/i.test(lower)) return "tablet";
+  if (/mobile|iphone|ipod|android.*mobile|blackberry|iemobile|opera mini/i.test(lower)) return "mobile";
+  return "desktop";
+}
+
+function extractRequestCountry(req: express.Request): string {
+  const raw =
+    (req.headers["cf-ipcountry"] as string) ||
+    (req.headers["x-vercel-ip-country"] as string) ||
+    (req.headers["x-country-code"] as string) ||
+    (req.headers["fly-client-country"] as string) ||
+    "";
+  const cleaned = String(raw).trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(cleaned) && cleaned !== "XX" && cleaned !== "T1") {
+    return cleaned;
+  }
+  return "--";
+}
+
+function deriveTrafficSource(
+  hasAdClick?: boolean,
+  utmSource?: string,
+  utmMedium?: string,
+  referrer?: string
+): string {
+  const src = String(utmSource || "").trim().toLowerCase();
+  const med = String(utmMedium || "").trim().toLowerCase();
+  if (hasAdClick || ((src === "google" || src === "adwords") && (med === "cpc" || med === "ppc" || med === "paid"))) {
+    return "Google Ads";
+  }
+  if (src) {
+    if (med === "cpc" || med === "ppc" || med === "paid") return `${src.toUpperCase()} Ads`;
+    return src.charAt(0).toUpperCase() + src.slice(1);
+  }
+  if (referrer) {
+    try {
+      const host = new URL(referrer).hostname.replace(/^www\./, "").toLowerCase();
+      if (host.includes("google.")) return "Google Orgânico";
+      if (host.includes("bing.")) return "Bing Orgânico";
+      if (host.includes("instagram.") || host.includes("l.instagram.")) return "Instagram";
+      if (host.includes("facebook.") || host.includes("fb.")) return "Facebook";
+      if (host.includes("tiktok.")) return "TikTok";
+      if (host.includes("linkedin.")) return "LinkedIn";
+      if (host.includes("glamzo.pt")) return "Navegação Interna";
+      return host;
+    } catch {
+      return "Referência";
+    }
+  }
+  return "Direto";
+}
+
+function addToDailyBucket(rec: TelemetryEventRecord) {
+  if (!telemetryState.daily[rec.day]) {
+    telemetryState.daily[rec.day] = {
+      pageViews: 0,
+      partnerViews: 0,
+      signupViews: 0,
+      verifiedSignups: 0,
+      sessionIds: [],
+      visitorIds: [],
+    };
+  }
+  const bucket = telemetryState.daily[rec.day];
+  if (rec.sessionId && !bucket.sessionIds.includes(rec.sessionId) && bucket.sessionIds.length < 50000) {
+    bucket.sessionIds.push(rec.sessionId);
+  }
+  if (rec.visitorId && !bucket.visitorIds.includes(rec.visitorId) && bucket.visitorIds.length < 50000) {
+    bucket.visitorIds.push(rec.visitorId);
+  }
+  if (rec.eventType === "page_view") {
+    bucket.pageViews += 1;
+    telemetryState.totalPageViews += 1;
+    if (isPartnerLandingPath(rec.path)) bucket.partnerViews += 1;
+    if (isPartnerSignupPath(rec.path)) bucket.signupViews += 1;
+  }
+  if (rec.eventType === "funnel_step" && rec.stage === "signup_account_verified") {
+    bucket.verifiedSignups += 1;
+  }
+}
+
+loadTelemetryFromDisk();
+setTimeout(() => {
+  seedTelemetryFromSupabase();
+}, 2500);
+
+async function verifyAdminRequest(req: express.Request): Promise<{ ok: true; userId: string } | { ok: false; status: number; error: string }> {
+  const authHeader = String(req.headers.authorization || "");
+  if (!authHeader.startsWith("Bearer ") || authHeader.length < 24) {
+    return { ok: false, status: 401, error: "Authentication required" };
+  }
+  const authClient = getSupabaseAuthClient(req);
+  const { data: userData, error: userErr } = await authClient.auth.getUser();
+  if (userErr || !userData?.user?.id) {
+    return { ok: false, status: 401, error: "Invalid or expired session" };
+  }
+  const userId = userData.user.id;
+  let role: string | null = null;
+  const { data: ownProfile } = await authClient.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (ownProfile?.role) {
+    role = ownProfile.role;
+  } else {
+    const { data: adminProfile } = await getSupabaseAdmin().from("profiles").select("role").eq("id", userId).maybeSingle();
+    role = adminProfile?.role || null;
+  }
+  if (role !== "admin") {
+    return { ok: false, status: 403, error: "Admin access required" };
+  }
+  return { ok: true, userId };
+}
+
+function buildVisitorAnalyticsReport(range: string) {
+  const nowMs = Date.now();
+  const todayKey = getLisbonDayKey(new Date(nowMs));
+  let rangeStartMs = 0;
+  if (range === "24h") rangeStartMs = nowMs - 24 * 60 * 60 * 1000;
+  else if (range === "7d") rangeStartMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  else if (range === "30d") rangeStartMs = nowMs - 30 * 24 * 60 * 60 * 1000;
+
+  // Group ALL sessions briefly to identify who is active right now
+  const activeSessionsWindowMs = 3 * 60 * 1000;
+  const sessionActivityMap = new Map<string, { lastSeenMs: number; endedAfterLastActive: boolean }>();
+  for (const ev of telemetryState.events) {
+    const prev = sessionActivityMap.get(ev.sessionId) || { lastSeenMs: 0, endedAfterLastActive: false };
+    if (ev.tsMs >= prev.lastSeenMs) {
+      prev.lastSeenMs = ev.tsMs;
+      prev.endedAfterLastActive = ev.eventType === "session_end";
+    }
+    sessionActivityMap.set(ev.sessionId, prev);
+  }
+  let onlineNow = 0;
+  sessionActivityMap.forEach((st) => {
+    if (!st.endedAfterLastActive && nowMs - st.lastSeenMs <= activeSessionsWindowMs) {
+      onlineNow++;
+    }
+  });
+
+  const filteredEvents = telemetryState.events.filter((e) => e.tsMs >= rangeStartMs);
+
+  // Compute all-time totals from daily buckets + rolling buffer fallback
+  let allTimeVisits = 0;
+  const allTimeVisitorsSet = new Set<string>();
+  let allTimePageViews = 0;
+  const dailyKeys = Object.keys(telemetryState.daily);
+  if (dailyKeys.length > 0) {
+    for (const k of dailyKeys) {
+      const b = telemetryState.daily[k];
+      allTimeVisits += b.sessionIds.length;
+      allTimePageViews += b.pageViews;
+      for (const vid of b.visitorIds) allTimeVisitorsSet.add(vid);
+    }
+  } else {
+    const fallbackSess = new Set<string>();
+    for (const ev of telemetryState.events) {
+      fallbackSess.add(ev.sessionId);
+      allTimeVisitorsSet.add(ev.visitorId);
+      if (ev.eventType === "page_view") allTimePageViews++;
+    }
+    allTimeVisits = fallbackSess.size;
+  }
+
+  const todayBucket = telemetryState.daily[todayKey];
+  const visitsToday = todayBucket ? todayBucket.sessionIds.length : 0;
+  const uniqueVisitorsToday = todayBucket ? todayBucket.visitorIds.length : 0;
+  const pageViewsToday = todayBucket ? todayBucket.pageViews : 0;
+
+  interface SessionAccumulator {
+    sessionId: string;
+    visitorId: string;
+    startedMs: number;
+    lastSeenMs: number;
+    maxEndDurationMs: number;
+    country: string;
+    device: string;
+    lang: string;
+    source: string;
+    utmSource?: string;
+    utmCampaign?: string;
+    hasAdClick: boolean;
+    referrer?: string;
+    entryPath: string;
+    exitPath: string;
+    maxScrollDepth: number;
+    pageViews: number;
+    visitedPaths: string[];
+    stages: Set<string>;
+    rawSteps: TelemetryEventRecord[];
+  }
+
+  const sessionsMap = new Map<string, SessionAccumulator>();
+
+  for (const ev of filteredEvents) {
+    let sess = sessionsMap.get(ev.sessionId);
+    if (!sess) {
+      sess = {
+        sessionId: ev.sessionId,
+        visitorId: ev.visitorId,
+        startedMs: ev.tsMs,
+        lastSeenMs: ev.tsMs,
+        maxEndDurationMs: ev.durationMs || 0,
+        country: ev.country || "--",
+        device: ev.device || "desktop",
+        lang: ev.lang || "pt",
+        source: ev.source || "Direto",
+        utmSource: ev.utmSource,
+        utmCampaign: ev.utmCampaign,
+        hasAdClick: ev.hasAdClick,
+        referrer: ev.referrer,
+        entryPath: ev.path,
+        exitPath: ev.path,
+        maxScrollDepth: ev.scrollDepth || 0,
+        pageViews: 0,
+        visitedPaths: [],
+        stages: new Set(["site_visit"]),
+        rawSteps: [],
+      };
+      sessionsMap.set(ev.sessionId, sess);
+    }
+
+    if (ev.tsMs < sess.startedMs) sess.startedMs = ev.tsMs;
+    if (ev.tsMs > sess.lastSeenMs) sess.lastSeenMs = ev.tsMs;
+    if (ev.durationMs > sess.maxEndDurationMs) sess.maxEndDurationMs = ev.durationMs;
+    if (ev.scrollDepth > sess.maxScrollDepth) sess.maxScrollDepth = ev.scrollDepth;
+    if (ev.hasAdClick) {
+      sess.hasAdClick = true;
+      sess.source = "Google Ads";
+    }
+    if (sess.country === "--" && ev.country && ev.country !== "--") sess.country = ev.country;
+    if (ev.utmCampaign && !sess.utmCampaign) sess.utmCampaign = ev.utmCampaign;
+    if (ev.referrer && !sess.referrer) sess.referrer = ev.referrer;
+
+    if (ev.eventType === "page_view") {
+      sess.pageViews += 1;
+      if (sess.visitedPaths.length === 0) sess.entryPath = ev.path;
+      sess.exitPath = ev.path;
+      sess.visitedPaths.push(ev.path);
+    }
+
+    // Track B2B Partner Funnel progression
+    if (isPartnerLandingPath(ev.path)) {
+      sess.stages.add("partner_landing");
+      if (ev.scrollDepth >= 50) sess.stages.add("engaged_read");
+      if (ev.eventType === "cta_click") sess.stages.add("clicked_cta");
+    }
+    if (isPartnerSignupPath(ev.path)) {
+      sess.stages.add("partner_landing");
+      sess.stages.add("signup_page");
+    }
+    if (ev.eventType === "funnel_step") {
+      if (ev.stage === "signup_otp_requested") {
+        sess.stages.add("partner_landing");
+        sess.stages.add("signup_page");
+        sess.stages.add("otp_requested");
+      } else if (ev.stage === "signup_account_verified") {
+        sess.stages.add("partner_landing");
+        sess.stages.add("signup_page");
+        sess.stages.add("otp_requested");
+        sess.stages.add("account_verified");
+      } else if (
+        ev.stage === "setup_step_1" ||
+        ev.stage === "setup_step_2" ||
+        ev.stage === "setup_step_3"
+      ) {
+        sess.stages.add("partner_landing");
+        sess.stages.add("signup_page");
+        sess.stages.add("otp_requested");
+        sess.stages.add("account_verified");
+        sess.stages.add("setup_wizard");
+      } else if (
+        ev.stage === "setup_step_4" ||
+        ev.stage === "setup_step_4_checkout" ||
+        ev.stage === "setup_step_5" ||
+        ev.stage === "setup_completed"
+      ) {
+        sess.stages.add("partner_landing");
+        sess.stages.add("signup_page");
+        sess.stages.add("otp_requested");
+        sess.stages.add("account_verified");
+        sess.stages.add("setup_wizard");
+        sess.stages.add("checkout_or_complete");
+      }
+    }
+    if (isPartnerSetupPath(ev.path)) {
+      sess.stages.add("partner_landing");
+      sess.stages.add("signup_page");
+      sess.stages.add("account_verified");
+      sess.stages.add("setup_wizard");
+    }
+    if (isPartnerPaymentSuccessPath(ev.path)) {
+      sess.stages.add("partner_landing");
+      sess.stages.add("signup_page");
+      sess.stages.add("account_verified");
+      sess.stages.add("setup_wizard");
+      sess.stages.add("checkout_or_complete");
+    }
+
+    sess.rawSteps.push(ev);
+  }
+
+  // Page aggregation + Breakdown maps
+  const pageStatsMap = new Map<
+    string,
+    { views: number; visitors: Set<string>; scrollSum: number; scrollCount: number; durationSumSec: number; durationCount: number; exits: number }
+  >();
+  const countryCounts = new Map<string, number>();
+  const deviceCounts = new Map<string, number>();
+  const langCounts = new Map<string, number>();
+  const sourceCounts = new Map<string, number>();
+  const funnelCounts: Record<string, number> = {
+    site_visit: 0,
+    partner_landing: 0,
+    engaged_read: 0,
+    clicked_cta: 0,
+    signup_page: 0,
+    otp_requested: 0,
+    account_verified: 0,
+    setup_wizard: 0,
+    checkout_or_complete: 0,
+  };
+
+  let totalDurationSec = 0;
+  let totalPagesInPeriod = 0;
+  const periodUniqueVisitors = new Set<string>();
+  const timeSeriesMap = new Map<string, { label: string; visits: number; pageViews: number; partnerViews: number }>();
+
+  const STAGE_ORDER: Array<{ key: string; label: string }> = [
+    { key: "checkout_or_complete", label: "Checkout / Loja Ativa" },
+    { key: "setup_wizard", label: "Assistente de Configuração" },
+    { key: "account_verified", label: "Conta Verificada" },
+    { key: "otp_requested", label: "Pediu Código OTP" },
+    { key: "signup_page", label: "Página de Registo (/signup)" },
+    { key: "clicked_cta", label: "Clicou no Plano / CTA" },
+    { key: "engaged_read", label: "Leu Página (>50% Scroll)" },
+    { key: "partner_landing", label: "Página de Venda (/partner)" },
+    { key: "site_visit", label: "Visita ao Site" },
+  ];
+
+  const recentSessions: any[] = [];
+
+  sessionsMap.forEach((sess) => {
+    periodUniqueVisitors.add(sess.visitorId);
+    const durationSec = Math.max(
+      0,
+      Math.min(7200, Math.round(Math.max(sess.maxEndDurationMs, sess.lastSeenMs - sess.startedMs) / 1000))
+    );
+    totalDurationSec += durationSec;
+    totalPagesInPeriod += Math.max(1, sess.pageViews);
+
+    countryCounts.set(sess.country, (countryCounts.get(sess.country) || 0) + 1);
+    deviceCounts.set(sess.device, (deviceCounts.get(sess.device) || 0) + 1);
+    langCounts.set(sess.lang.toUpperCase(), (langCounts.get(sess.lang.toUpperCase()) || 0) + 1);
+    sourceCounts.set(sess.source, (sourceCounts.get(sess.source) || 0) + 1);
+
+    for (const k of Object.keys(funnelCounts)) {
+      if (sess.stages.has(k)) funnelCounts[k] += 1;
+    }
+
+    // Time series bucket
+    const bucketKey =
+      range === "24h"
+        ? new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", hour: "2-digit", day: "2-digit", month: "2-digit" }).format(new Date(sess.startedMs))
+        : getLisbonDayKey(new Date(sess.startedMs));
+    const bucket = timeSeriesMap.get(bucketKey) || { label: bucketKey, visits: 0, pageViews: 0, partnerViews: 0 };
+    bucket.visits += 1;
+    bucket.pageViews += Math.max(1, sess.pageViews);
+    if (sess.stages.has("partner_landing")) bucket.partnerViews += 1;
+    timeSeriesMap.set(bucketKey, bucket);
+
+    // Per-page views & per-page scroll/duration
+    const pageMaxScroll = new Map<string, number>();
+    const pageDurationSec = new Map<string, number>();
+    let lastPvPath: string | null = null;
+    let lastPvTs = sess.startedMs;
+
+    const sortedRaw = [...sess.rawSteps].sort((a, b) => a.tsMs - b.tsMs);
+    for (const ev of sortedRaw) {
+      if (ev.eventType === "page_view") {
+        if (lastPvPath) {
+          const spent = Math.max(0, Math.min(1800, Math.round((ev.tsMs - lastPvTs) / 1000)));
+          pageDurationSec.set(lastPvPath, (pageDurationSec.get(lastPvPath) || 0) + spent);
+        }
+        lastPvPath = ev.path;
+        lastPvTs = ev.tsMs;
+        const pStat = pageStatsMap.get(ev.path) || {
+          views: 0,
+          visitors: new Set<string>(),
+          scrollSum: 0,
+          scrollCount: 0,
+          durationSumSec: 0,
+          durationCount: 0,
+          exits: 0,
+        };
+        pStat.views += 1;
+        pStat.visitors.add(sess.visitorId);
+        pageStatsMap.set(ev.path, pStat);
+      } else if (ev.scrollDepth > 0) {
+        const cur = pageMaxScroll.get(ev.path) || 0;
+        if (ev.scrollDepth > cur) pageMaxScroll.set(ev.path, ev.scrollDepth);
+      }
+      if (ev.eventType === "session_end" && lastPvPath) {
+        const spent = Math.max(0, Math.min(1800, Math.round((ev.tsMs - lastPvTs) / 1000)));
+        pageDurationSec.set(lastPvPath, (pageDurationSec.get(lastPvPath) || 0) + spent);
+        lastPvPath = null;
+      }
+    }
+
+    if (lastPvPath) {
+      const spent = Math.max(0, Math.min(1800, Math.round((sess.lastSeenMs - lastPvTs) / 1000)));
+      pageDurationSec.set(lastPvPath, (pageDurationSec.get(lastPvPath) || 0) + spent);
+    }
+
+    pageMaxScroll.forEach((sc, p) => {
+      const pStat = pageStatsMap.get(p);
+      if (pStat) {
+        pStat.scrollSum += sc;
+        pStat.scrollCount += 1;
+      }
+    });
+    pageDurationSec.forEach((sec, p) => {
+      const pStat = pageStatsMap.get(p);
+      if (pStat) {
+        pStat.durationSumSec += sec;
+        pStat.durationCount += 1;
+      }
+    });
+
+    const exitStat = pageStatsMap.get(sess.exitPath);
+    if (exitStat) exitStat.exits += 1;
+
+    // Compact chronological timeline steps for Admin inspector
+    const compactSteps: any[] = [];
+    const scrollReportedPerPage = new Map<string, number>();
+    for (const ev of sortedRaw) {
+      if (ev.eventType === "scroll_depth") {
+        // Defer pure scroll events; we emit only the max milestone reached per page cleanly or keep milestone jumps
+        const prevBest = scrollReportedPerPage.get(ev.path) || 0;
+        if (ev.scrollDepth <= prevBest) continue;
+        scrollReportedPerPage.set(ev.path, ev.scrollDepth);
+        // Replace previous scroll step for same path if adjacent, else push
+        const lastIdx = compactSteps.length - 1;
+        if (lastIdx >= 0 && compactSteps[lastIdx].type === "scroll_depth" && compactSteps[lastIdx].path === ev.path) {
+          compactSteps[lastIdx] = {
+            ts: ev.ts,
+            type: "scroll_depth",
+            path: ev.path,
+            label: `Scroll até ${ev.scrollDepth}%`,
+            scrollDepth: ev.scrollDepth,
+          };
+        } else {
+          compactSteps.push({
+            ts: ev.ts,
+            type: "scroll_depth",
+            path: ev.path,
+            label: `Scroll até ${ev.scrollDepth}%`,
+            scrollDepth: ev.scrollDepth,
+          });
+        }
+        continue;
+      }
+
+      compactSteps.push({
+        ts: ev.ts,
+        type: ev.eventType,
+        path: ev.path,
+        title: ev.title,
+        label: ev.label,
+        stage: ev.stage,
+        scrollDepth: ev.scrollDepth,
+        durationMs: ev.durationMs,
+      });
+    }
+
+    const maxStageInfo = STAGE_ORDER.find((s) => sess.stages.has(s.key)) || { key: "site_visit", label: "Visita ao Site" };
+    const activity = sessionActivityMap.get(sess.sessionId);
+    const isActiveNow = Boolean(activity && !activity.endedAfterLastActive && nowMs - activity.lastSeenMs <= activeSessionsWindowMs);
+
+    recentSessions.push({
+      sessionId: sess.sessionId,
+      visitorId: sess.visitorId,
+      isActiveNow,
+      startedAt: new Date(sess.startedMs).toISOString(),
+      lastSeenAt: new Date(sess.lastSeenMs).toISOString(),
+      lastSeenMs: sess.lastSeenMs,
+      durationSec,
+      pageViews: Math.max(1, sess.pageViews),
+      country: sess.country,
+      device: sess.device,
+      lang: sess.lang.toUpperCase(),
+      source: sess.source,
+      utmSource: sess.utmSource || null,
+      utmCampaign: sess.utmCampaign || null,
+      hasAdClick: sess.hasAdClick,
+      referrer: sess.referrer || null,
+      entryPath: sess.entryPath,
+      exitPath: sess.exitPath,
+      maxScrollDepth: sess.maxScrollDepth,
+      maxStage: maxStageInfo.key,
+      maxStageLabel: maxStageInfo.label,
+      inPartnerFunnel: sess.stages.has("partner_landing"),
+      steps: compactSteps.slice(-60),
+    });
+  });
+
+  recentSessions.sort((a, b) => b.lastSeenMs - a.lastSeenMs);
+
+  const periodSessionCount = sessionsMap.size;
+  const partnerLandingCount = funnelCounts.partner_landing || 0;
+  const signupCount = funnelCounts.signup_page || 0;
+  const verifiedOrBeyond = Math.max(funnelCounts.account_verified || 0, funnelCounts.setup_wizard || 0, funnelCounts.checkout_or_complete || 0);
+
+  const funnelSteps = [
+    { key: "site_visit", label: "Visitas Totais ao Site", count: funnelCounts.site_visit },
+    { key: "partner_landing", label: "Página de Venda (/partner)", count: funnelCounts.partner_landing },
+    { key: "engaged_read", label: "Leu a Página (Scroll ≥50%)", count: funnelCounts.engaged_read },
+    { key: "clicked_cta", label: "Clicou num Botão / CTA", count: funnelCounts.clicked_cta },
+    { key: "signup_page", label: "Página de Registo (/signup)", count: funnelCounts.signup_page },
+    { key: "otp_requested", label: "Submeteu Email (Código OTP)", count: funnelCounts.otp_requested },
+    { key: "account_verified", label: "Conta Verificada", count: funnelCounts.account_verified },
+    { key: "setup_wizard", label: "Assistente de Salão (Passos 1–3)", count: funnelCounts.setup_wizard },
+    { key: "checkout_or_complete", label: "Checkout Stripe / Loja Ativa", count: funnelCounts.checkout_or_complete },
+  ].map((step, idx, arr) => {
+    const prevCount = idx > 0 ? arr[idx - 1].count : step.count;
+    const dropOffPct =
+      idx > 0 && prevCount > 0 ? Math.max(0, Math.round(((prevCount - step.count) / prevCount) * 1000) / 10) : 0;
+    const retentionFromPartnerPct =
+      idx >= 1 && partnerLandingCount > 0
+        ? Math.min(100, Math.round((step.count / partnerLandingCount) * 1000) / 10)
+        : idx === 0
+        ? 100
+        : 0;
+    return {
+      ...step,
+      dropOffPct,
+      retentionFromPartnerPct,
+    };
+  });
+
+  const pages = Array.from(pageStatsMap.entries())
+    .map(([p, st]) => ({
+      path: p,
+      views: st.views,
+      uniqueVisitors: st.visitors.size,
+      avgScrollDepth: st.scrollCount > 0 ? Math.round(st.scrollSum / st.scrollCount) : 0,
+      avgDurationSec: st.durationCount > 0 ? Math.round(st.durationSumSec / st.durationCount) : 0,
+      exits: st.exits,
+      exitRatePct: st.views > 0 ? Math.round((st.exits / st.views) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 45);
+
+  const toSortedBreakdown = (m: Map<string, number>) =>
+    Array.from(m.entries())
+      .map(([name, count]) => ({
+        name,
+        count,
+        pct: periodSessionCount > 0 ? Math.round((count / periodSessionCount) * 1000) / 10 : 0,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12);
+
+  return {
+    range,
+    generatedAt: new Date(nowMs).toISOString(),
+    summary: {
+      onlineNow,
+      visitsToday,
+      uniqueVisitorsToday,
+      pageViewsToday,
+      periodVisits: periodSessionCount,
+      periodUniqueVisitors: periodUniqueVisitors.size,
+      periodPageViews: totalPagesInPeriod,
+      totalVisits: allTimeVisits,
+      totalUniqueVisitors: allTimeVisitorsSet.size,
+      totalPageViews: allTimePageViews,
+      avgSessionDurationSec: periodSessionCount > 0 ? Math.round(totalDurationSec / periodSessionCount) : 0,
+      avgPagesPerSession: periodSessionCount > 0 ? Math.round((totalPagesInPeriod / periodSessionCount) * 10) / 10 : 0,
+      partnerToSignupRatePct: partnerLandingCount > 0 ? Math.round((signupCount / partnerLandingCount) * 1000) / 10 : 0,
+      partnerToVerifiedRatePct: partnerLandingCount > 0 ? Math.round((verifiedOrBeyond / partnerLandingCount) * 1000) / 10 : 0,
+    },
+    funnel: funnelSteps,
+    pages,
+    timeSeries: Array.from(timeSeriesMap.values()).sort((a, b) => a.label.localeCompare(b.label)),
+    breakdowns: {
+      countries: toSortedBreakdown(countryCounts),
+      devices: toSortedBreakdown(deviceCounts),
+      languages: toSortedBreakdown(langCounts),
+      sources: toSortedBreakdown(sourceCounts),
+    },
+    recentSessions: recentSessions.slice(0, 80),
+  };
+}
+
+app.post(
+  "/api/analytics/track",
+  express.text({ type: ["application/json", "text/plain"], limit: "64kb" }),
+  (req, res) => {
+    try {
+      const ua = String(req.headers["user-agent"] || "");
+      if (TELEMETRY_BOT_UA_REGEX.test(ua)) {
+        return res.status(204).end();
+      }
+
+      let payload: any = req.body;
+      if (typeof payload === "string") {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          return res.status(400).json({ error: "Invalid JSON" });
+        }
+      }
+
+      if (!payload || !Array.isArray(payload.events) || payload.events.length === 0) {
+        return res.status(204).end();
+      }
+
+      const rawIp =
+        (req.headers["cf-connecting-ip"] as string) ||
+        (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+        req.socket?.remoteAddress ||
+        "";
+      const ipHash = rawIp
+        ? crypto.createHash("sha256").update(`${rawIp}|${TELEMETRY_SALT}`).digest("hex").slice(0, 16)
+        : "";
+
+      const country = extractRequestCountry(req);
+      const device = detectDeviceFromUA(ua);
+      const supabaseRows: any[] = [];
+
+      const incoming = payload.events.slice(0, 25);
+      for (const item of incoming) {
+        if (!item || typeof item !== "object") continue;
+        const eventType = String(item.eventType || "");
+        if (!TELEMETRY_ALLOWED_TYPES.has(eventType)) continue;
+
+        const rawPath = String(item.path || "/").trim();
+        if (!rawPath.startsWith("/")) continue;
+        const lowerPath = rawPath.toLowerCase();
+        if (
+          lowerPath.startsWith("/admin") ||
+          lowerPath.startsWith("/staff") ||
+          lowerPath.startsWith("/chamadas") ||
+          lowerPath.startsWith("/api") ||
+          lowerPath.startsWith("/assets")
+        ) {
+          continue;
+        }
+
+        const sessionId = String(item.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+        const visitorId = String(item.visitorId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+        if (!sessionId || !visitorId) continue;
+
+        const parsedDate = item.ts ? new Date(item.ts) : new Date();
+        const tsMs = Number.isNaN(parsedDate.getTime()) ? Date.now() : Math.min(Date.now() + 60000, parsedDate.getTime());
+        const d = new Date(tsMs);
+
+        const utmSource = item.utmSource ? String(item.utmSource).slice(0, 64) : undefined;
+        const utmMedium = item.utmMedium ? String(item.utmMedium).slice(0, 64) : undefined;
+        const utmCampaign = item.utmCampaign ? String(item.utmCampaign).slice(0, 96) : undefined;
+        const hasAdClick = Boolean(item.hasAdClick);
+        const referrer = item.referrer ? String(item.referrer).slice(0, 240) : undefined;
+        const lang = String(item.lang || "pt").replace(/[^a-zA-Z-]/g, "").slice(0, 8) || "pt";
+
+        const rec: TelemetryEventRecord = {
+          ts: d.toISOString(),
+          tsMs,
+          day: getLisbonDayKey(d),
+          sessionId,
+          visitorId,
+          eventType: eventType as TelemetryEventRecord["eventType"],
+          path: rawPath.split("?")[0].split("#")[0].slice(0, 200) || "/",
+          title: item.title ? String(item.title).slice(0, 140) : undefined,
+          label: item.label ? String(item.label).slice(0, 120) : undefined,
+          stage: item.stage ? String(item.stage).slice(0, 80) : undefined,
+          scrollDepth: Math.max(0, Math.min(100, Math.round(Number(item.scrollDepth || 0)))),
+          durationMs: Math.max(0, Math.min(3600000, Math.round(Number(item.durationMs || 0)))),
+          country,
+          device,
+          lang,
+          source: deriveTrafficSource(hasAdClick, utmSource, utmMedium, referrer),
+          utmSource,
+          utmMedium,
+          utmCampaign,
+          hasAdClick,
+          referrer,
+        };
+
+        telemetryState.events.push(rec);
+        addToDailyBucket(rec);
+
+        if (supabaseTelemetryAvailable !== false) {
+          supabaseRows.push({
+            created_at: rec.ts,
+            session_id: rec.sessionId,
+            visitor_id: rec.visitorId,
+            event_type: rec.eventType,
+            path: rec.path,
+            title: rec.title || null,
+            label: rec.label || null,
+            stage: rec.stage || null,
+            scroll_depth: rec.scrollDepth,
+            duration_ms: rec.durationMs,
+            country: rec.country,
+            device: rec.device,
+            lang: rec.lang,
+            utm_source: rec.utmSource || null,
+            utm_medium: rec.utmMedium || null,
+            utm_campaign: rec.utmCampaign || null,
+            has_ad_click: rec.hasAdClick,
+            referrer: rec.referrer || null,
+            ip_hash: ipHash || null,
+          });
+        }
+      }
+
+      if (telemetryState.events.length > TELEMETRY_MAX_EVENTS) {
+        telemetryState.events = telemetryState.events.slice(-TELEMETRY_MAX_EVENTS);
+      }
+      scheduleTelemetryDiskFlush();
+
+      if (supabaseRows.length > 0 && supabaseTelemetryAvailable !== false) {
+        void (async () => {
+          try {
+            const { error } = await getSupabaseAdmin().from("site_visitor_events").insert(supabaseRows);
+            if (error) {
+              const code = (error as any).code || "";
+              const msg = String(error.message || "");
+              if (code === "42P01" || code === "PGRST205" || msg.includes("does not exist") || msg.includes("Could not find the table")) {
+                supabaseTelemetryAvailable = false;
+              }
+            } else {
+              supabaseTelemetryAvailable = true;
+            }
+          } catch {
+            // Non-fatal
+          }
+        })();
+      }
+
+      return res.status(204).end();
+    } catch {
+      return res.status(204).end();
+    }
+  }
+);
+
+app.get("/api/admin/visitor-summary", async (req, res) => {
+  try {
+    const authCheck = await verifyAdminRequest(req);
+    if ("error" in authCheck) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const report = buildVisitorAnalyticsReport("24h");
+    res.json({
+      onlineNow: report.summary.onlineNow,
+      visitsToday: report.summary.visitsToday,
+      uniqueVisitorsToday: report.summary.uniqueVisitorsToday,
+      totalVisits: report.summary.totalVisits,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || "Failed to load visitor summary" });
+  }
+});
+
+app.get("/api/admin/visitor-analytics", async (req, res) => {
+  try {
+    const authCheck = await verifyAdminRequest(req);
+    if ("error" in authCheck) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const rawRange = String(req.query.range || "7d").toLowerCase();
+    const range = ["24h", "7d", "30d", "all"].includes(rawRange) ? rawRange : "7d";
+    const report = buildVisitorAnalyticsReport(range);
+    res.json(report);
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || "Failed to load visitor analytics" });
+  }
+});
+
 
 
 let viteDevServer: any = null;
@@ -4747,9 +5757,11 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           }
 
           if (!viteDevServer && !isPrivateRoute && fs.existsSync(prerenderPath)) {
-            const prerenderedHtml = fs.readFileSync(prerenderPath, "utf8");
+            const prerenderedHtml = fs
+              .readFileSync(prerenderPath, "utf8")
+              .replace(/<script[^>]+src=["'][^"']*(?:doubleclick\.net|googleadservices\.com|google\.com\/ccm|localhost:3009)[^"']*["'][^>]*>\s*<\/script>/gi, "");
             if (/<title[^>]*>[^<]+<\/title>/i.test(prerenderedHtml)) {
-              return res.send(prerenderedHtml);
+              return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(prerenderedHtml);
             }
           }
 
