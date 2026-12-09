@@ -1,11 +1,29 @@
+import dns from "dns";
 import express from "express";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+
+try {
+  dns.setDefaultResultOrder("ipv4first");
+} catch {}
+
+export interface StoreAuditAnalysis {
+  analyzed: boolean;
+  websiteReachable: boolean | null;
+  hasOnlineBooking: boolean;
+  bookingTool: string | null;
+  paysCommissionLikely: boolean;
+  hasWhatsappWidget: boolean;
+  hasMobileMeta: boolean;
+  findings: string[];
+  recommendedAngle: string;
+}
 
 export interface ProspectedStore {
   id: string;
   name: string;
   niche: string;
   phone: string | null;
+  whatsappDigits: string | null;
   email: string | null;
   website: string | null;
   instagram: string | null;
@@ -20,21 +38,76 @@ export interface ProspectedStore {
   priorityReason: string;
   alreadyInGlamzo: boolean;
   alreadyInLeads: boolean;
+  analysis: StoreAuditAnalysis;
+  readyMessage: string;
 }
 
 export type OutreachChannel = "whatsapp" | "email" | "instagram";
 
-const OVERPASS_ENDPOINTS = [
-  "https://lz4.overpass-api.de/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
-];
-
 const prospectCache = new Map<
   string,
-  { ts: number; cityResolved: string; countryCode: string; rawStores: Omit<ProspectedStore, "alreadyInGlamzo" | "alreadyInLeads">[] }
+  {
+    ts: number;
+    cityResolved: string;
+    countryCode: string;
+    rawStores: Omit<ProspectedStore, "alreadyInGlamzo" | "alreadyInLeads">[];
+  }
 >();
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
+
+const COUNTRY_CALLING_CODES: Record<string, string> = {
+  PT: "351",
+  ES: "34",
+  FR: "33",
+  DE: "49",
+  NL: "31",
+  BE: "32",
+  IT: "39",
+  GB: "44",
+  UK: "44",
+  US: "1",
+  CA: "1",
+  BR: "55",
+  CH: "41",
+  AT: "43",
+  LU: "352",
+  IE: "353",
+  AO: "244",
+};
+
+const TRUNK_ZERO_COUNTRIES = new Set(["FR", "DE", "NL", "BE", "GB", "UK", "CH", "AT", "LU", "IE"]);
+
+export function toWhatsappDigits(rawPhone: string | null | undefined, countryCode = "PT"): string | null {
+  if (!rawPhone) return null;
+  const trimmed = String(rawPhone).trim();
+  if (!trimmed) return null;
+
+  let digits = trimmed.replace(/[^0-9+]/g, "");
+  if (digits.startsWith("+")) {
+    digits = digits.slice(1).replace(/\D/g, "");
+    return digits.length >= 8 ? digits : null;
+  }
+  digits = digits.replace(/\D/g, "");
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+    return digits.length >= 8 ? digits : null;
+  }
+  if (digits.length < 7) return null;
+
+  const cc = (countryCode || "PT").toUpperCase();
+  const prefix = COUNTRY_CALLING_CODES[cc] || "351";
+
+  if (digits.startsWith(prefix) && digits.length >= prefix.length + 7) {
+    return digits;
+  }
+
+  if (TRUNK_ZERO_COUNTRIES.has(cc) && digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+
+  return `${prefix}${digits}`;
+}
 
 function normalizePhoneDigits(raw: string | null | undefined): string {
   return String(raw || "").replace(/[^0-9]/g, "");
@@ -48,42 +121,36 @@ function normalizeNameKey(raw: string | null | undefined): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-function detectCompetitor(website: string | null): string | null {
-  if (!website) return null;
-  const w = website.toLowerCase();
+function detectCompetitor(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const w = text.toLowerCase();
   if (w.includes("treatwell")) return "Treatwell";
   if (w.includes("fresha")) return "Fresha";
   if (w.includes("planity")) return "Planity";
   if (w.includes("booksy")) return "Booksy";
   if (w.includes("buk.pt") || w.includes("bukapp")) return "Buk";
+  if (w.includes("zappy")) return "Zappy";
   if (w.includes("timify")) return "Timify";
   if (w.includes("shore.com")) return "Shore";
   if (w.includes("vagaro")) return "Vagaro";
   return null;
 }
 
-function classifyOsmNiche(tags: Record<string, string | undefined>): string {
-  const name = String(tags.name || "").toLowerCase();
+function classifyOsmNiche(tags: Record<string, string | undefined>, name: string): string {
+  const lower = name.toLowerCase();
   const shop = String(tags.shop || "").toLowerCase();
   const beauty = String(tags.beauty || "").toLowerCase();
 
-  if (
-    shop === "tattoo" ||
-    /tattoo|tatuag|piercing/.test(name) ||
-    beauty.includes("tattoo")
-  ) {
+  if (shop === "tattoo" || /tattoo|tatuag|piercing/.test(lower) || beauty.includes("tattoo")) {
     return "Tatuagens & Piercing";
   }
-  if (
-    /barber|barbear|barbería|barbiere|herrenfriseur/.test(name) ||
-    tags.barber === "yes"
-  ) {
+  if (/barber|barbear|barbería|barbiere|herrenfriseur/.test(lower) || tags.barber === "yes") {
     return "Barbearia";
   }
   if (
     beauty.includes("nails") ||
     beauty.includes("manicure") ||
-    /nail|unha|manicure|pedicure|ongles|nagelstudio/.test(name)
+    /nail|unha|manicure|pedicure|ongles|nagelstudio/.test(lower)
   ) {
     return "Unhas & Nails";
   }
@@ -91,7 +158,7 @@ function classifyOsmNiche(tags: Record<string, string | undefined>): string {
     shop === "massage" ||
     tags.amenity === "spa" ||
     beauty.includes("spa") ||
-    /spa|massag|wellness|est[eé]tica|cl[ií]nica|laser|sobrancelh|brow|lash|pestana/.test(name)
+    /spa|massag|wellness|est[eé]tica|cl[ií]nica|laser|sobrancelh|brow|lash|pestana/.test(lower)
   ) {
     return "Estética & Spa";
   }
@@ -103,10 +170,10 @@ function matchesNicheFilter(storeNiche: string, storeName: string, filter: strin
   if (!filter || filter === "all") return true;
   const n = storeNiche.toLowerCase();
   const nm = storeName.toLowerCase();
-  if (filter === "barber") return n.includes("barbearia") || /barber|barbear|barbería/.test(nm);
+  if (filter === "barber") return n.includes("barbearia") || /barber|barbear|barbería|barbiere/.test(nm);
   if (filter === "hairdresser") return n.includes("cabeleireiro") && !n.includes("barbearia");
   if (filter === "beauty") return n.includes("estética") || n.includes("spa");
-  if (filter === "nails") return n.includes("unhas") || /nail|unha|manicure|ongles/.test(nm);
+  if (filter === "nails") return n.includes("unhas") || /nail|unha|manicure|ongles|nagel/.test(nm);
   if (filter === "massage") return n.includes("spa") || /massag|spa|wellness/.test(nm);
   if (filter === "tattoo") return n.includes("tatuagens") || /tattoo|tatuag/.test(nm);
   return true;
@@ -123,10 +190,138 @@ function inferLangFromCountry(countryCode: string): "pt" | "en" | "es" | "fr" | 
   return "en";
 }
 
+async function analyzeWebsiteQuick(websiteUrl: string, countryCode: string): Promise<{
+  reachable: boolean;
+  extractedPhone: string | null;
+  extractedWhatsappDigits: string | null;
+  extractedEmail: string | null;
+  extractedInstagram: string | null;
+  competitor: string | null;
+  hasOnlineBooking: boolean;
+  bookingTool: string | null;
+  hasWhatsappWidget: boolean;
+  hasMobileMeta: boolean;
+}> {
+  const normalizedUrl = websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2600);
+
+  try {
+    const res = await fetch(normalizedUrl, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; GlamzoAuditBot/1.0; +https://www.glamzo.pt)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    if (!res.ok) {
+      return {
+        reachable: false,
+        extractedPhone: null,
+        extractedWhatsappDigits: null,
+        extractedEmail: null,
+        extractedInstagram: null,
+        competitor: detectCompetitor(normalizedUrl),
+        hasOnlineBooking: false,
+        bookingTool: null,
+        hasWhatsappWidget: false,
+        hasMobileMeta: false,
+      };
+    }
+
+    const html = (await res.text()).slice(0, 140000);
+    const hasMobileMeta = /name=["']viewport["']/i.test(html);
+
+    // Extract WhatsApp links first (highest signal for mobile outreach!)
+    const waMatch = /(?:wa\.me\/|api\.whatsapp\.com\/send\?[^"'\s]*phone=|whatsapp:\/\/send\?[^"'\s]*phone=)(\+?[0-9]{8,15})/i.exec(
+      html
+    );
+    const extractedWhatsappDigits = waMatch?.[1] ? toWhatsappDigits(waMatch[1], countryCode) : null;
+    const hasWhatsappWidget = Boolean(extractedWhatsappDigits || /whatsapp/i.test(html));
+
+    // Extract tel: links
+    let extractedPhone: string | null = null;
+    const telMatch = /href=["']tel:([^"']{7,22})["']/i.exec(html);
+    if (telMatch?.[1]) {
+      extractedPhone = telMatch[1].trim();
+    } else {
+      // Fallback visible text international/local PT-EU phone regex
+      const textOnly = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ");
+      const intlPhone = /(\+(?:351|34|33|49|31|32|39|44|55|1)[\s.-]?(?:\d[\s.-]?){8,11})/.exec(textOnly);
+      if (intlPhone?.[1]) {
+        extractedPhone = intlPhone[1].trim();
+      } else if (countryCode === "PT") {
+        const ptPhone = /\b((?:9[1236]\d|2\d{2})[\s.-]?\d{3}[\s.-]?\d{3})\b/.exec(textOnly);
+        if (ptPhone?.[1]) extractedPhone = ptPhone[1].trim();
+      }
+    }
+
+    // Extract email
+    const mailMatch = /mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i.exec(html);
+    const extractedEmail = mailMatch?.[1] && !/example|wixpress|sentry/i.test(mailMatch[1]) ? mailMatch[1] : null;
+
+    // Extract Instagram handle
+    const igMatch = /instagram\.com\/([a-zA-Z0-9._]{2,35})/i.exec(html);
+    const igHandle =
+      igMatch?.[1] && !["p", "reel", "explore", "stories", "accounts"].includes(igMatch[1].toLowerCase())
+        ? `@${igMatch[1].replace(/\/$/, "")}`
+        : null;
+
+    // Detect third-party commission booking systems vs generic booking CTA
+    const competitor = detectCompetitor(normalizedUrl) || detectCompetitor(html);
+    let bookingTool: string | null = competitor;
+    let hasOnlineBooking = Boolean(competitor);
+
+    if (!hasOnlineBooking) {
+      if (/calendly\.com|setmore\.com|simplybook|acuityscheduling|square\.site|appointments/i.test(html)) {
+        hasOnlineBooking = true;
+        bookingTool = "Agenda externa";
+      } else if (/(?:book\s*now|agendar\s*online|marcar\s*online|reservar\s*cita|prendre\s*rdv|termin\s*buchen)/i.test(html)) {
+        hasOnlineBooking = true;
+        bookingTool = "Botão no site";
+      }
+    }
+
+    return {
+      reachable: true,
+      extractedPhone,
+      extractedWhatsappDigits,
+      extractedEmail,
+      extractedInstagram: igHandle,
+      competitor,
+      hasOnlineBooking,
+      bookingTool,
+      hasWhatsappWidget,
+      hasMobileMeta,
+    };
+  } catch {
+    return {
+      reachable: false,
+      extractedPhone: null,
+      extractedWhatsappDigits: null,
+      extractedEmail: null,
+      extractedInstagram: null,
+      competitor: detectCompetitor(normalizedUrl),
+      hasOnlineBooking: false,
+      bookingTool: null,
+      hasWhatsappWidget: false,
+      hasMobileMeta: false,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function buildOutreachCopy(opts: {
   storeName: string;
   city?: string;
   competitorDetected?: string | null;
+  hasWebsite?: boolean;
+  hasOnlineBooking?: boolean;
   countryCode?: string;
   lang?: string;
   channel: OutreachChannel;
@@ -149,8 +344,10 @@ export function buildOutreachCopy(opts: {
 
   if (lang === "en") {
     const angle = comp
-      ? `I noticed you currently use ${comp}, which charges heavy commissions per new booking.`
-      : `I noticed ${name}${city} doesn't have an active 24/7 zero-commission online booking link yet.`;
+      ? `I noticed you currently use ${comp}, which charges steep commissions per new booking.`
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `I checked ${name}'s website and noticed clients still can't book automatically 24/7 online.`
+        : `I noticed ${name}${city} doesn't have an active 24/7 zero-commission online booking link yet.`;
     const subject = `0% commission online booking for ${name} (+ 1st month free)`;
     const body =
       opts.channel === "instagram"
@@ -162,7 +359,9 @@ export function buildOutreachCopy(opts: {
   if (lang === "es") {
     const angle = comp
       ? `Vi que actualmente usáis ${comp}, que cobra altas comisiones por cada reserva nueva.`
-      : `Vi que ${name}${city} aún puede aprovechar reservas online 24/7 sin comisiones.`;
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `Revisé la web de ${name} y vi que aún no tiene reserva online automática 24/7.`
+        : `Vi que ${name}${city} aún puede aprovechar reservas online 24/7 sin comisiones.`;
     const subject = `Agenda online con 0% comisiones para ${name} (1er mes gratis)`;
     const body =
       opts.channel === "instagram"
@@ -174,7 +373,9 @@ export function buildOutreachCopy(opts: {
   if (lang === "fr") {
     const angle = comp
       ? `J'ai vu que vous utilisez ${comp}, qui prélève d'importantes commissions sur vos réservations.`
-      : `J'ai remarqué que ${name}${city} n'a pas encore de lien de réservation en ligne 24/7 sans commission.`;
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `J'ai consulté le site de ${name} et j'ai vu qu'il n'a pas encore de prise de RDV en ligne 24/7.`
+        : `J'ai remarqué que ${name}${city} n'a pas encore de lien de réservation en ligne 24/7 sans commission.`;
     const subject = `Réservation en ligne 0% commission pour ${name} (1er mois offert)`;
     const body =
       opts.channel === "instagram"
@@ -186,7 +387,9 @@ export function buildOutreachCopy(opts: {
   if (lang === "de") {
     const angle = comp
       ? `Mir ist aufgefallen, dass ${name} aktuell ${comp} nutzt, was hohe Provisionen pro Buchung kostet.`
-      : `Mir ist aufgefallen, dass ${name}${city} noch kein eigenes 24/7-Buchungssystem ohne Provision hat.`;
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `Ich habe mir die Website von ${name} angeschaut und gesehen, dass noch keine automatische 24/7 Online-Terminbuchung aktiv ist.`
+        : `Mir ist aufgefallen, dass ${name}${city} noch kein eigenes 24/7-Buchungssystem ohne Provision hat.`;
     const subject = `Online-Terminbuchung mit 0% Provision für ${name} (1. Monat gratis)`;
     const body =
       opts.channel === "instagram"
@@ -198,7 +401,9 @@ export function buildOutreachCopy(opts: {
   if (lang === "nl") {
     const angle = comp
       ? `Ik zag dat ${name} momenteel ${comp} gebruikt, waarbij hoge commissies worden gerekend.`
-      : `Ik zag dat ${name}${city} nog geen eigen 24/7 online boekingssysteem zonder commissie heeft.`;
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `Ik bekeek de website van ${name} en zag dat klanten nog niet automatisch 24/7 online kunnen boeken.`
+        : `Ik zag dat ${name}${city} nog geen eigen 24/7 online boekingssysteem zonder commissie heeft.`;
     const subject = `Online afspraken met 0% commissie voor ${name} (1e maand gratis)`;
     const body =
       opts.channel === "instagram"
@@ -210,7 +415,9 @@ export function buildOutreachCopy(opts: {
   if (lang === "it") {
     const angle = comp
       ? `Ho visto che utilizzate ${comp}, che trattiene commissioni elevate sulle prenotazioni.`
-      : `Ho notato che ${name}${city} non ha ancora un sistema di prenotazione online 24/7 a 0% commissioni.`;
+      : opts.hasWebsite && !opts.hasOnlineBooking
+        ? `Ho controllato il sito di ${name} e ho visto che manca ancora una prenotazione online automatica 24/7.`
+        : `Ho notato che ${name}${city} non ha ancora un sistema di prenotazione online 24/7 a 0% commissioni.`;
     const subject = `Prenotazioni online 0% commissioni per ${name} (1° mese gratis)`;
     const body =
       opts.channel === "instagram"
@@ -221,8 +428,11 @@ export function buildOutreachCopy(opts: {
 
   // Default PT
   const angle = comp
-    ? `Reparei que usam ${comp}, que cobra comissões elevadas por cada cliente novo.`
-    : `Reparei que a equipa de ${name}${city} ainda não tem uma página própria de marcações 24/7 sem comissões.`;
+    ? `Analisei o perfil da ${name} e reparei que usam ${comp}, que cobra comissões elevadas por cada cliente novo.`
+    : opts.hasWebsite && !opts.hasOnlineBooking
+      ? `Analisei o site da ${name}${city} e reparei que os clientes ainda não conseguem marcar horário online automaticamente 24h por dia.`
+      : `Reparei que a equipa de ${name}${city} ainda não tem uma página própria de marcações 24/7 sem comissões.`;
+
   const subject = `Agenda online 0% comissões para ${name} (1.º mês grátis)`;
   const body =
     opts.channel === "instagram"
@@ -245,6 +455,121 @@ async function fetchJsonWithTimeout(url: string, init: RequestInit, timeoutMs: n
   } finally {
     clearTimeout(timer);
   }
+}
+
+function getNominatimQueriesForNiche(city: string, niche: string): string[] {
+  if (niche === "barber") {
+    return [`barber ${city}`, `barbearia ${city}`, `[shop=hairdresser] ${city}`];
+  }
+  if (niche === "hairdresser") {
+    return [`[shop=hairdresser] ${city}`];
+  }
+  if (niche === "beauty") {
+    return [`[shop=beauty] ${city}`, `[amenity=spa] ${city}`];
+  }
+  if (niche === "nails") {
+    return [`nails ${city}`, `manicure ${city}`, `[shop=beauty] ${city}`];
+  }
+  if (niche === "massage") {
+    return [`[shop=massage] ${city}`, `[amenity=spa] ${city}`];
+  }
+  if (niche === "tattoo") {
+    return [`[shop=tattoo] ${city}`];
+  }
+  return [`[shop=hairdresser] ${city}`, `[shop=beauty] ${city}`, `barber ${city}`, `[shop=massage] ${city}`];
+}
+
+function buildAnalysisAndMessage(params: {
+  name: string;
+  city: string;
+  countryCode: string;
+  website: string | null;
+  phone: string | null;
+  email: string | null;
+  instagram: string | null;
+  competitorDetected: string | null;
+  siteAudit: Awaited<ReturnType<typeof analyzeWebsiteQuick>> | null;
+}): {
+  analysis: StoreAuditAnalysis;
+  priority: "hot" | "warm" | "social";
+  priorityReason: string;
+  readyMessage: string;
+} {
+  const { name, city, countryCode, website, phone, email, instagram, competitorDetected, siteAudit } = params;
+  const findings: string[] = [];
+
+  if (competitorDetected) {
+    findings.push(`Usa ${competitorDetected} (provável pagamento de comissões por reserva)`);
+  } else if (!website) {
+    findings.push("Sem website próprio detetado");
+  } else if (siteAudit && !siteAudit.reachable) {
+    findings.push("Website listado não respondeu ou está offline");
+  } else if (siteAudit && !siteAudit.hasOnlineBooking) {
+    findings.push("Tem website, mas sem marcação online automática 24/7");
+  } else if (siteAudit?.hasOnlineBooking) {
+    findings.push(`Marcação no site via ${siteAudit.bookingTool || "formulário"}`);
+  }
+
+  if (siteAudit?.hasWhatsappWidget) findings.push("Atendimento WhatsApp detetado no site");
+  if (phone) findings.push("Contacto direto de telefone/WhatsApp pronto");
+  if (email) findings.push("Email comercial disponível");
+  if (instagram) findings.push(`Instagram identificado (${instagram})`);
+
+  let recommendedAngle = "Destacar página pronta em 2 min + lembretes automáticos + 1.º mês grátis";
+  if (competitorDetected) {
+    recommendedAngle = `Substituir comissões da ${competitorDetected} por 4,99€/mês com 0% comissões`;
+  } else if (website && siteAudit && !siteAudit.hasOnlineBooking) {
+    recommendedAngle = "Site atual não permite marcar online 24/7 — oferecer link de agenda imediato";
+  } else if (!website) {
+    recommendedAngle = "Loja sem presença web própria — entregar página profissional pronta em 2 minutos";
+  }
+
+  const hasDirectContact = Boolean(phone || email);
+  let priority: "hot" | "warm" | "social" = "social";
+  let priorityReason = "Sem telefone/email direto — abordar via Instagram ou visita";
+
+  if (hasDirectContact && competitorDetected) {
+    priority = "hot";
+    priorityReason = `Alta prioridade: usa ${competitorDetected} + contacto direto pronto`;
+  } else if (hasDirectContact && (!website || (siteAudit && !siteAudit.hasOnlineBooking))) {
+    priority = "hot";
+    priorityReason = !website
+      ? "Alta prioridade: sem site próprio + WhatsApp/Telefone pronto"
+      : "Alta prioridade: site sem marcação online 24h + contacto direto";
+  } else if (hasDirectContact) {
+    priority = "warm";
+    priorityReason = "Contacto direto pronto (oferecer 0% comissões e 4,99€/mês)";
+  } else if (instagram) {
+    priority = "social";
+    priorityReason = "Instagram encontrado — ideal para convite por DM";
+  }
+
+  const outreach = buildOutreachCopy({
+    storeName: name,
+    city,
+    competitorDetected,
+    hasWebsite: Boolean(website),
+    hasOnlineBooking: Boolean(siteAudit?.hasOnlineBooking),
+    countryCode,
+    channel: "whatsapp",
+  });
+
+  return {
+    analysis: {
+      analyzed: true,
+      websiteReachable: siteAudit ? siteAudit.reachable : null,
+      hasOnlineBooking: Boolean(siteAudit?.hasOnlineBooking),
+      bookingTool: siteAudit?.bookingTool || competitorDetected || null,
+      paysCommissionLikely: Boolean(competitorDetected),
+      hasWhatsappWidget: Boolean(siteAudit?.hasWhatsappWidget),
+      hasMobileMeta: Boolean(siteAudit?.hasMobileMeta),
+      findings,
+      recommendedAngle,
+    },
+    priority,
+    priorityReason,
+    readyMessage: outreach.body,
+  };
 }
 
 export function registerGrowthRoutes(
@@ -278,76 +603,96 @@ export function registerGrowthRoutes(
       const now = Date.now();
 
       if (!cached || now - cached.ts > CACHE_TTL_MS) {
-        const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-          cityInput
-        )}&format=json&addressdetails=1&limit=1`;
-        const nomResults = await fetchJsonWithTimeout(
-          nomUrl,
-          { headers: { "User-Agent": "GlamzoB2BProspector/1.0 (+https://www.glamzo.pt)" } },
-          15000
+        const queries = getNominatimQueriesForNiche(cityInput, niche);
+        const collectedElements: any[] = [];
+        const seenOsmIds = new Set<string>();
+        let countryCode = "";
+        let cityResolved = cityInput;
+        let lastQueryErr: string | null = null;
+
+        const batchResults = await Promise.all(
+          queries.map(async (q) => {
+            try {
+              const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+                q
+              )}&format=json&addressdetails=1&extratags=1&limit=40`;
+              return await fetchJsonWithTimeout(
+                url,
+                { headers: { "User-Agent": "GlamzoB2BProspector/2.0 (glamzo.suporte@gmail.com)" } },
+                7000
+              );
+            } catch (qErr: any) {
+              lastQueryErr = qErr?.message || String(qErr);
+              console.warn(`[GrowthProspector] Query "${q}" warning:`, lastQueryErr);
+              return [];
+            }
+          })
         );
 
-        if (!Array.isArray(nomResults) || nomResults.length === 0) {
-          return res.status(404).json({ error: `Cidade "${cityInput}" não encontrada.` });
-        }
-
-        const geo = nomResults[0];
-        const lat = Number(geo.lat);
-        const lon = Number(geo.lon);
-        const countryCode = String(geo.address?.country_code || "pt").toUpperCase();
-        const cityResolved = String(
-          geo.address?.city ||
-            geo.address?.town ||
-            geo.address?.village ||
-            geo.address?.municipality ||
-            geo.display_name?.split(",")[0] ||
-            cityInput
-        );
-
-        const overpassQuery = `[out:json][timeout:25];(node["shop"~"hairdresser|beauty|massage|tattoo"]["name"](around:5500,${lat},${lon});way["shop"~"hairdresser|beauty|massage|tattoo"]["name"](around:4500,${lat},${lon}););out center 120;`;
-
-        let overpassData: any = null;
-        let lastErr = "Erro ao consultar diretório local";
-
-        for (const endpoint of OVERPASS_ENDPOINTS) {
-          try {
-            overpassData = await fetchJsonWithTimeout(
-              endpoint,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/x-www-form-urlencoded",
-                  "User-Agent": "GlamzoB2BProspector/1.0 (+https://www.glamzo.pt)",
-                },
-                body: `data=${encodeURIComponent(overpassQuery)}`,
-              },
-              50000
-            );
-            if (overpassData?.elements) break;
-          } catch (err: any) {
-            lastErr = err?.message || lastErr;
+        for (const batch of batchResults) {
+          if (!Array.isArray(batch)) continue;
+          for (const item of batch) {
+            if (item.address?.country_code && !countryCode) {
+              countryCode = String(item.address.country_code).toUpperCase();
+            }
+            const candidateCity =
+              item.address?.city || item.address?.town || item.address?.municipality;
+            if (candidateCity && cityResolved === cityInput) {
+              cityResolved = String(candidateCity);
+            }
+            const osmUid = `${item.osm_type || "n"}_${item.osm_id}`;
+            if (seenOsmIds.has(osmUid)) continue;
+            seenOsmIds.add(osmUid);
+            collectedElements.push(item);
           }
         }
 
-        if (!overpassData || !Array.isArray(overpassData.elements)) {
+        if (!countryCode) countryCode = "PT";
+
+        if (collectedElements.length === 0 && lastQueryErr) {
           return res.status(502).json({
-            error: `O diretório público demorou demasiado a responder (${lastErr}). Tente novamente dentro de segundos.`,
+            error: `Falha temporária ao consultar diretório local (${lastQueryErr}). Tente novamente dentro de segundos.`,
           });
         }
 
+        // First-pass parse
         const seenNames = new Set<string>();
-        const parsedRaw: Omit<ProspectedStore, "alreadyInGlamzo" | "alreadyInLeads">[] = [];
+        interface InterimStore {
+          id: string;
+          name: string;
+          niche: string;
+          phone: string | null;
+          email: string | null;
+          website: string | null;
+          instagram: string | null;
+          facebook: string | null;
+          address: string | null;
+          city: string;
+          countryCode: string;
+          lat: number | null;
+          lon: number | null;
+        }
+        const interim: InterimStore[] = [];
 
-        for (const el of overpassData.elements) {
-          const tags = el.tags || {};
-          const name = String(tags.name || "").trim();
-          if (!name || name.length < 2) continue;
+        for (const item of collectedElements) {
+          const tags = item.extratags || {};
+          const rawName = String(item.name || item.display_name?.split(",")[0] || "").trim();
+          if (!rawName || rawName.length < 2) continue;
 
-          const nameKey = normalizeNameKey(name);
+          // Skip city/administrative placeholders if Nominatim returns a boundary place
+          if (item.class === "boundary" || item.class === "place") continue;
+
+          const nameKey = normalizeNameKey(rawName);
           if (seenNames.has(nameKey)) continue;
 
-          const storeNiche = classifyOsmNiche(tags);
-          if (!matchesNicheFilter(storeNiche, name, niche)) continue;
+          const syntheticTags = {
+            ...tags,
+            shop: item.class === "shop" ? item.type : tags.shop,
+            amenity: item.class === "amenity" ? item.type : tags.amenity,
+          };
+
+          const storeNiche = classifyOsmNiche(syntheticTags, rawName);
+          if (!matchesNicheFilter(storeNiche, rawName, niche)) continue;
           seenNames.add(nameKey);
 
           const phone =
@@ -357,33 +702,14 @@ export function registerGrowthRoutes(
           const instagram = String(tags["contact:instagram"] || tags.instagram || "").trim() || null;
           const facebook = String(tags["contact:facebook"] || tags.facebook || "").trim() || null;
 
-          const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ").trim();
-          const addrCity = String(tags["addr:city"] || cityResolved).trim();
-          const address = [street, tags["addr:postcode"], addrCity].filter(Boolean).join(", ") || null;
+          const addrObj = item.address || {};
+          const street = [addrObj.road, addrObj.house_number].filter(Boolean).join(" ").trim();
+          const addrCity = String(addrObj.city || addrObj.town || addrObj.municipality || cityResolved).trim();
+          const address = [street, addrObj.postcode, addrCity].filter(Boolean).join(", ") || null;
 
-          const competitorDetected = detectCompetitor(website);
-          const hasDirectContact = Boolean(phone || email);
-
-          let priority: "hot" | "warm" | "social" = "social";
-          let priorityReason = "Sem telefone/email direto — abordar via Instagram ou visita local";
-
-          if (hasDirectContact && competitorDetected) {
-            priority = "hot";
-            priorityReason = `Alta prioridade: usa ${competitorDetected} (paga comissões) + tem contacto direto`;
-          } else if (hasDirectContact && !website) {
-            priority = "hot";
-            priorityReason = "Alta prioridade: sem website próprio + contacto direto disponível";
-          } else if (hasDirectContact) {
-            priority = "warm";
-            priorityReason = "Contacto direto disponível (pode poupar com marcações e lembretes)";
-          } else if (instagram || facebook) {
-            priority = "social";
-            priorityReason = "Canal social detetado — ideal para DM rápida";
-          }
-
-          parsedRaw.push({
-            id: `${el.type || "n"}_${el.id}`,
-            name,
+          interim.push({
+            id: `${item.osm_type || "n"}_${item.osm_id}`,
+            name: rawName,
             niche: storeNiche,
             phone,
             email,
@@ -393,15 +719,58 @@ export function registerGrowthRoutes(
             address,
             city: addrCity,
             countryCode,
-            lat: typeof el.lat === "number" ? el.lat : typeof el.center?.lat === "number" ? el.center.lat : null,
-            lon: typeof el.lon === "number" ? el.lon : typeof el.center?.lon === "number" ? el.center.lon : null,
-            competitorDetected,
-            priority,
-            priorityReason,
+            lat: item.lat ? Number(item.lat) : null,
+            lon: item.lon ? Number(item.lon) : null,
           });
         }
 
-        // Rank: hot first, then warm, then social
+        // Parallel automatic website audit for top 10 websites (extracts hidden WhatsApp/Phone/Email/Booking gaps!)
+        const storesWithSites = interim.filter((s) => Boolean(s.website)).slice(0, 10);
+        const siteAuditMap = new Map<string, Awaited<ReturnType<typeof analyzeWebsiteQuick>>>();
+
+        await Promise.all(
+          storesWithSites.map(async (s) => {
+            if (!s.website) return;
+            const audit = await analyzeWebsiteQuick(s.website, s.countryCode);
+            siteAuditMap.set(s.id, audit);
+          })
+        );
+
+        const parsedRaw: Omit<ProspectedStore, "alreadyInGlamzo" | "alreadyInLeads">[] = interim.map((s) => {
+          const siteAudit = siteAuditMap.get(s.id) || null;
+          const finalPhone = s.phone || siteAudit?.extractedPhone || null;
+          const finalWaDigits =
+            siteAudit?.extractedWhatsappDigits || toWhatsappDigits(finalPhone, s.countryCode);
+          const finalEmail = s.email || siteAudit?.extractedEmail || null;
+          const finalInstagram = s.instagram || siteAudit?.extractedInstagram || null;
+          const competitorDetected = detectCompetitor(s.website) || siteAudit?.competitor || null;
+
+          const built = buildAnalysisAndMessage({
+            name: s.name,
+            city: s.city,
+            countryCode: s.countryCode,
+            website: s.website,
+            phone: finalPhone,
+            email: finalEmail,
+            instagram: finalInstagram,
+            competitorDetected,
+            siteAudit,
+          });
+
+          return {
+            ...s,
+            phone: finalPhone || (finalWaDigits ? `+${finalWaDigits}` : null),
+            whatsappDigits: finalWaDigits,
+            email: finalEmail,
+            instagram: finalInstagram,
+            competitorDetected,
+            priority: built.priority,
+            priorityReason: built.priorityReason,
+            analysis: built.analysis,
+            readyMessage: built.readyMessage,
+          };
+        });
+
         const rankWeight = { hot: 0, warm: 1, social: 2 };
         parsedRaw.sort((a, b) => rankWeight[a.priority] - rankWeight[b.priority]);
 
@@ -440,13 +809,13 @@ export function registerGrowthRoutes(
       });
 
       if (onlyWithContact) {
-        enriched = enriched.filter((s) => Boolean(s.phone || s.email || s.instagram));
+        enriched = enriched.filter((s) => Boolean(s.whatsappDigits || s.phone || s.email || s.instagram));
       }
 
       const summary = {
         totalFound: enriched.length,
         hotCount: enriched.filter((s) => s.priority === "hot" && !s.alreadyInGlamzo).length,
-        withPhone: enriched.filter((s) => Boolean(s.phone)).length,
+        withPhone: enriched.filter((s) => Boolean(s.whatsappDigits || s.phone)).length,
         usingCompetitor: enriched.filter((s) => Boolean(s.competitorDetected)).length,
         alreadyInGlamzo: enriched.filter((s) => s.alreadyInGlamzo).length,
       };
@@ -464,6 +833,54 @@ export function registerGrowthRoutes(
     }
   });
 
+  app.post("/api/admin/growth/analyze-store", express.json(), async (req, res) => {
+    try {
+      const auth = await verifyAdminRequest(req);
+      if ("error" in auth) {
+        return res.status(auth.status).json({ error: auth.error });
+      }
+
+      const storeName = String(req.body?.storeName || "").trim();
+      const website = String(req.body?.website || "").trim();
+      const city = String(req.body?.city || "").trim();
+      const phoneInput = String(req.body?.phone || "").trim() || null;
+      const countryCode = String(req.body?.countryCode || "PT").trim().toUpperCase();
+
+      if (!storeName && !website) {
+        return res.status(400).json({ error: "Indique o nome da loja ou o website para analisar." });
+      }
+
+      const siteAudit = website ? await analyzeWebsiteQuick(website, countryCode) : null;
+      const finalPhone = phoneInput || siteAudit?.extractedPhone || null;
+      const whatsappDigits = siteAudit?.extractedWhatsappDigits || toWhatsappDigits(finalPhone, countryCode);
+      const competitorDetected = detectCompetitor(website) || siteAudit?.competitor || null;
+
+      const built = buildAnalysisAndMessage({
+        name: storeName || website.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0],
+        city,
+        countryCode,
+        website: website || null,
+        phone: finalPhone,
+        email: siteAudit?.extractedEmail || null,
+        instagram: siteAudit?.extractedInstagram || null,
+        competitorDetected,
+        siteAudit,
+      });
+
+      res.json({
+        storeName: storeName || website,
+        phone: finalPhone || (whatsappDigits ? `+${whatsappDigits}` : null),
+        whatsappDigits,
+        email: siteAudit?.extractedEmail || null,
+        instagram: siteAudit?.extractedInstagram || null,
+        competitorDetected,
+        ...built,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || "Erro ao analisar loja." });
+    }
+  });
+
   app.post("/api/admin/growth/import-leads", express.json({ limit: "2mb" }), async (req, res) => {
     try {
       const auth = await verifyAdminRequest(req);
@@ -473,11 +890,16 @@ export function registerGrowthRoutes(
 
       const stores = Array.isArray(req.body?.stores) ? req.body.stores : [];
       const validRows = stores
-        .filter((s: any) => s?.name && s?.phone && String(s.phone).replace(/[^0-9]/g, "").length >= 6)
+        .filter((s: any) => s?.name && (s?.phone || s?.whatsappDigits) && String(s.phone || s.whatsappDigits).replace(/[^0-9]/g, "").length >= 6)
         .map((s: any) => ({
           nome_loja: String(s.name).trim(),
-          telefone: String(s.phone).trim(),
-          notas: [s.city, s.niche, s.competitorDetected ? `Usa ${s.competitorDetected}` : "Sem site/direto", s.address]
+          telefone: String(s.phone || `+${s.whatsappDigits}`).trim(),
+          notas: [
+            s.city,
+            s.niche,
+            s.competitorDetected ? `Usa ${s.competitorDetected}` : s.analysis?.recommendedAngle || "Prospecção",
+            s.address,
+          ]
             .filter(Boolean)
             .join(" | "),
         }));
@@ -525,6 +947,7 @@ export function registerGrowthRoutes(
       const lang = String(req.body?.lang || "pt").trim();
       const channel = String(req.body?.channel || "whatsapp").trim();
       const competitor = String(req.body?.competitorDetected || "").trim();
+      const recommendedAngle = String(req.body?.recommendedAngle || "").trim();
       const partnerUrl = String(req.body?.partnerUrl || "https://www.glamzo.pt/partner").trim();
 
       const ai = new GoogleGenAI({
@@ -533,7 +956,7 @@ export function registerGrowthRoutes(
       });
 
       const prompt = `Write a short, natural, human B2B outreach message in language code "${lang}" for a beauty business named "${storeName}" (${niche}${city ? ` in ${city}` : ""}) for channel "${channel}".
-${competitor ? `Angle: they currently appear to use ${competitor}, so emphasize keeping 100% of their revenue with 0% booking commissions.` : `Angle: help them accept 24/7 online bookings in 2 minutes and eliminate no-shows with automated reminders.`}
+${competitor ? `Angle: they currently appear to use ${competitor}, so emphasize keeping 100% of their revenue with 0% booking commissions.` : recommendedAngle ? `Store audit insight: ${recommendedAngle}` : `Angle: help them accept 24/7 online bookings in 2 minutes and eliminate no-shows with automated reminders.`}
 Must accurately include only these verified facts:
 - 1st month 100% FREE
 - €4.99/month afterwards (no lock-in / cancel anytime)
