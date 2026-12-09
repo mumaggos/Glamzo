@@ -35,7 +35,8 @@ import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { GoogleGenAI } from "@google/genai";
 import { EmailService } from "./src/services/EmailService";
-import { setupCronJobs } from "./cronJobs";
+import { setupCronJobs, CORE_B2B_AND_MULTILANG_URLS, runDailyIndexNowSync, getLastAutoSyncReport } from "./cronJobs";
+import { registerGrowthRoutes } from "./growthProspector";
 import { blogPosts } from "./src/data/blogPosts";
 
 // Configuration helper
@@ -4226,6 +4227,40 @@ app.get("/api/admin/visitor-analytics", async (req, res) => {
 
 
 
+registerGrowthRoutes(app, { getSupabaseAdmin, verifyAdminRequest });
+
+app.get("/api/cron/seo-sync", async (req, res) => {
+  try {
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret && req.headers.authorization !== `Bearer ${cronSecret}`) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    const report = await runDailyIndexNowSync();
+    res.json({ success: report.ok, report });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || "SEO cron sync failed" });
+  }
+});
+
+app.get("/api/admin/seo-bot-status", async (req, res) => {
+  try {
+    const authCheck = await verifyAdminRequest(req);
+    if ("error" in authCheck) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
+    const dir = await getPublicDirectoryCached();
+    res.json({
+      canonicalCoreUrls: CORE_B2B_AND_MULTILANG_URLS.length,
+      activePublicStores: dir.businesses.length,
+      lastIndexNowRun: lastIndexNowRun ? new Date(lastIndexNowRun).toISOString() : null,
+      lastAutoSyncReport: getLastAutoSyncReport(),
+      indexNowKeyConfigured: Boolean(INDEXNOW_KEY),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || "Failed to load SEO status" });
+  }
+});
+
 let viteDevServer: any = null;
 let coreRoutesRegistered = false;
 
@@ -4237,56 +4272,9 @@ function registerSeoAndFallbackRoutes() {
     try {
       const customUrls = Array.isArray(req.body?.urls) ? req.body.urls : [];
       const dir = await getPublicDirectoryCached();
-      const dynamicStoreUrls = dir.businesses.slice(0, 35).map((b: any) => `/${b.slug}`);
+      const dynamicStoreUrls = dir.businesses.slice(0, 40).map((b: any) => `/${b.slug}`);
       const defaultUrls = [
-        "/",
-        "/partner",
-        "/partner/signup",
-        "/salon-booking-software",
-        "/explore",
-        "/en/partner",
-        "/es/partner",
-        "/fr/partner",
-        "/de/partner",
-        "/nl/partner",
-        "/it/partner",
-        "/en/salon-booking-software",
-        "/de/salon-booking-software",
-        "/nl/salon-booking-software",
-        "/it/salon-booking-software",
-        "/fr/salon-booking-software",
-        "/es/salon-booking-software",
-        "/partner-local-software-saloes-portugal",
-        "/partner-local-salon-software-deutschland",
-        "/partner-local-salon-software-nederland",
-        "/partner-local-salon-software-belgie",
-        "/partner-local-gestionale-salone-italia",
-        "/partner-local-logiciel-salon-coiffure-france",
-        "/partner-local-software-peluquerias-espana",
-        "/partner-local-salon-software-uk",
-        "/partner-local-salon-software-usa",
-        "/partner-local-salon-software-greece",
-        "/software-para/barbearias",
-        "/software-para/cabeleireiros",
-        "/software-para/clinicas-de-estetica",
-        "/software-para/manicures-nails",
-        "/software-para/spas",
-        "/software-saloes/lisboa",
-        "/software-saloes/porto",
-        "/software-saloes/madrid",
-        "/software-saloes/paris",
-        "/software-saloes/berlin",
-        "/software-saloes/amsterdam",
-        "/software-saloes/bruxelles",
-        "/software-saloes/antwerpen",
-        "/software-saloes/milano",
-        "/software-saloes/london",
-        "/recursos/blog",
-        "/calculadora-comissoes-salao",
-        "/alternativa-treatwell",
-        "/alternativa-fresha",
-        "/alternativa-booksy",
-        "/alternativa-planity",
+        ...CORE_B2B_AND_MULTILANG_URLS,
         ...dynamicStoreUrls,
         ...customUrls,
       ];

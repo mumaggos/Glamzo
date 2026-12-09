@@ -3,12 +3,12 @@ import { createClient } from "@supabase/supabase-js";
 
 const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || "glamzo9f4a2c8e1b7d3056a4c2e8f1b9d73056").trim();
 
-const CORE_B2B_AND_MULTILANG_URLS = [
+export const CORE_B2B_AND_MULTILANG_URLS = [
   "https://www.glamzo.pt/",
   "https://www.glamzo.pt/partner",
-  "https://www.glamzo.pt/partner/signup",
   "https://www.glamzo.pt/salon-booking-software",
   "https://www.glamzo.pt/explore",
+  "https://www.glamzo.pt/calculadora-comissoes-salao",
   "https://www.glamzo.pt/en",
   "https://www.glamzo.pt/es",
   "https://www.glamzo.pt/fr",
@@ -27,42 +27,56 @@ const CORE_B2B_AND_MULTILANG_URLS = [
   "https://www.glamzo.pt/it/salon-booking-software",
   "https://www.glamzo.pt/fr/salon-booking-software",
   "https://www.glamzo.pt/es/salon-booking-software",
-  "https://www.glamzo.pt/partner-local-software-saloes-portugal",
-  "https://www.glamzo.pt/partner-local-salon-software-deutschland",
-  "https://www.glamzo.pt/partner-local-salon-software-nederland",
-  "https://www.glamzo.pt/partner-local-salon-software-belgie",
-  "https://www.glamzo.pt/partner-local-gestionale-salone-italia",
-  "https://www.glamzo.pt/partner-local-logiciel-salon-coiffure-france",
-  "https://www.glamzo.pt/partner-local-software-peluquerias-espana",
-  "https://www.glamzo.pt/partner-local-salon-software-uk",
-  "https://www.glamzo.pt/partner-local-salon-software-usa",
-  "https://www.glamzo.pt/partner-local-salon-software-greece",
-  "https://www.glamzo.pt/partner-local-software-saloes-brasil",
-  "https://www.glamzo.pt/partner-local-software-saloes-angola",
   "https://www.glamzo.pt/software-para/barbearias",
   "https://www.glamzo.pt/software-para/cabeleireiros",
   "https://www.glamzo.pt/software-para/clinicas-de-estetica",
   "https://www.glamzo.pt/software-para/manicures-nails",
   "https://www.glamzo.pt/software-para/spas",
+  "https://www.glamzo.pt/software-para/tatuagens-piercing",
+  "https://www.glamzo.pt/software-para/pestanas-sobrancelhas",
+  "https://www.glamzo.pt/software-para/podologia",
+  "https://www.glamzo.pt/software-para/maquilhagem",
+  "https://www.glamzo.pt/software-para/massagens",
   "https://www.glamzo.pt/software-saloes/lisboa",
   "https://www.glamzo.pt/software-saloes/porto",
-  "https://www.glamzo.pt/software-saloes/madrid",
-  "https://www.glamzo.pt/software-saloes/paris",
-  "https://www.glamzo.pt/software-saloes/berlin",
-  "https://www.glamzo.pt/software-saloes/amsterdam",
-  "https://www.glamzo.pt/software-saloes/bruxelles",
-  "https://www.glamzo.pt/software-saloes/antwerpen",
-  "https://www.glamzo.pt/software-saloes/milano",
-  "https://www.glamzo.pt/software-saloes/london",
-  "https://www.glamzo.pt/calculadora-comissoes-salao",
+  "https://www.glamzo.pt/es/software-saloes/madrid",
+  "https://www.glamzo.pt/es/software-saloes/barcelona",
+  "https://www.glamzo.pt/fr/software-saloes/paris",
+  "https://www.glamzo.pt/fr/software-saloes/bruxelles",
+  "https://www.glamzo.pt/de/software-saloes/berlin",
+  "https://www.glamzo.pt/nl/software-saloes/amsterdam",
+  "https://www.glamzo.pt/nl/software-saloes/antwerpen",
+  "https://www.glamzo.pt/it/software-saloes/milano",
+  "https://www.glamzo.pt/en/software-saloes/london",
   "https://www.glamzo.pt/alternativa-treatwell",
   "https://www.glamzo.pt/alternativa-fresha",
+  "https://www.glamzo.pt/alternativa-buk",
+  "https://www.glamzo.pt/alternativa-phorest",
   "https://www.glamzo.pt/alternativa-booksy",
   "https://www.glamzo.pt/alternativa-planity",
+  "https://www.glamzo.pt/en/alternativa-treatwell",
+  "https://www.glamzo.pt/de/alternativa-treatwell",
+  "https://www.glamzo.pt/nl/alternativa-treatwell",
+  "https://www.glamzo.pt/fr/alternativa-planity",
   "https://www.glamzo.pt/recursos/blog",
 ];
 
-async function runDailyIndexNowSync() {
+export interface IndexNowSyncReport {
+  ok: boolean;
+  status?: number;
+  submittedCount: number;
+  timestamp: string;
+  error?: string;
+}
+
+let lastAutoSyncReport: IndexNowSyncReport | null = null;
+
+export function getLastAutoSyncReport(): IndexNowSyncReport | null {
+  return lastAutoSyncReport;
+}
+
+export async function runDailyIndexNowSync(): Promise<IndexNowSyncReport> {
+  const timestamp = new Date().toISOString();
   try {
     const supabaseUrl = process.env.VITE_SUPABASE_URL || "https://fkpywjkatsxkgrmboald.supabase.co/";
     const envKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -86,7 +100,7 @@ async function runDailyIndexNowSync() {
 
     const urlList = Array.from(new Set([...CORE_B2B_AND_MULTILANG_URLS, ...storeUrls])).slice(0, 100);
 
-    await fetch("https://api.indexnow.org/indexnow", {
+    const res = await fetch("https://api.indexnow.org/indexnow", {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
@@ -96,8 +110,25 @@ async function runDailyIndexNowSync() {
         urlList,
       }),
     });
-  } catch (err) {
+
+    const report: IndexNowSyncReport = {
+      ok: res.ok || res.status === 200 || res.status === 202,
+      status: res.status,
+      submittedCount: urlList.length,
+      timestamp,
+    };
+    lastAutoSyncReport = report;
+    return report;
+  } catch (err: any) {
     console.warn("[Cron] Daily IndexNow sync warning:", err);
+    const report: IndexNowSyncReport = {
+      ok: false,
+      submittedCount: 0,
+      timestamp,
+      error: err?.message || "Sync failed",
+    };
+    lastAutoSyncReport = report;
+    return report;
   }
 }
 

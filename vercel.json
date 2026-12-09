@@ -33,5 +33,11 @@
       "source": "/:path((?!assets/|favicon|manifest|robots\\.txt|sitemap\\.xml|llms\\.txt|rss\\.xml|feed\\.xml|sw\\.js|workbox-|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/api/index.ts"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/seo-sync",
+      "schedule": "0 8 * * *"
+    }
   ]
 }

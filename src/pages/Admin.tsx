@@ -18,6 +18,7 @@ import { financeService } from '../utils/financeService';
 import GlamzoLogo from '../components/GlamzoLogo';
 import { sendAbandonedCartEmail } from '../utils/communicationHelper';
 import AdminVisitorAnalytics from '../components/AdminVisitorAnalytics';
+import AdminGrowthBot from '../components/AdminGrowthBot';
 import { useLocalizedNavigate } from '../hooks/useLocalizedNavigate';
 import { 
   Shield, Users, Search, MessageSquare, RefreshCw, AlertTriangle, ArrowUpRight, Check, 
@@ -54,7 +55,7 @@ export default function Admin() {
 
   // Active sub-tab configuration
   const [selectedClient, setSelectedClient] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState<'visitors' | 'users' | 'payouts' | 'support' | 'terminal' | 'analytics' | 'cms' | 'partners' | 'pages' | 'funnel' | 'club' | 'sales_teams'>('users');
+  const [activeTab, setActiveTab] = useState<'growth' | 'visitors' | 'users' | 'payouts' | 'support' | 'terminal' | 'analytics' | 'cms' | 'partners' | 'pages' | 'funnel' | 'club' | 'sales_teams'>('users');
   const [visitorHeaderSummary, setVisitorHeaderSummary] = useState<{
     onlineNow: number;
     visitsToday: number;
@@ -1328,6 +1329,7 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
             {/* Scrolling Navigation Links */}
             <nav className="flex-1 space-y-1.5">
               {[
+                { id: 'growth', label: 'Robô Captador & SEO', icon: Sparkles },
                 { id: 'visitors', label: 'Visitas & Jornadas', icon: Activity },
                 { id: 'users', label: 'Clientes Finais (CRM)', icon: Users },
                 
@@ -1412,6 +1414,7 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
           {/* Navigation Links inside admin sidebar */}
           <nav className="p-3.5 space-y-1.5">
             {[
+              { id: 'growth', label: 'Robô Captador & SEO', icon: Sparkles },
               { id: 'visitors', label: 'Visitas & Jornadas', icon: Activity },
               { id: 'users', label: 'Clientes Finais (CRM)', icon: Users },
               { id: 'funnel', label: 'Funil & Abandonos ⚠️', icon: BadgeAlert },
@@ -1549,6 +1552,7 @@ const handleProcessWalletWithdrawal = async (id: string, status: string) => {
             </div>
           ) : (
             <>
+              {activeTab === 'growth' && <AdminGrowthBot />}
               {activeTab === 'visitors' && <AdminVisitorAnalytics />}
 
               {/* ==================================================== */}
