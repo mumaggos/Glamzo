@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 
 import Navbar from './components/Navbar';
+import SeoHead from './components/SeoHead';
 const GlobalPromoBar = lazyWithRetry(() => import('./components/GlobalPromoBar'));
 import { LocalizedLink } from './components/LocalizedLink';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -187,6 +188,11 @@ function NotFoundScreen() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+      <SeoHead
+        title={`404 - ${t('notFound.title')} | Glamzo`}
+        description={t('notFound.desc')}
+        noindex={true}
+      />
       <h1 className="text-6xl font-black text-slate-800 tracking-tight">404</h1>
       <h2 className="text-xl font-bold text-slate-700 mt-2">{t('notFound.title')}</h2>
       <p className="text-slate-500 mt-1 font-medium max-w-md">{t('notFound.desc')}</p>
@@ -322,7 +328,7 @@ export default function App() {
                     <Route path="/recursos/blog/:slug" element={<Article />} />
                     <Route path="/contactos" element={<Contactos />} />
                     <Route path="/calculadora-comissoes-salao" element={<ProfitCalculator />} />
-                    <Route path="/calculadora-lucro" element={<ProfitCalculator />} />
+                    <Route path="/calculadora-lucro" element={<Navigate to="/calculadora-comissoes-salao" replace />} />
                     <Route path="/partner" element={<Partner />} />
                     <Route path="/software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="/software-para/:niche" element={<NicheSoftware />} />
@@ -392,7 +398,7 @@ export default function App() {
                   <Route path="recursos/blog/:slug" element={<Article />} />
                     <Route path="contactos" element={<Contactos />} />
                   <Route path="calculadora-comissoes-salao" element={<ProfitCalculator />} />
-                  <Route path="calculadora-lucro" element={<ProfitCalculator />} />
+                  <Route path="calculadora-lucro" element={<Navigate to="../calculadora-comissoes-salao" replace />} />
                     <Route path="partner" element={<Partner />} />
                     <Route path="software-para/:niche/:citySlug" element={<NicheSoftware />} />
                     <Route path="software-para/:niche" element={<NicheSoftware />} />

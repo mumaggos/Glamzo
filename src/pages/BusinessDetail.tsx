@@ -301,7 +301,27 @@ export default function BusinessDetail() {
 
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-[#F8F9FC]"><Loader2 className="w-8 h-8 animate-spin text-purple-600" /></div>;
-  if (errorMsg || !business) return <div className="min-h-screen flex items-center justify-center bg-[#F8F9FC] font-bold text-slate-500">{errorMsg || t('businessDetail.notFoundTitle')}</div>;
+  if (errorMsg || !business) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-[#F8F9FC] px-4 text-center">
+        <SeoHead
+          title={`${errorMsg || t('businessDetail.notFoundTitle')} | Glamzo`}
+          description={t('notFound.desc', 'Este espaço não está disponível de momento.')}
+          noindex={true}
+        />
+        <h1 className="text-2xl font-black text-slate-800 mb-2">{errorMsg || t('businessDetail.notFoundTitle')}</h1>
+        <p className="text-sm text-slate-500 max-w-md mb-6">{t('notFound.desc', 'Descubra outros salões verificados na rede Glamzo ou registe o seu espaço.')}</p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <LocalizedLink to="/explore" className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition-colors">
+            {t('navbar.explore', 'Explorar Salões')}
+          </LocalizedLink>
+          <LocalizedLink to="/partner" className="px-5 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-bold hover:bg-purple-700 transition-colors">
+            {t('navbar.forPartners', 'Sou Parceiro (Glamzo PRO)')}
+          </LocalizedLink>
+        </div>
+      </div>
+    );
+  }
 
   let finalRating = reviews.length > 0 ? reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length : 5.0;
   let finalReviewsCount = reviews.length;
@@ -427,7 +447,7 @@ export default function BusinessDetail() {
 
 
     <>
-      {seoData && <SeoHead title={seoData.title} description={seoData.desc} image={seoData.image} url={seoData.canonicalUrl} schema={seoData.schema} />}
+      {seoData && <SeoHead title={seoData.title} description={seoData.desc} image={seoData.image} url={seoData.canonicalUrl} schema={seoData.schema} isStorefront={true} />}
       {business.logo_url && (
         <Helmet>
           <link rel="icon" href={business.logo_url} />

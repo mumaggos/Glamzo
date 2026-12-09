@@ -73,6 +73,35 @@ export function getRegionalRouteDefaultLang(pathname: string): SupportedLang | n
   ) {
     return 'en';
   }
+  if (lower.startsWith('/software-saloes/')) {
+    const city = lower.split('/')[2] || '';
+    if (['berlin', 'munchen', 'hamburg'].includes(city)) return 'de';
+    if (['amsterdam', 'rotterdam', 'antwerpen', 'gent'].includes(city)) return 'nl';
+    if (['paris', 'lyon', 'bruxelles'].includes(city)) return 'fr';
+    if (['milano', 'roma'].includes(city)) return 'it';
+    if (['madrid', 'barcelona'].includes(city)) return 'es';
+    if (['london', 'manchester'].includes(city)) return 'en';
+  }
   return null;
 }
 
+export const MULTI_LANG_CORE_ROUTES = new Set([
+  '/',
+  '/explore',
+  '/partner',
+  '/salon-booking-software',
+  '/calculadora-comissoes-salao',
+  '/sobre-nos',
+  '/contactos',
+  '/faq-parceiro',
+]);
+
+export function isMultiLangHreflangRoute(basePath: string, isStorefront = false): boolean {
+  if (isStorefront) return true;
+  const clean = basePath === '/' ? '/' : basePath.replace(/\/+$/, '');
+  if (MULTI_LANG_CORE_ROUTES.has(clean)) return true;
+  if (/^\/software-para\/[^/]+$/.test(clean)) return true;
+  if (/^\/alternativa-[^/]+$/.test(clean)) return true;
+  if (/^\/categoria\/[^/]+$/.test(clean)) return true;
+  return false;
+}

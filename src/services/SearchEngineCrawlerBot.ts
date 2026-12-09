@@ -1,12 +1,6 @@
 /**
  * SearchEngineCrawlerBot.ts
  * Robô Automatizado de Indexação e Submissão ao Google, Bing e IndexNow
- * 
- * Funcionalidades:
- * 1. Pings automáticos aos motores de busca (Google Sitemap Ping, Bing Ping)
- * 2. Protocolo IndexNow (notificação em tempo real de novas páginas para Bing, Yandex, Seznam)
- * 3. Rastreio e envio de todas as landing pages de nicho (Barbearias, Cabeleireiros, Estética, etc.)
- * 4. Registo de estatísticas de submissão e prontidão para SEO
  */
 
 export interface IndexerResult {
@@ -33,10 +27,24 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/`,
   `${BASE_URL}/explore`,
   `${BASE_URL}/partner`,
-  `${BASE_URL}/partner/signup`,
   `${BASE_URL}/salon-booking-software`,
+  `${BASE_URL}/calculadora-comissoes-salao`,
 
-  // Nichos de Software para Salões e Barbearias (SEO de Alta Conversão)
+  // Core Multilingual Partner & Discovery Pages
+  `${BASE_URL}/en/partner`,
+  `${BASE_URL}/es/partner`,
+  `${BASE_URL}/fr/partner`,
+  `${BASE_URL}/de/partner`,
+  `${BASE_URL}/nl/partner`,
+  `${BASE_URL}/it/partner`,
+  `${BASE_URL}/en/salon-booking-software`,
+  `${BASE_URL}/es/salon-booking-software`,
+  `${BASE_URL}/fr/salon-booking-software`,
+  `${BASE_URL}/de/salon-booking-software`,
+  `${BASE_URL}/nl/salon-booking-software`,
+  `${BASE_URL}/it/salon-booking-software`,
+
+  // High-Converting Niche B2B Software Pages
   `${BASE_URL}/software-para/barbearias`,
   `${BASE_URL}/software-para/cabeleireiros`,
   `${BASE_URL}/software-para/clinicas-de-estetica`,
@@ -48,59 +56,32 @@ export const PRIORITY_INDEX_URLS = [
   `${BASE_URL}/software-para/maquilhagem`,
   `${BASE_URL}/software-para/massagens`,
 
-  // B2B por Cidades Europeias
+  // Key Native City Hubs
   `${BASE_URL}/software-saloes/lisboa`,
   `${BASE_URL}/software-saloes/porto`,
-  `${BASE_URL}/software-saloes/madrid`,
-  `${BASE_URL}/software-saloes/paris`,
-  `${BASE_URL}/software-saloes/berlin`,
-  `${BASE_URL}/software-saloes/amsterdam`,
-  `${BASE_URL}/software-saloes/bruxelles`,
-  `${BASE_URL}/software-saloes/antwerpen`,
-  `${BASE_URL}/software-saloes/milano`,
-  `${BASE_URL}/software-saloes/london`,
+  `${BASE_URL}/es/software-saloes/madrid`,
+  `${BASE_URL}/fr/software-saloes/paris`,
+  `${BASE_URL}/fr/software-saloes/bruxelles`,
+  `${BASE_URL}/de/software-saloes/berlin`,
+  `${BASE_URL}/nl/software-saloes/amsterdam`,
+  `${BASE_URL}/nl/software-saloes/antwerpen`,
+  `${BASE_URL}/it/software-saloes/milano`,
+  `${BASE_URL}/en/software-saloes/london`,
 
-  // Páginas de Comparação contra Concorrentes (Comissões altas vs Glamzo)
+  // Competitor Comparison Pages
   `${BASE_URL}/alternativa-treatwell`,
   `${BASE_URL}/alternativa-fresha`,
   `${BASE_URL}/alternativa-buk`,
   `${BASE_URL}/alternativa-phorest`,
   `${BASE_URL}/alternativa-booksy`,
   `${BASE_URL}/alternativa-planity`,
+  `${BASE_URL}/en/alternativa-treatwell`,
+  `${BASE_URL}/de/alternativa-treatwell`,
+  `${BASE_URL}/nl/alternativa-treatwell`,
+  `${BASE_URL}/fr/alternativa-planity`,
 
-  // Calculadoras Gratuitas (Íman de Tráfego Orgânico)
-  `${BASE_URL}/calculadora-comissoes-salao`,
-  `${BASE_URL}/calculadora-lucro`,
-
-  // Páginas Principais Multi-idioma
-  `${BASE_URL}/de/partner`,
-  `${BASE_URL}/nl/partner`,
-  `${BASE_URL}/it/partner`,
-  `${BASE_URL}/fr/partner`,
-  `${BASE_URL}/es/partner`,
-  `${BASE_URL}/en/partner`,
-  `${BASE_URL}/de/salon-booking-software`,
-  `${BASE_URL}/nl/salon-booking-software`,
-  `${BASE_URL}/it/salon-booking-software`,
-  `${BASE_URL}/fr/salon-booking-software`,
-  `${BASE_URL}/es/salon-booking-software`,
-  `${BASE_URL}/en/salon-booking-software`,
-
-  // pSEO Internacional por Mercado / Moeda
-  `${BASE_URL}/partner-local-software-saloes-portugal`,
-  `${BASE_URL}/partner-local-salon-software-deutschland`,
-  `${BASE_URL}/partner-local-salon-software-nederland`,
-  `${BASE_URL}/partner-local-salon-software-belgie`,
-  `${BASE_URL}/partner-local-salon-software-uk`,
-  `${BASE_URL}/partner-local-salon-software-usa`,
-  `${BASE_URL}/partner-local-software-peluquerias-espana`,
-  `${BASE_URL}/partner-local-logiciel-salon-coiffure-france`,
-  `${BASE_URL}/partner-local-gestionale-salone-italia`,
-  `${BASE_URL}/partner-local-salon-software-greece`,
-  `${BASE_URL}/partner-local-software-saloes-brasil`,
-  `${BASE_URL}/partner-local-software-saloes-angola`,
-
-  // Categorias de Serviços
+  // Blog & Marketplace Categories
+  `${BASE_URL}/recursos/blog`,
   `${BASE_URL}/categoria/cabeleireiro`,
   `${BASE_URL}/categoria/barbearia`,
   `${BASE_URL}/categoria/nails`,
@@ -117,9 +98,6 @@ class SearchEngineCrawlerBotService {
     urls: PRIORITY_INDEX_URLS
   };
 
-  /**
-   * Notifica a API de Ping do Google Sitemap
-   */
   async pingGoogleSitemap(): Promise<IndexerResult> {
     const sitemapUrl = encodeURIComponent(`${BASE_URL}/sitemap.xml`);
     const endpoint = `https://www.google.com/ping?sitemap=${sitemapUrl}`;
@@ -136,7 +114,7 @@ class SearchEngineCrawlerBotService {
 
       return {
         engine: 'Google Sitemap Ping',
-        success: res.ok || res.status === 200 || res.status === 404, // Google sometimes deprecates old ping or returns 200/404, we record accurately
+        success: res.ok || res.status === 200 || res.status === 404,
         status: res.status,
         message: res.ok ? 'Google sitemap ping enviado com sucesso.' : `Resposta HTTP ${res.status}`,
         timestamp: new Date().toISOString()
@@ -151,9 +129,6 @@ class SearchEngineCrawlerBotService {
     }
   }
 
-  /**
-   * Notifica a API de Ping do Bing
-   */
   async pingBingSitemap(): Promise<IndexerResult> {
     const sitemapUrl = encodeURIComponent(`${BASE_URL}/sitemap.xml`);
     const endpoint = `https://www.bing.com/ping?sitemap=${sitemapUrl}`;
@@ -185,9 +160,6 @@ class SearchEngineCrawlerBotService {
     }
   }
 
-  /**
-   * Submete URLs instantaneamente através do protocolo IndexNow
-   */
   async submitIndexNow(urls: string[] = PRIORITY_INDEX_URLS): Promise<IndexerResult> {
     const endpoint = 'https://api.indexnow.org/indexnow';
     const payload = {
@@ -230,9 +202,6 @@ class SearchEngineCrawlerBotService {
     }
   }
 
-  /**
-   * Executa a rotina completa de pings e indexação
-   */
   async triggerAllPings(): Promise<CrawlerBotReport> {
     console.log('[SearchEngineCrawlerBot] Iniciando ronda de submissão aos motores de busca...');
     

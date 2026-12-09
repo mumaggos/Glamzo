@@ -132,6 +132,18 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
     ? `${dynamicPill} — ${dynamicTitle1}${dynamicTitle2}`
     : t("partnerPage.seoDescription");
 
+  const regionalCanonicalLang = seoRegion
+    ? (seoRegion.includes('deutschland') || seoRegion.includes('germany')) ? 'de'
+      : (seoRegion.includes('nederland') || seoRegion.includes('netherlands') || seoRegion.includes('belgie') || seoRegion.includes('belgique') || seoRegion.includes('belgium')) ? 'nl'
+      : seoRegion.includes('espana') ? 'es'
+      : seoRegion.includes('france') ? 'fr'
+      : seoRegion.includes('italia') ? 'it'
+      : (seoRegion.includes('uk') || seoRegion.includes('usa') || seoRegion.includes('greece')) ? 'en'
+      : 'pt'
+    : langCode;
+  const canonicalLangPrefix = regionalCanonicalLang === 'pt' ? '' : `/${regionalCanonicalLang}`;
+  const canonicalPartnerUrl = seoRegion ? `https://www.glamzo.pt${canonicalLangPrefix}/partner` : undefined;
+
   const partnerSchema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -140,7 +152,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
         "name": "Glamzo PRO",
         "operatingSystem": "Web, iOS, Android",
         "applicationCategory": "BusinessApplication",
-        "url": seoRegion ? `https://www.glamzo.pt${langPrefix}/partner-local-${seoRegion}` : `https://www.glamzo.pt${langPrefix}/partner`,
+        "url": canonicalPartnerUrl || `https://www.glamzo.pt${langPrefix}/partner`,
         "description": pageDesc,
         "offers": {
           "@type": "Offer",
@@ -167,8 +179,8 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": `https://www.glamzo.pt${langPrefix || '/'}` },
-          { "@type": "ListItem", "position": 2, "name": t('comparison.breadcrumbPartners'), "item": `https://www.glamzo.pt${langPrefix}/partner` }
+          { "@type": "ListItem", "position": 1, "name": "Glamzo", "item": `https://www.glamzo.pt${canonicalLangPrefix || '/'}` },
+          { "@type": "ListItem", "position": 2, "name": t('comparison.breadcrumbPartners'), "item": canonicalPartnerUrl || `https://www.glamzo.pt${langPrefix}/partner` }
         ]
       }
     ]
@@ -176,7 +188,7 @@ export default function Partner({ regionSlug }: { regionSlug?: string } = {}) {
 
   return (
     <div id="partner-landing-view" className="min-h-screen bg-[#F8F9FC] flex flex-col justify-between font-sans selection:bg-purple-100 selection:text-purple-900 pb-0 animate-fade-in">
-      <SeoHead title={pageTitle} description={pageDesc} schema={partnerSchema} />
+      <SeoHead title={pageTitle} description={pageDesc} url={canonicalPartnerUrl} disableHreflang={Boolean(seoRegion)} schema={partnerSchema} />
 
       
       {/* 1. Hero Section - Clareza imediata de preço e valor */}

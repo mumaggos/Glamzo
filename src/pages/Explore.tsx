@@ -620,6 +620,7 @@ export default function Explore() {
         title={seoTitle} 
         description={seoDesc} 
         schema={exploreSchema}
+        noindex={Boolean((citySlug || categorySlug) && !loading && sortedBusinesses.length === 0)}
       />
       {/* Barra de Filtros Topo */}
       <div className="bg-white border-b border-slate-200 sticky top-0 z-40">
@@ -725,24 +726,37 @@ export default function Explore() {
                 )}
               </>
             ) : (
-              <div className="bg-white p-12 border border-slate-200 rounded-3xl text-center flex flex-col items-center mt-10">
-                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 mb-4">
-                  <Search className="w-8 h-8" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">{t('explore.noShopsFound')}</h3>
-                <p className="text-xs text-slate-500 mt-2 max-w-sm">{t('explore.tryClearFilters')}</p>
-                <button onClick={handleClearFilters} className="mt-6 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold">{t('explore.clearAll')}</button>
-                
-                <div className="mt-8 pt-6 border-t border-slate-100 w-full max-w-md">
-                  <div className="bg-purple-50/80 border border-purple-100 rounded-2xl p-4 text-center">
-                    <p className="text-xs font-black text-purple-900">{t('explore.noResultsPartnerTitle')}</p>
-                    <p className="text-[11px] text-purple-700 mt-1">{t('explore.noResultsPartnerDesc')}</p>
-                    <LocalizedLink to="/partner/signup" className="mt-3 inline-flex items-center justify-center px-4 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors shadow-sm">
-                      <span>{t('explore.noResultsPartnerCta')}</span>
-                      <ArrowRight className="w-3 h-3 ml-1.5" />
-                    </LocalizedLink>
+              <div className="space-y-6 mt-6">
+                <div className="bg-white p-8 sm:p-10 border border-slate-200 rounded-3xl text-center flex flex-col items-center">
+                  <div className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 mb-4">
+                    <Search className="w-7 h-7" />
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 font-['Outfit']">{t('explore.noShopsFound')}</h2>
+                  <p className="text-xs text-slate-500 mt-2 max-w-sm">{t('explore.tryClearFilters')}</p>
+                  <button onClick={handleClearFilters} className="mt-5 px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold">{t('explore.clearAll')}</button>
+                  
+                  <div className="mt-7 pt-6 border-t border-slate-100 w-full max-w-md">
+                    <div className="bg-purple-50/80 border border-purple-100 rounded-2xl p-4 text-center">
+                      <p className="text-xs font-black text-purple-900">{t('explore.noResultsPartnerTitle')}</p>
+                      <p className="text-[11px] text-purple-700 mt-1">{t('explore.noResultsPartnerDesc')}</p>
+                      <LocalizedLink to="/partner/signup" className="mt-3 inline-flex items-center justify-center px-4 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors shadow-sm">
+                        <span>{t('explore.noResultsPartnerCta')}</span>
+                        <ArrowRight className="w-3 h-3 ml-1.5" />
+                      </LocalizedLink>
+                    </div>
                   </div>
                 </div>
+
+                {businesses.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-800 mb-3 font-['Outfit']">
+                      {t('explore.recommendedGlobalTitle', 'Espaços em destaque na rede Glamzo')}
+                    </h3>
+                    <div className="flex flex-col gap-4">
+                      {businesses.slice(0, 6).map((b) => renderBusinessCard(b, 'list'))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

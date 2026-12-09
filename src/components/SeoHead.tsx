@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
-import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, getRegionalRouteDefaultLang, stripLangPrefix } from '../utils/languages';
+import { SUPPORTED_LANGS, getLangFromPath, getLanguageMeta, getRegionalRouteDefaultLang, isMultiLangHreflangRoute, stripLangPrefix } from '../utils/languages';
 
 interface SeoHeadProps {
   title: string;
@@ -10,9 +10,11 @@ interface SeoHeadProps {
   url?: string;
   schema?: any;
   noindex?: boolean;
+  isStorefront?: boolean;
+  disableHreflang?: boolean;
 }
 
-export default function SeoHead({ title, description, image, url, schema, noindex = false }: SeoHeadProps) {
+export default function SeoHead({ title, description, image, url, schema, noindex = false, isStorefront = false, disableHreflang = false }: SeoHeadProps) {
   const globalDesc = description.length > 158 ? description.substring(0, 155) + '...' : description;
   const ogDesc = description.length > 158 ? description.substring(0, 155) + '...' : description;
   const location = useLocation();
@@ -21,12 +23,14 @@ export default function SeoHead({ title, description, image, url, schema, noinde
 
   const domain = 'https://www.glamzo.pt';
   const normalizedPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath;
-  const ogUrl = url || `${domain}${normalizedPath}`;
+  const selfUrl = `${domain}${normalizedPath}`;
+  const ogUrl = url || selfUrl;
   const ogImage = image || `${domain}/favicon-v2.svg`;
 
   const pathLang = getLangFromPath(currentPath);
   const currentLang = (pathLang === 'pt' && getRegionalRouteDefaultLang(currentPath)) || pathLang;
   const { htmlLang, ogLocale } = getLanguageMeta(currentLang);
+  const emitHreflang = !noindex && !disableHreflang && (!url || url === selfUrl) && isMultiLangHreflangRoute(basePath, isStorefront);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -39,6 +43,8 @@ export default function SeoHead({ title, description, image, url, schema, noinde
     if (activeCanonical && activeCanonical.href !== ogUrl) {
       activeCanonical.href = ogUrl;
     }
+    const robotsTags = Array.from(document.head.querySelectorAll('meta[name="robots"]')) as HTMLMetaElement[];
+    if (robotsTags.length > 1) robotsTags.slice(0, -1).forEach((el) => el.remove());
     const ogUrls = Array.from(document.head.querySelectorAll('meta[property="og:url"]')) as HTMLMetaElement[];
     if (ogUrls.length > 1) ogUrls.slice(0, -1).forEach((el) => el.remove());
     if (ogUrls[ogUrls.length - 1]) ogUrls[ogUrls.length - 1].content = ogUrl;
@@ -54,7 +60,7 @@ export default function SeoHead({ title, description, image, url, schema, noinde
     <Helmet>
       <html lang={htmlLang} />
       <title>{title}</title>
-      <link rel="canonical" href={ogUrl} />
+      {!noindex && <link rel="canonical" href={ogUrl} />}
       <meta name="description" content={globalDesc} />
       <meta
         name="robots"
@@ -74,7 +80,7 @@ export default function SeoHead({ title, description, image, url, schema, noinde
       <meta name="twitter:description" content={ogDesc} />
       <meta name="twitter:image" content={ogImage} />
 
-      {!noindex && SUPPORTED_LANGS.map((lang) => {
+      {emitHreflang && SUPPORTED_LANGS.map((lang) => {
         const langPrefix = lang === 'pt' ? '' : `/${lang}`;
         const href = `${domain}${langPrefix}${basePath === '/' ? '' : basePath}`;
 
@@ -98,7 +104,7 @@ export default function SeoHead({ title, description, image, url, schema, noinde
 
         return links;
       })}
-      {!noindex && <link rel="alternate" hrefLang="x-default" href={`${domain}${basePath}`} />}
+      {emitHreflang && <link rel="alternate" hrefLang="x-default" href={`${domain}${basePath}`} />}
 
       {schema && (
         <script type="application/ld+json">
@@ -108,3 +114,4 @@ export default function SeoHead({ title, description, image, url, schema, noinde
     </Helmet>
   );
 }
+

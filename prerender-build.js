@@ -22,68 +22,44 @@ function getRealBlogRoutes() {
   }
 }
 
+function resolveExpectedLang(route) {
+  const m = route.match(/^\/(en|es|fr|de|nl|it)(?=\/|$)/);
+  if (m) return m[1];
+  const lower = route.toLowerCase();
+  if (lower.includes('partner-local-salon-software-deutschland')) return 'de';
+  if (lower.includes('partner-local-salon-software-nederland') || lower.includes('partner-local-salon-software-belgie')) return 'nl';
+  if (lower.includes('partner-local-gestionale-salone-italia')) return 'it';
+  if (lower.includes('partner-local-logiciel-salon-coiffure-france')) return 'fr';
+  if (lower.includes('partner-local-software-peluquerias-espana')) return 'es';
+  if (
+    lower.includes('partner-local-salon-software-uk') ||
+    lower.includes('partner-local-salon-software-usa') ||
+    lower.includes('partner-local-salon-software-greece') ||
+    lower === '/salon-booking-software'
+  ) {
+    return 'en';
+  }
+  return 'pt';
+}
+
 const baseRoutes = [
   '/',
   '/explore',
+  '/partner',
+  '/salon-booking-software',
+  '/calculadora-comissoes-salao',
   '/sobre-nos',
   '/contactos',
   '/faq-cliente',
   '/faq-parceiro',
   '/termos-e-condicoes',
   '/politica-de-privacidade',
-  '/salon-booking-software',
-  '/partner',
-  '/partner/signup',
-  '/partner-local-software-saloes-portugal',
-  '/partner-local-salon-software-deutschland',
-  '/partner-local-salon-software-nederland',
-  '/partner-local-salon-software-belgie',
-  '/partner-local-salon-software-uk',
-  '/partner-local-salon-software-usa',
-  '/partner-local-software-peluquerias-espana',
-  '/partner-local-logiciel-salon-coiffure-france',
-  '/partner-local-gestionale-salone-italia',
-  '/partner-local-salon-software-greece',
-  '/partner-local-software-saloes-brasil',
-  '/partner-local-software-saloes-angola',
-  '/calculadora-comissoes-salao',
-  '/calculadora-lucro',
   '/alternativa-treatwell',
   '/alternativa-fresha',
   '/alternativa-buk',
   '/alternativa-phorest',
   '/alternativa-booksy',
   '/alternativa-planity',
-  '/alternativa-sheerme',
-  '/alternativa-zappy',
-  '/software-saloes/lisboa',
-  '/software-saloes/porto',
-  '/software-saloes/braga',
-  '/software-saloes/coimbra',
-  '/software-saloes/faro',
-  '/software-saloes/setubal',
-  '/software-saloes/aveiro',
-  '/software-saloes/leiria',
-  '/software-saloes/funchal',
-  '/software-saloes/almada',
-  '/software-saloes/viseu',
-  '/software-saloes/guimaraes',
-  '/software-saloes/madrid',
-  '/software-saloes/paris',
-  '/software-saloes/berlin',
-  '/software-saloes/amsterdam',
-  '/software-saloes/bruxelles',
-  '/software-saloes/antwerpen',
-  '/software-saloes/milano',
-  '/software-saloes/london',
-  '/software-para/barbearias/lisboa',
-  '/software-para/barbearias/porto',
-  '/software-para/cabeleireiros/lisboa',
-  '/software-para/cabeleireiros/porto',
-  '/software-para/clinicas-de-estetica/lisboa',
-  '/software-para/clinicas-de-estetica/porto',
-  '/software-para/manicures-nails/lisboa',
-  '/software-para/manicures-nails/porto',
   '/software-para/barbearias',
   '/software-para/cabeleireiros',
   '/software-para/clinicas-de-estetica',
@@ -94,6 +70,14 @@ const baseRoutes = [
   '/software-para/podologia',
   '/software-para/maquilhagem',
   '/software-para/massagens',
+  '/software-saloes/lisboa',
+  '/software-saloes/porto',
+  '/categoria/cabeleireiro',
+  '/categoria/barbearia',
+  '/categoria/nails',
+  '/categoria/estetica',
+  '/categoria/massagem',
+  '/categoria/wellness',
   '/recursos/blog',
   ...getRealBlogRoutes()
 ];
@@ -131,27 +115,25 @@ function toSlug(str) {
     console.error('Failed to fetch cities/businesses:', e);
   }
 
-  const defaultTopCities = ['lisboa', 'porto', 'braga', 'coimbra', 'faro', 'madrid', 'paris', 'berlin', 'amsterdam', 'bruxelles', 'antwerpen', 'milano', 'london'];
-  const mergedCities = Array.from(new Set([...defaultTopCities, ...activeCities])).slice(0, 26);
-  const activeCategories = ['cabeleireiro', 'barbearia', 'nails', 'estetica', 'massagem', 'wellness'];
-
-  for (const city of mergedCities) {
+  // Only prerender /explore/:city routes that actually have active salons in Supabase
+  for (const city of activeCities) {
     baseRoutes.push(`/explore/${city}`);
-  }
-  for (const cat of activeCategories) {
-    baseRoutes.push(`/categoria/${cat}`);
   }
 
   const localizedBaseSet = new Set([
     '/',
     '/explore',
     '/partner',
-    '/partner/signup',
     '/salon-booking-software',
     '/calculadora-comissoes-salao',
     '/sobre-nos',
     '/contactos',
-    '/faq-parceiro'
+    '/faq-parceiro',
+    '/software-para/barbearias',
+    '/software-para/cabeleireiros',
+    '/software-para/clinicas-de-estetica',
+    '/software-para/manicures-nails',
+    '/software-para/spas',
   ]);
   const routesSet = new Set();
   for (const r of baseRoutes) {
@@ -163,27 +145,30 @@ function toSlug(str) {
     }
   }
   [
-    '/de/software-saloes/berlin',
-    '/nl/software-saloes/amsterdam',
-    '/nl/software-saloes/antwerpen',
+    '/es/software-saloes/madrid',
+    '/es/software-saloes/barcelona',
     '/fr/software-saloes/paris',
     '/fr/software-saloes/bruxelles',
+    '/de/software-saloes/berlin',
+    '/de/software-saloes/munchen',
+    '/nl/software-saloes/amsterdam',
+    '/nl/software-saloes/antwerpen',
     '/it/software-saloes/milano',
-    '/es/software-saloes/madrid',
     '/en/software-saloes/london',
+    '/en/alternativa-treatwell',
     '/de/alternativa-treatwell',
     '/nl/alternativa-treatwell',
-    '/en/alternativa-treatwell',
-    '/fr/alternativa-planity',
     '/es/alternativa-treatwell',
+    '/fr/alternativa-planity',
     '/it/alternativa-treatwell'
   ].forEach((r) => routesSet.add(r));
+
   for (const slug of activeSlugs) {
     routesSet.add(`/${slug}`);
   }
 
   const routes = Array.from(routesSet);
-  console.log(`Starting server for prerendering with ${routes.length} routes...`);
+  console.log(`Starting server for prerendering with ${routes.length} focused high-value routes...`);
 
   if (!fs.existsSync(PRERENDER_DIR)) {
     fs.mkdirSync(PRERENDER_DIR, { recursive: true });
@@ -226,17 +211,18 @@ function toSlug(str) {
           const context = await browser.createBrowserContext();
           const page = await context.newPage();
           try {
+            const expectedLang = resolveExpectedLang(route);
             const acceptLangMap = {
-              '/en': 'en-US,en;q=0.9',
-              '/es': 'es-ES,es;q=0.9',
-              '/fr': 'fr-FR,fr;q=0.9',
-              '/de': 'de-DE,de;q=0.9',
-              '/nl': 'nl-NL,nl;q=0.9',
-              '/it': 'it-IT,it;q=0.9',
+              pt: 'pt-PT,pt;q=0.9',
+              en: 'en-US,en;q=0.9',
+              es: 'es-ES,es;q=0.9',
+              fr: 'fr-FR,fr;q=0.9',
+              de: 'de-DE,de;q=0.9',
+              nl: 'nl-NL,nl;q=0.9',
+              it: 'it-IT,it;q=0.9',
             };
-            const matchedPrefix = Object.keys(acceptLangMap).find((p) => route === p || route.startsWith(`${p}/`));
             await page.setExtraHTTPHeaders({
-              'Accept-Language': matchedPrefix ? acceptLangMap[matchedPrefix] : 'pt-PT,pt;q=0.9'
+              'Accept-Language': acceptLangMap[expectedLang] || 'pt-PT,pt;q=0.9'
             });
             await page.setRequestInterception(true);
             page.on('request', (req) => {
@@ -254,15 +240,17 @@ function toSlug(str) {
 
             await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: 10000 });
             await page.waitForFunction(
-              () => {
+              (targetLang) => {
                 const t = (document.title || '').trim();
                 const root = document.getElementById('root');
+                const readyLang = document.documentElement.dataset.i18nReady;
                 const hasHeadingOrContent = Boolean(root && (root.querySelector('h1, h2') || (root.innerText || '').trim().length > 80));
                 const stillSpinning = Boolean(root && root.querySelector('.animate-spin'));
-                return t.length > 0 && hasHeadingOrContent && !stillSpinning;
+                return t.length > 0 && readyLang === targetLang && hasHeadingOrContent && !stillSpinning;
               },
-              { timeout: 4000 }
-            ).catch(() => {});
+              { timeout: 6000 },
+              expectedLang
+            );
             await new Promise(resolve => setTimeout(resolve, 150));
 
             let html = await page.content();
@@ -278,7 +266,7 @@ function toSlug(str) {
             fs.writeFileSync(path.join(PRERENDER_DIR, filePath), html);
             processed++;
           } catch (e) {
-            console.error(`Failed to prerender ${route}:`, e.message || e);
+            console.error(`Skipped stale/incomplete prerender for ${route}:`, e.message || e);
           } finally {
             await context.close();
           }

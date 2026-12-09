@@ -4403,6 +4403,57 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
     }
   });
 
+    // Early 301 Canonical & Legacy Alias Redirect Middleware (prevents redirect & duplicate errors in Google Search Console)
+    app.use((req, res, next) => {
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      const rawPath = req.path || "/";
+      if (
+        rawPath.startsWith("/api/") ||
+        rawPath.startsWith("/assets/") ||
+        rawPath.startsWith("/locales/") ||
+        rawPath.startsWith("/@") ||
+        rawPath.startsWith("/src/") ||
+        rawPath.startsWith("/node_modules/") ||
+        /\.[a-z0-9]{1,8}$/i.test(rawPath)
+      ) {
+        return next();
+      }
+      const qsIndex = req.originalUrl.indexOf("?");
+      const qs = qsIndex !== -1 ? req.originalUrl.slice(qsIndex) : "";
+
+      if (rawPath.length > 1 && rawPath.endsWith("/")) {
+        return res.redirect(301, rawPath.replace(/\/+$/, "") + qs);
+      }
+
+      if (rawPath === "/pt" || rawPath.startsWith("/pt/")) {
+        const stripped = rawPath.slice(3) || "/";
+        return res.redirect(301, stripped + qs);
+      }
+
+      const langMatch = rawPath.match(/^\/(en|es|fr|de|nl|it)(\/.*)?$/);
+      const langPrefix = langMatch ? `/${langMatch[1]}` : "";
+      const restPath = langMatch ? (langMatch[2] || "/") : rawPath;
+
+      const legacyAliasMap: Record<string, string> = {
+        "/sobre": "/sobre-nos",
+        "/termos": "/termos-e-condicoes",
+        "/privacidade": "/politica-de-privacidade",
+        "/explorar": "/explore",
+        "/calculadora-lucro": "/calculadora-comissoes-salao",
+        "/setup": "/partner/setup",
+        "/dashboard": "/partner/dashboard",
+      };
+      if (legacyAliasMap[restPath]) {
+        const dest =
+          restPath === "/setup" || restPath === "/dashboard"
+            ? legacyAliasMap[restPath]
+            : `${langPrefix}${legacyAliasMap[restPath]}`;
+        return res.redirect(301, dest + qs);
+      }
+
+      next();
+    });
+
     // Explicit Robots.txt Route for Search Engines
     app.get("/robots.txt", (req, res) => {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -4412,7 +4463,6 @@ app.get("/api/v1/business/:slug/first-available", async (req, res) => {
 # https://www.glamzo.pt/robots.txt
 # ==============================================================================
 
-# Global Directives for All Web Crawlers
 User-agent: *
 Allow: /
 Allow: /explore
@@ -4421,124 +4471,106 @@ Allow: /categoria/*
 Allow: /software-para/*
 Allow: /software-saloes/*
 Allow: /partner
-Allow: /partner/*
+Allow: /partner/signup
 Allow: /partner-local-*
 Allow: /recursos/blog
 Allow: /recursos/blog/*
 Allow: /alternativa-*
-Allow: /calculadora-*
+Allow: /calculadora-comissoes-salao
 Allow: /salon-booking-software
-Allow: /sobre-nos
-Allow: /contactos
-Allow: /termos-e-condicoes
-Allow: /politica-de-privacidade
-Allow: /rss.xml
-Allow: /feed.xml
-Allow: /llms.txt
 Allow: /en/
 Allow: /es/
 Allow: /fr/
 Allow: /de/
 Allow: /nl/
 Allow: /it/
+Allow: /sobre-nos
+Allow: /contactos
+Allow: /faq-cliente
+Allow: /faq-parceiro
+Allow: /termos-e-condicoes
+Allow: /politica-de-privacidade
+Allow: /rss.xml
+Allow: /feed.xml
+Allow: /llms.txt
 
-# Protect Private & Administrative App Routes (Conserve 100% Crawl Budget for Public Stores & Content)
+# Protect Private, Auth, Redirect & Filter Parameter Routes
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /dashboard
 Disallow: /dashboard/*
 Disallow: /partner/dashboard
 Disallow: /partner/dashboard/*
+Disallow: /partner/login
 Disallow: /partner/setup
 Disallow: /partner/wizard
+Disallow: /setup
 Disallow: /staff
 Disallow: /staff/*
 Disallow: /checkout
 Disallow: /checkout/*
 Disallow: /settings
 Disallow: /settings/*
+Disallow: /login
+Disallow: /signup
+Disallow: /favorites
+Disallow: /account
+Disallow: /update-password
+Disallow: /chamadas
+Disallow: /chamadas/*
+Disallow: /sobre
+Disallow: /termos
+Disallow: /privacidade
+Disallow: /explorar
+Disallow: /calculadora-lucro
+Disallow: /pt/
 Disallow: /api/
 Disallow: /api/*
 Disallow: /*?*status=
 Disallow: /*?*biz_id=
 Disallow: /*?*session_id=
+Disallow: /*?*category=
+Disallow: /*?*subcategory=
+Disallow: /*?*city=
+Disallow: /*?*q=
+Disallow: /*?*ref=
+Disallow: /*?*source=
 
-# Priority Rules for Googlebot (Web Search)
 User-agent: Googlebot
 Allow: /
-Allow: /explore
-Allow: /explore/*
-Allow: /categoria/*
-Allow: /software-para/*
-Allow: /software-saloes/*
-Allow: /partner
-Allow: /partner/*
-Allow: /partner-local-*
-Allow: /recursos/blog
-Allow: /recursos/blog/*
-Allow: /alternativa-*
-Allow: /calculadora-*
-Allow: /salon-booking-software
-Allow: /rss.xml
-Allow: /feed.xml
-Allow: /llms.txt
-Allow: /en/
-Allow: /es/
-Allow: /fr/
-Allow: /de/
-Allow: /nl/
-Allow: /it/
 Disallow: /admin
-Disallow: /admin/*
 Disallow: /dashboard
-Disallow: /dashboard/*
 Disallow: /partner/dashboard
-Disallow: /partner/dashboard/*
+Disallow: /partner/login
 Disallow: /partner/setup
 Disallow: /staff
 Disallow: /checkout
+Disallow: /login
+Disallow: /signup
+Disallow: /favorites
+Disallow: /account
+Disallow: /chamadas
+Disallow: /pt/
 Disallow: /api/
+Disallow: /*?*category=
+Disallow: /*?*city=
+Disallow: /*?*q=
+Disallow: /*?*ref=
+Disallow: /*?*source=
 
-# Priority Rules for Googlebot Mobile
-User-agent: Googlebot-Mobile
-Allow: /
-
-# Googlebot Image Crawler (Indexes Salon photos, Hair & Beauty Portfolios)
 User-agent: Googlebot-Image
 Allow: /
-Allow: /assets/
-Allow: /favicon*
-Allow: /*.svg$
-Allow: /*.png$
-Allow: /*.jpg$
-Allow: /*.jpeg$
-Allow: /*.webp$
 
-# Bingbot & Microsoft Search
 User-agent: Bingbot
 Allow: /
 Disallow: /admin
-Disallow: /admin/*
 Disallow: /dashboard
-Disallow: /dashboard/*
 Disallow: /partner/dashboard
+Disallow: /login
+Disallow: /signup
+Disallow: /account
 Disallow: /api/
 
-# Applebot & Siri Search Engine
-User-agent: Applebot
-Allow: /
-Disallow: /admin
-Disallow: /dashboard
-Disallow: /api/
-
-# DuckDuckGo Crawler
-User-agent: DuckDuckBot
-Allow: /
-Disallow: /admin
-Disallow: /dashboard
-Disallow: /api/
-
-# AI Search & Discovery Crawlers
 User-agent: OAI-SearchBot
 Allow: /
 
@@ -4557,7 +4589,6 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-# Host and Canonical Sitemap
 Host: https://www.glamzo.pt
 Sitemap: https://www.glamzo.pt/sitemap.xml
 `);
@@ -4573,12 +4604,11 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
 - [Home](https://www.glamzo.pt/): 24/7 beauty discovery and instant online booking.
 - [Explore Salons](https://www.glamzo.pt/explore): Global directory by city, category, and live availability.
 - [For Partners (Glamzo PRO)](https://www.glamzo.pt/partner): All-in-one salon management software (online calendar, SMS reminders, POS/Tap-to-Pay, 0% commission, 1st month free, €4.99/mo).
-- [Salon Booking Software (EN)](https://www.glamzo.pt/salon-booking-software)
+- [Salon Booking Software (EN)](https://www.glamzo.pt/en/partner)
 - [Germany / Deutschland (DE)](https://www.glamzo.pt/de/partner)
-- [Netherlands / Nederland (NL)](https://www.glamzo.pt/nl/partner)
-- [Belgium / België / Belgique (NL & FR)](https://www.glamzo.pt/partner-local-salon-software-belgie)
+- [Netherlands & Flanders (NL)](https://www.glamzo.pt/nl/partner)
+- [France & Wallonia (FR)](https://www.glamzo.pt/fr/partner)
 - [Italy / Italia (IT)](https://www.glamzo.pt/it/partner)
-- [France (FR)](https://www.glamzo.pt/fr/partner)
 - [Spain / España (ES)](https://www.glamzo.pt/es/partner)
 
 ## Specialized Software by Niche
@@ -4690,6 +4720,26 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
       res.send(`<?xml version="1.0"?>\n<users>\n\t<user>FAE8E94FA1A820C4418A374D934A148E</user>\n</users>\n`);
     });
 
+    const MULTI_LANG_CORE_ROUTES = new Set([
+      "/",
+      "/explore",
+      "/partner",
+      "/salon-booking-software",
+      "/calculadora-comissoes-salao",
+      "/sobre-nos",
+      "/contactos",
+      "/faq-parceiro"
+    ]);
+    const isMultiLangServerRoute = (basePath: string, isStorefront = false) => {
+      if (isStorefront) return true;
+      const clean = basePath === "/" ? "/" : basePath.replace(/\/+$/, "");
+      if (MULTI_LANG_CORE_ROUTES.has(clean)) return true;
+      if (/^\/software-para\/[^/]+$/.test(clean)) return true;
+      if (/^\/alternativa-[^/]+$/.test(clean)) return true;
+      if (/^\/categoria\/[^/]+$/.test(clean)) return true;
+      return false;
+    };
+
     // Dynamic Sitemap Generator with High-Speed HTTP Caching & Image Sitemap Extension
     app.get("/sitemap.xml", async (req, res) => {
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
@@ -4712,7 +4762,8 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           changefreq: string,
           lastmod?: string,
           imageUrl?: string,
-          imageTitle?: string
+          imageTitle?: string,
+          isStorefront = false
         ) => {
           const cleanPath = urlPath === "/" ? "/" : urlPath.replace(/\/+$/, "");
           const baseCanonicalPath = cleanPath.replace(/^\/(en|es|fr|de|nl|it)(?=\/|$)/, "") || "/";
@@ -4727,50 +4778,51 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
             xml += `\n    </image:image>`;
           }
 
-          langs.forEach((l) => {
-            const lPath = l === "pt" ? baseCanonicalPath : `/${l}${baseCanonicalPath === "/" ? "" : baseCanonicalPath}`;
-            if (l === "pt") {
-              xml += `\n    <xhtml:link rel="alternate" hreflang="pt-PT" href="${baseUrl}${lPath}" />`;
-            } else if (l === "en") {
-              xml += `\n    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}${lPath}" />`;
-              xml += `\n    <xhtml:link rel="alternate" hreflang="en-US" href="${baseUrl}${lPath}" />`;
-              xml += `\n    <xhtml:link rel="alternate" hreflang="en-GB" href="${baseUrl}${lPath}" />`;
-            } else if (l === "fr") {
-              xml += `\n    <xhtml:link rel="alternate" hreflang="fr" href="${baseUrl}${lPath}" />`;
-              xml += `\n    <xhtml:link rel="alternate" hreflang="fr-BE" href="${baseUrl}${lPath}" />`;
-            } else if (l === "nl") {
-              xml += `\n    <xhtml:link rel="alternate" hreflang="nl" href="${baseUrl}${lPath}" />`;
-              xml += `\n    <xhtml:link rel="alternate" hreflang="nl-BE" href="${baseUrl}${lPath}" />`;
-            } else {
-              xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
-            }
-          });
-          xml += `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}${baseCanonicalPath}" />`;
+          if (isMultiLangServerRoute(baseCanonicalPath, isStorefront)) {
+            langs.forEach((l) => {
+              const lPath = l === "pt" ? baseCanonicalPath : `/${l}${baseCanonicalPath === "/" ? "" : baseCanonicalPath}`;
+              if (l === "pt") {
+                xml += `\n    <xhtml:link rel="alternate" hreflang="pt-PT" href="${baseUrl}${lPath}" />`;
+              } else if (l === "en") {
+                xml += `\n    <xhtml:link rel="alternate" hreflang="en" href="${baseUrl}${lPath}" />`;
+                xml += `\n    <xhtml:link rel="alternate" hreflang="en-US" href="${baseUrl}${lPath}" />`;
+                xml += `\n    <xhtml:link rel="alternate" hreflang="en-GB" href="${baseUrl}${lPath}" />`;
+              } else if (l === "fr") {
+                xml += `\n    <xhtml:link rel="alternate" hreflang="fr" href="${baseUrl}${lPath}" />`;
+                xml += `\n    <xhtml:link rel="alternate" hreflang="fr-BE" href="${baseUrl}${lPath}" />`;
+              } else if (l === "nl") {
+                xml += `\n    <xhtml:link rel="alternate" hreflang="nl" href="${baseUrl}${lPath}" />`;
+                xml += `\n    <xhtml:link rel="alternate" hreflang="nl-BE" href="${baseUrl}${lPath}" />`;
+              } else {
+                xml += `\n    <xhtml:link rel="alternate" hreflang="${l}" href="${baseUrl}${lPath}" />`;
+              }
+            });
+            xml += `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${baseUrl}${baseCanonicalPath}" />`;
+          }
           xml += `\n  </url>`;
         };
 
-        // Core Static & SaaS Acquisition Routes (B2B Partner First)
+        // Core Static & B2B Flagship Acquisition Routes (focused high-authority structure)
+        const nonDefaultLangs = ["en", "es", "fr", "de", "nl", "it"];
         addUrl("/", "1.0", "daily");
         addUrl("/partner", "1.0", "daily");
-        addUrl("/partner/signup", "0.95", "daily");
+        addUrl("/explore", "0.95", "hourly");
         addUrl("/salon-booking-software", "0.95", "weekly");
-        const nonDefaultLangs = ["en", "es", "fr", "de", "nl", "it"];
+        addUrl("/calculadora-comissoes-salao", "0.85", "weekly");
+
         nonDefaultLangs.forEach((l) => {
           addUrl(`/${l}`, "0.95", "daily");
           addUrl(`/${l}/explore`, "0.9", "daily");
           addUrl(`/${l}/partner`, "0.95", "daily");
-          addUrl(`/${l}/partner/signup`, "0.9", "weekly");
           addUrl(`/${l}/salon-booking-software`, "0.9", "weekly");
-          addUrl(`/${l}/calculadora-lucro`, "0.8", "weekly");
           addUrl(`/${l}/calculadora-comissoes-salao`, "0.8", "weekly");
           addUrl(`/${l}/sobre-nos`, "0.6", "monthly");
           addUrl(`/${l}/contactos`, "0.6", "monthly");
           addUrl(`/${l}/faq-parceiro`, "0.7", "monthly");
         });
-        addUrl("/explore", "0.9", "hourly");
-        addUrl("/calculadora-lucro", "0.85", "weekly");
-        addUrl("/calculadora-comissoes-salao", "0.85", "weekly");
-        const competitorSlugs = ["treatwell", "fresha", "buk", "phorest", "booksy", "planity", "sheerme", "zappy"];
+
+        // Competitor Comparison Pages
+        const competitorSlugs = ["treatwell", "fresha", "buk", "phorest", "booksy", "planity"];
         competitorSlugs.forEach((comp) => {
           addUrl(`/alternativa-${comp}`, "0.85", "weekly");
           nonDefaultLangs.forEach((l) => {
@@ -4778,7 +4830,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           });
         });
 
-        // All 10 Vertical SaaS Niche Landing Pages (PT + all 6 international languages)
+        // 10 Vertical SaaS Niche Landing Pages (PT + all 6 languages)
         const nicheSlugs = [
           "barbearias",
           "cabeleireiros",
@@ -4798,57 +4850,24 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           });
         });
 
-        // Local B2B City Acquisition Pages (PT + EU Major Hubs + Native Language Equivalents)
-        const b2bCities = [
-          "lisboa", "porto", "braga", "coimbra", "faro", "setubal", "aveiro", "leiria", "funchal", "almada", "viseu", "guimaraes",
-          "madrid", "barcelona", "paris", "lyon", "berlin", "munchen", "hamburg", "amsterdam", "rotterdam", "bruxelles", "antwerpen", "gent", "milano", "roma", "london", "manchester"
+        // Key Native City B2B Landing Pages (one canonical language per city hub)
+        const nativeCityUrls = [
+          "/software-saloes/lisboa",
+          "/software-saloes/porto",
+          "/es/software-saloes/madrid",
+          "/es/software-saloes/barcelona",
+          "/fr/software-saloes/paris",
+          "/fr/software-saloes/bruxelles",
+          "/de/software-saloes/berlin",
+          "/de/software-saloes/munchen",
+          "/nl/software-saloes/amsterdam",
+          "/nl/software-saloes/antwerpen",
+          "/it/software-saloes/milano",
+          "/en/software-saloes/london"
         ];
-        const b2bCityLangMap: Record<string, string[]> = {
-          madrid: ["es", "en"],
-          barcelona: ["es", "en"],
-          paris: ["fr", "en"],
-          lyon: ["fr"],
-          berlin: ["de", "en"],
-          munchen: ["de"],
-          hamburg: ["de"],
-          amsterdam: ["nl", "en"],
-          rotterdam: ["nl"],
-          bruxelles: ["fr", "nl", "en"],
-          antwerpen: ["nl", "en"],
-          gent: ["nl"],
-          milano: ["it", "en"],
-          roma: ["it", "en"],
-          london: ["en"],
-          manchester: ["en"],
-        };
-        b2bCities.forEach((c) => {
-          addUrl(`/software-saloes/${c}`, "0.85", "weekly");
-          (b2bCityLangMap[c] || []).forEach((l) => {
-            addUrl(`/${l}/software-saloes/${c}`, "0.85", "weekly");
-          });
-          ["barbearias", "cabeleireiros", "clinicas-de-estetica", "manicures-nails", "spas"].forEach((n) => {
-            addUrl(`/software-para/${n}/${c}`, "0.8", "weekly");
-          });
-        });
+        nativeCityUrls.forEach((u) => addUrl(u, "0.85", "weekly"));
 
-        // Regional pSEO Partner Pages
-        const pseoPartnerRoutes = [
-          "/partner-local-software-saloes-portugal",
-          "/partner-local-salon-software-deutschland",
-          "/partner-local-salon-software-nederland",
-          "/partner-local-salon-software-belgie",
-          "/partner-local-salon-software-uk",
-          "/partner-local-salon-software-usa",
-          "/partner-local-software-peluquerias-espana",
-          "/partner-local-logiciel-salon-coiffure-france",
-          "/partner-local-gestionale-salone-italia",
-          "/partner-local-salon-software-greece",
-          "/partner-local-software-saloes-brasil",
-          "/partner-local-software-saloes-angola"
-        ];
-        pseoPartnerRoutes.forEach((r) => addUrl(r, "0.85", "weekly"));
-
-        // Institutional, FAQ & Legal Routes (only valid routes)
+        // Institutional, FAQ & Legal Routes
         addUrl("/sobre-nos", "0.6", "monthly");
         addUrl("/contactos", "0.6", "monthly");
         addUrl("/faq-cliente", "0.6", "monthly");
@@ -4860,7 +4879,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
         addUrl("/politica-de-pagamentos", "0.4", "monthly");
         addUrl("/seguranca-e-protecao-de-dados", "0.4", "monthly");
 
-        // Real Blog Index & Articles (synchronized from src/data/blogPosts.ts)
+        // Real Blog Index & Articles
         addUrl("/recursos/blog", "0.8", "weekly");
         blogPosts.forEach((post) => {
           addUrl(`/recursos/blog/${post.slug}`, "0.75", "monthly", post.date, post.imageUrl, post.title);
@@ -4868,14 +4887,15 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
 
         // Marketplace Category Pages
         const categories = ["cabeleireiro", "barbearia", "nails", "estetica", "massagem", "wellness"];
-        categories.forEach((cat) => addUrl(`/categoria/${cat}`, "0.85", "daily"));
+        categories.forEach((cat) => {
+          addUrl(`/categoria/${cat}`, "0.85", "daily");
+          nonDefaultLangs.forEach((l) => {
+            addUrl(`/${l}/categoria/${cat}`, "0.8", "daily");
+          });
+        });
 
-        // Top Cities (PT + EU Hubs) + Real DB Cities
-        const cities = new Set<string>([
-          "lisboa", "porto", "vila-nova-de-gaia", "amadora", "braga", "funchal", "coimbra", "setubal", "almada", "agualva-cacem", "gondomar", "leiria", "rio-tinto", "faro", "viseu", "guimaraes", "aveiro",
-          "madrid", "barcelona", "paris", "lyon", "berlin", "munchen", "hamburg", "amsterdam", "rotterdam", "bruxelles", "antwerpen", "gent", "milano", "roma", "london", "manchester"
-        ]);
-
+        // Active Businesses + ONLY Cities That Have Real Active Salons (zero empty Soft 404 city pages)
+        const populatedCities = new Set<string>();
         if (businesses && Array.isArray(businesses)) {
           businesses.forEach((b: any) => {
             if (b.slug) {
@@ -4883,20 +4903,17 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
                 (typeof b.cover_url === "string" && b.cover_url.startsWith("http") && b.cover_url) ||
                 (typeof b.logo_url === "string" && b.logo_url.startsWith("http") && b.logo_url) ||
                 undefined;
-              addUrl(`/${b.slug}`, "0.85", "daily", b.updated_at, storeImg, b.name);
+              addUrl(`/${b.slug}`, "0.9", "daily", b.updated_at, storeImg, b.name, true);
             }
             if (b.city) {
               const citySlug = toSeoSlug(b.city);
-              if (citySlug) cities.add(citySlug);
+              if (citySlug) populatedCities.add(citySlug);
             }
           });
         }
 
-        cities.forEach((citySlug) => {
+        populatedCities.forEach((citySlug) => {
           addUrl(`/explore/${citySlug}`, "0.9", "daily");
-          categories.forEach((cat) => {
-            addUrl(`/explore/${citySlug}/${cat}`, "0.8", "weekly");
-          });
         });
 
         xml += `\n</urlset>`;
@@ -4967,7 +4984,8 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
         .replace(/<meta\s+name=["']twitter:(card|site|title|description|image)["'][^>]*>/gi, "")
         .replace(/<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, "");
 
-    const buildHreflangTags = (basePath: string) => {
+    const buildHreflangTags = (basePath: string, isStorefront = false) => {
+      if (!isMultiLangServerRoute(basePath, isStorefront)) return "";
       const cleanBase = basePath === "/" ? "/" : basePath.replace(/\/+$/, "");
       const langs = ["pt", "en", "es", "fr", "de", "nl", "it"];
       const links = langs.map((l) => {
@@ -5007,11 +5025,14 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
       lang: string;
       basePath: string;
       canonicalPath: string;
+      selfPath?: string;
       title: string;
       description: string;
       image?: string;
       ogType?: string;
       noindex?: boolean;
+      isStorefront?: boolean;
+      disableHreflang?: boolean;
       schemaObj?: any;
       ssrRootHtml?: string;
     }) => {
@@ -5027,6 +5048,8 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
       const { htmlLang, ogLocale } = localeMap[opts.lang] || localeMap.pt;
       const cleanCanonical =
         opts.canonicalPath === "/" ? "/" : opts.canonicalPath.replace(/\/+$/, "");
+      const cleanSelf =
+        opts.selfPath ? (opts.selfPath === "/" ? "/" : opts.selfPath.replace(/\/+$/, "")) : cleanCanonical;
       const canonicalUrl = `https://www.glamzo.pt${cleanCanonical}`;
       const ogImage = opts.image && opts.image.startsWith("http") ? opts.image : "https://www.glamzo.pt/favicon-v2.svg";
       const safeTitle = escapeHtml(opts.title);
@@ -5041,6 +5064,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
       let out = stripHeadSeoTags(opts.htmlData);
       out = out.replace(/<html(\s[^>]*)?lang=["'][^"']*["']/i, `<html$1lang="${htmlLang}"`);
 
+      const allowHreflang = !opts.noindex && !opts.disableHreflang && cleanCanonical === cleanSelf;
       const headBlock = `
     <title>${safeTitle}</title>
     <meta name="description" content="${safeDesc}" />
@@ -5048,7 +5072,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
     <meta name="robots" content="${robotsValue}" />
     ${opts.noindex ? "" : `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`}
     <link rel="alternate" type="application/rss+xml" title="Glamzo | Salons & Blog PRO" href="https://www.glamzo.pt/rss.xml" />
-    ${opts.noindex ? "" : buildHreflangTags(opts.basePath)}
+    ${allowHreflang ? buildHreflangTags(opts.basePath, opts.isStorefront) : ""}
     <meta property="og:type" content="${escapeHtml(opts.ogType || "website")}" />
     <meta property="og:site_name" content="Glamzo" />
     <meta property="og:title" content="${safeTitle}" />
@@ -5072,15 +5096,15 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
       return out;
     };
 
-    const sendSsrHtml = async (req: any, res: any, html: string) => {
+    const sendSsrHtml = async (req: any, res: any, html: string, statusCode = 200) => {
       try {
         if (viteDevServer) {
           const transformed = await viteDevServer.transformIndexHtml(req.originalUrl || req.url || "/", html);
-          return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(transformed);
+          return res.status(statusCode).set({ "Content-Type": "text/html; charset=utf-8" }).end(transformed);
         }
-        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(html);
+        return res.status(statusCode).set({ "Content-Type": "text/html; charset=utf-8" }).send(html);
       } catch {
-        return res.send(html);
+        return res.status(statusCode).send(html);
       }
     };
 
@@ -5259,11 +5283,26 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
         lang?: string;
         cityLabel?: string | null;
         nicheLabel?: string;
+        nicheKey?: string;
         competitorName?: string;
       }) => {
         const l = opts.lang || "pt";
         const prefix = l === "pt" ? "" : `/${l}`;
         const whereTxt = opts.cityLabel ? ` (${opts.cityLabel})` : "";
+
+        const nicheWorkflowHighlights: Record<string, string> = {
+          barbearias: "Ideal para gerir cadeiras de barbeiros em simultâneo, marcações rápidas de corte + barba, divisão automática de comissões por barbeiro e venda de pomadas no balcão.",
+          cabeleireiros: "Preparado para salões de cabeleireiro com gestão de tempos técnicos de coloração/madeixas, histórico de fórmulas de tinta por cliente e controlo de stock.",
+          "clinicas-de-estetica": "Inclui fichas de anamnese digitais, alocação de gabinetes e máquinas de laser, pacotes de sessões e cobrança de sinal para evitar cancelamentos.",
+          "manicures-nails": "Elimine mensagens repetidas no WhatsApp com marcação online 24/7 para gel, verniz gel e nail art, lembretes automáticos de manutenção a cada 3 semanas e sinal antecipado.",
+          spas: "Gestão de salas e terapeutas para spas e centros de bem-estar, intervalos automáticos de higienização entre sessões e venda de cartões oferta digitais.",
+          "tatuagens-piercing": "Recolha de sinais antecipados obrigatórios, consentimento informado digital e gestão de sessões longas de tatuagem e piercing com 0% de comissão.",
+          "pestanas-sobrancelhas": "Lembretes recorrentes para retoques de extensão de pestanas e design de sobrancelhas, evitando horários vazios na agenda.",
+          podologia: "Registo clínico podológico organizado por paciente, marcações de consultas de acompanhamento e lembretes SMS automáticos.",
+          maquilhagem: "Proteja datas de casamentos e eventos com sinais online garantidos e fichas de preparação de noivas.",
+          massagens: "Bloqueios automáticos de pausa entre massagens terapêuticas, venda de packs de sessões e reserva direta sem intermediários."
+        };
+
         const b2bCopyByLang: Record<string, {
           banner: string; intro: string; ctaStart: string; ctaCalc: string;
           secTitle: string; bullets: [string, string][]; faqTitle: string;
@@ -5272,11 +5311,13 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           pt: {
             banner: "1º Mês Grátis &bull; 4,99€/mês depois &bull; 0% Comissões",
             intro: opts.competitorName
-              ? `Ao comparar com a ${opts.competitorName}, a Glamzo PRO elimina comissões percentuais sobre a faturação do seu espaço e oferece mensalidade fixa previsível mundialmente.`
-              : `A Glamzo PRO ajuda ${opts.nicheLabel || "salões de beleza, barbearias e clínicas de estética"}${whereTxt} a encher a agenda com reservas online 24 horas por dia, sem pagar comissões.`,
+              ? `Ao trocar a ${opts.competitorName} pela Glamzo PRO, o seu salão elimina comissões de 20% a 35% sobre novos clientes e passa a pagar apenas 4,99€/mês fixos em qualquer país.`
+              : `A Glamzo PRO ajuda ${opts.nicheLabel || "salões de beleza, barbearias e clínicas de estética"}${whereTxt} a atrair novos clientes no Google e encher a agenda 24/7 com 0% de comissões.`,
             ctaStart: "Começar 1º Mês Grátis",
             ctaCalc: "Calcular quanto poupa em comissões",
-            secTitle: "Tudo incluído na sua conta Glamzo PRO",
+            secTitle: opts.nicheKey && nicheWorkflowHighlights[opts.nicheKey]
+              ? `Porquê escolher a Glamzo PRO para ${opts.nicheLabel || "o seu espaço"}`
+              : "Tudo incluído na sua conta Glamzo PRO",
             bullets: [
               ["Agenda Online 24/7 com Link de Bio:", "Os clientes marcam pelo Instagram, WhatsApp ou Google sem telefonemas a interromper o atendimento."],
               ["Lembretes Automáticos por SMS e E-mail:", "Reduza faltas (no-shows) e confirmações manuais de véspera."],
@@ -5287,7 +5328,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
             faqTitle: "Perguntas Frequentes",
             faqs: [
               { q: `Quanto custa usar a Glamzo PRO${whereTxt}?`, a: "O primeiro mês (30 dias) é totalmente gratuito e sem fidelização. Depois custa apenas 4,99€/mês com 0% de comissões." },
-              { q: "A Glamzo cobra comissão por novos clientes ou reservas online?", a: "Não. Ao contrário de marketplaces que cobram 20% a 35% por marcação, a Glamzo PRO aplica 0% de comissões." },
+              { q: opts.competitorName ? `É fácil migrar da ${opts.competitorName} para a Glamzo PRO?` : "A Glamzo cobra comissão por novos clientes ou reservas online?", a: opts.competitorName ? `Sim. Em menos de 5 minutos importa os seus serviços, preços e equipa e recebe o seu link sem comissões para partilhar no Instagram e Google.` : "Não. Ao contrário de marketplaces que cobram 20% a 35% por marcação, a Glamzo PRO aplica 0% de comissões." },
               { q: "Como funcionam os lembretes automáticos e redução de faltas?", a: "Os clientes recebem lembretes automáticos por SMS e e-mail e podem pagar sinais antecipados via Cartão ou métodos locais." },
               { q: "Quanto tempo demora a configurar o meu salão?", a: "Menos de 5 minutos. Cria serviços, horários e equipa e recebe o link público para Instagram, Google e WhatsApp." }
             ]
@@ -5295,7 +5336,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           en: {
             banner: "1st Month Free &bull; €4.99/mo after &bull; 0% Commission",
             intro: opts.competitorName
-              ? `Compared to ${opts.competitorName}, Glamzo PRO eliminates booking commissions worldwide with a flat monthly plan.`
+              ? `Switching from ${opts.competitorName} to Glamzo PRO eliminates 20%–35% marketplace booking fees worldwide with one predictable €4.99/month plan.`
               : `Glamzo PRO helps beauty salons, barbershops and aesthetic clinics${whereTxt} fill their calendar 24/7 with 0% booking commissions.`,
             ctaStart: "Start 1st Month Free",
             ctaCalc: "Calculate commission savings",
@@ -5410,6 +5451,9 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           }
         };
         const copy = b2bCopyByLang[l] || b2bCopyByLang.en;
+        const nicheSpecificParagraph = l === "pt" && opts.nicheKey && nicheWorkflowHighlights[opts.nicheKey]
+          ? `<p style="color:#1e293b;line-height:1.65;margin-top:12px;font-weight:500;">${escapeHtml(nicheWorkflowHighlights[opts.nicheKey])}</p>`
+          : "";
 
         const faqSchema = {
           "@type": "FAQPage",
@@ -5420,15 +5464,24 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           }))
         };
 
-        const cityLinksHtml = topCitiesList
-          .map((c) => `<a href="https://www.glamzo.pt/software-saloes/${c}" style="margin-right:12px;">Software ${escapeHtml(formatCityName(c))}</a>`)
+        const cityLinksHtml = [
+          { href: "/software-saloes/lisboa", label: "Software Lisboa" },
+          { href: "/software-saloes/porto", label: "Software Porto" },
+          { href: "/es/software-saloes/madrid", label: "Software Madrid" },
+          { href: "/fr/software-saloes/paris", label: "Logiciel Paris" },
+          { href: "/de/software-saloes/berlin", label: "Software Berlin" },
+          { href: "/nl/software-saloes/amsterdam", label: "Software Amsterdam" },
+          { href: "/it/software-saloes/milano", label: "Gestionale Milano" },
+          { href: "/en/software-saloes/london", label: "Software London" },
+        ]
+          .map((c) => `<a href="https://www.glamzo.pt${c.href}" style="margin-right:12px;">${escapeHtml(c.label)}</a>`)
           .join(" ");
 
         const nicheLinksHtml = Object.keys(nicheSeoMap)
           .map((n) => `<a href="https://www.glamzo.pt/software-para/${n}" style="margin-right:12px;">${escapeHtml(nicheSeoMap[n].h1)}</a>`)
           .join(" ");
 
-        const compLinksHtml = ["treatwell", "fresha", "booksy", "planity", "buk", "phorest", "sheerme", "zappy"]
+        const compLinksHtml = ["treatwell", "fresha", "booksy", "planity", "buk", "phorest"]
           .map((c) => `<a href="https://www.glamzo.pt/alternativa-${c}" style="margin-right:12px;">vs ${c.charAt(0).toUpperCase() + c.slice(1)}</a>`)
           .join(" ");
 
@@ -5436,6 +5489,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
           <section style="margin-top:24px;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;">
             <p style="font-weight:700;color:#7e22ce;margin-bottom:8px;">${copy.banner}</p>
             <p style="color:#334155;line-height:1.65;">${escapeHtml(copy.intro)}</p>
+            ${nicheSpecificParagraph}
             <p style="margin-top:16px;"><a href="https://www.glamzo.pt${prefix}/partner/signup" style="display:inline-block;padding:12px 22px;background:#7e22ce;color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">${escapeHtml(copy.ctaStart)}</a> &nbsp; <a href="https://www.glamzo.pt${prefix}/calculadora-comissoes-salao" style="font-weight:600;">${escapeHtml(copy.ctaCalc)} &rarr;</a></p>
           </section>
           <section style="margin-top:28px;">
@@ -5724,10 +5778,12 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
                 lang: currentLang,
                 basePath: `/${business.slug}`,
                 canonicalPath: canonicalStorePath,
+                selfPath: canonicalStorePath,
                 title,
                 description: desc,
                 image: img,
                 ogType: "business.business",
+                isStorefront: true,
                 schemaObj: {
                   "@context": "https://schema.org",
                   "@graph": [localBusinessSchema, breadcrumbSchema]
@@ -5735,7 +5791,7 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
                 ssrRootHtml
               });
 
-              return await sendSsrHtml(req, res, modifiedHtml);
+              return await sendSsrHtml(req, res, modifiedHtml, 200);
             }
           }
         } catch (e) {
@@ -5980,7 +6036,8 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
               desc: customDesc,
               lang: effectiveLang,
               cityLabel,
-              nicheLabel: isCityGeneric ? undefined : nicheLangLabel
+              nicheLabel: isCityGeneric ? undefined : nicheLangLabel,
+              nicheKey: isCityGeneric ? undefined : nicheKey
             });
             customBodyHtml = b2b.html;
             customSchema = {
@@ -6527,6 +6584,98 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
             customH1 = "Política de Privacidade";
           }
 
+          let canonicalOverridePath: string | null = null;
+          let disableHreflang = false;
+          let routeNoindex = isPrivateRoute;
+          let httpStatusCode = 200;
+          const selfNormalizedPath = req.path === "/" ? "/" : req.path.replace(/\/+$/, "");
+
+          if (basePath.startsWith("/partner-local-")) {
+            const region = basePath.split("/").pop() || "";
+            const partnerCanonicalLang =
+              (region.includes("deutschland") || region.includes("germany")) ? "de"
+                : (region.includes("nederland") || region.includes("netherlands") || region.includes("belgie") || region.includes("belgique") || region.includes("belgium")) ? "nl"
+                : region.includes("espana") ? "es"
+                : region.includes("france") ? "fr"
+                : region.includes("italia") ? "it"
+                : (region.includes("uk") || region.includes("usa") || region.includes("greece")) ? "en"
+                : "pt";
+            canonicalOverridePath = partnerCanonicalLang === "pt" ? "/partner" : `/${partnerCanonicalLang}/partner`;
+            disableHreflang = true;
+          }
+
+          if (basePath.startsWith("/categoria/") || basePath.startsWith("/explore")) {
+            // Track whether a filtered category/city route actually has local listings
+            const dirCheck = await getPublicDirectoryCached();
+            let filteredCheck = dirCheck.businesses;
+            if (basePath.startsWith("/categoria/")) {
+              const catSlugCheck = baseParts[1] || "cabeleireiro";
+              filteredCheck = filteredCheck.filter((b: any) => matchBusinessCategory(b, catSlugCheck));
+            } else if (basePath.startsWith("/explore/")) {
+              const citySlugCheck = baseParts[1] || "";
+              filteredCheck = filteredCheck.filter((b: any) => toSeoSlug(b.city || "") === toSeoSlug(citySlugCheck));
+              if (baseParts.length >= 3) {
+                const catSlugCheck = baseParts[2];
+                filteredCheck = filteredCheck.filter((b: any) => matchBusinessCategory(b, catSlugCheck));
+              }
+            }
+            if ((basePath.startsWith("/explore/") || basePath.startsWith("/categoria/")) && filteredCheck.length === 0) {
+              routeNoindex = true;
+            }
+          }
+
+          const staticValidPaths = new Set([
+            "/",
+            "/explore",
+            "/partner",
+            "/partner/signup",
+            "/salon-booking-software",
+            "/calculadora-comissoes-salao",
+            "/sobre-nos",
+            "/contactos",
+            "/faq-cliente",
+            "/faq-parceiro",
+            "/termos-e-condicoes",
+            "/politica-de-privacidade",
+            "/politica-de-cookies",
+            "/politica-de-cancelamentos",
+            "/politica-de-pagamentos",
+            "/seguranca-e-protecao-de-dados",
+            "/recursos/blog"
+          ]);
+          const knownCategories = new Set(["cabeleireiro", "barbearia", "nails", "estetica", "massagem", "wellness"]);
+          const knownCompetitors = new Set(["treatwell", "fresha", "buk", "phorest", "booksy", "planity", "sheerme", "zappy"]);
+
+          let isKnownRoute = isPrivateRoute || staticValidPaths.has(basePath);
+          if (!isKnownRoute) {
+            if (basePath.startsWith("/categoria/") && baseParts.length === 2 && knownCategories.has(baseParts[1])) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/explore/") && (baseParts.length === 2 || (baseParts.length === 3 && knownCategories.has(baseParts[2])))) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/software-para/") && (baseParts.length === 2 || baseParts.length === 3) && Boolean(nicheSeoMap[baseParts[1]])) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/software-saloes/") && baseParts.length === 2) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/alternativa-") && baseParts.length === 1 && knownCompetitors.has(basePath.replace("/alternativa-", ""))) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/partner-local-") && baseParts.length === 1) {
+              isKnownRoute = true;
+            } else if (basePath.startsWith("/recursos/blog/") && baseParts.length === 3 && blogPosts.some((p) => p.slug === baseParts[2])) {
+              isKnownRoute = true;
+            }
+          }
+
+          if (!isKnownRoute) {
+            httpStatusCode = 404;
+            routeNoindex = true;
+            res.setHeader("X-Robots-Tag", "noindex, nofollow");
+            customTitle = "404 — Página não encontrada | Glamzo";
+            customDesc = "Esta página não existe ou o espaço já não se encontra disponível na Glamzo.";
+            customH1 = "404 — Página não encontrada";
+            customSchema = null;
+            customBodyHtml = `<p style="margin-top:16px;"><a href="https://www.glamzo.pt/explore" style="font-weight:700;color:#7e22ce;">Explorar Salões na Glamzo &rarr;</a> &nbsp; <a href="https://www.glamzo.pt/partner" style="font-weight:700;color:#0f172a;">Sou Parceiro (Glamzo PRO) &rarr;</a></p>`;
+          }
+
           const navLangPrefix = effectiveLang === "pt" ? "" : `/${effectiveLang}`;
           const ssrRootHtml = isPrivateRoute
             ? `<main style="max-width:640px;margin:0 auto;padding:140px 24px;font-family:system-ui,-apple-system,sans-serif;"><h1>${escapeHtml(customH1)}</h1></main>`
@@ -6540,17 +6689,19 @@ Glamzo is the global online beauty & wellness booking platform and 0% commission
             htmlData: cachedHtmlData,
             lang: effectiveLang,
             basePath,
-            canonicalPath: req.path === "/" ? "/" : req.path.replace(/\/+$/, ""),
+            canonicalPath: canonicalOverridePath || selfNormalizedPath,
+            selfPath: selfNormalizedPath,
             title: customTitle,
             description: customDesc,
             image: customImage,
             ogType: customOgType,
-            noindex: isPrivateRoute,
+            noindex: routeNoindex,
+            disableHreflang,
             schemaObj: customSchema,
             ssrRootHtml
           });
 
-          return await sendSsrHtml(req, res, rendered);
+          return await sendSsrHtml(req, res, rendered, httpStatusCode);
         } catch (err) {
           return res.sendFile(path.join(distPath, "index.html"));
         }
